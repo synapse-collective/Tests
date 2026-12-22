@@ -63,16 +63,16 @@ test('a line win in coins is a whole number at every bet', () => {
   }
 });
 
-test('spins never put two lanterns on one reel, and bonus spins have none', () => {
+test('spins never put two lanterns or two chests on one reel, and bonus spins have none', () => {
   let seed = 7;
   const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const values = new Set(m.FISH.map(f => f[0]));
   for (let i = 0; i < 3000; i++) {
     for (const col of m.spinGrid(rand)) {
-      assert.ok(col.filter(x => x.s === 'lantern').length <= 1);
+      for (const s of m.SCATTERS) assert.ok(col.filter(x => x.s === s).length <= 1);
       for (const x of col) assert.strictEqual(x.s === 'fish', values.has(x.v));
     }
-    assert.ok(m.spinGrid(rand, {}, true).flat().every(x => x.s !== 'lantern'));
+    assert.ok(m.spinGrid(rand, {}, true).flat().every(x => !m.SCATTERS.includes(x.s)));
   }
 });
 
@@ -117,4 +117,58 @@ test('a splash brings fish to a lonely otter; a cast brings an otter to fish', (
   assert.strictEqual(cast.type, 'cast');
   assert.strictEqual(cast.grid.flat().filter(x => x.s === 'otter').length, 1);
   assert.strictEqual(m.twist(grid('otter fish:1 lily shell lily', B, A), always).type, null);
+});
+
+test('the hook turns two lanterns into three, on a reel without one', () => {
+  const g = grid('lantern reed lily shell lantern', 'chest net boat reed shell', A);
+  const r = m.surprise(g, () => 0);
+  assert.strictEqual(r.type, 'hook');
+  assert.deepStrictEqual(r.keys, ['1,0']);
+  assert.strictEqual(m.all(r.grid, 'lantern').length, 3);
+  assert.strictEqual(m.all(r.grid, 'chest').length, 1);
+  assert.strictEqual(m.all(g, 'lantern').length, 2, 'the original grid is untouched');
+  assert.strictEqual(m.surprise(g, () => .99).type, null);
+});
+
+test('the pelican drops 2 or 3 otters that always win, and spares lanterns and chests', () => {
+  let seed = 11;
+  const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < 300; i++) {
+    let first = true;
+    const g = grid('chest reed lily shell lantern', B, A);
+    const r = m.surprise(g, () => first ? (first = false, 0) : rand());
+    assert.strictEqual(r.type, 'pelican');
+    assert.ok(r.keys.length >= 2 && r.keys.length <= 3);
+    assert.strictEqual(m.all(r.grid, 'otter').length, r.keys.length);
+    assert.ok(m.evaluate(r.grid).total > 0);
+    assert.strictEqual(r.grid[0][0].s, 'chest');
+    assert.strictEqual(r.grid[4][0].s, 'lantern');
+  }
+});
+
+test('no surprise when a bonus has already landed', () => {
+  assert.strictEqual(m.surprise(grid('lantern lantern lantern shell lily', B, A), () => 0).type, null);
+  assert.strictEqual(m.surprise(grid('chest chest chest shell lily', B, A), () => 0).type, null);
+});
+
+test('a dive lays out every pearl and pays the first kind found three times', () => {
+  const d = m.newDive(() => .5);
+  assert.strictEqual(d.clams.length, 12);
+  for (const [id, n] of m.PEARLS) assert.strictEqual(d.clams.filter(x => x === id).length, n);
+  d.clams = ['gold', 'white', 'gold', 'white', 'pink', 'gold', 'white', 'pink', 'pink', 'white', 'white', 'pink'];
+  assert.strictEqual(m.openClam(d, 0), 'gold');
+  assert.strictEqual(m.openClam(d, 0), null, 'the same clam does not count twice');
+  m.openClam(d, 1);
+  m.openClam(d, 2);
+  assert.strictEqual(d.pearl, null);
+  m.openClam(d, 5);
+  assert.strictEqual(d.pearl, 'gold');
+  assert.strictEqual(d.prize, 40);
+  assert.strictEqual(m.openClam(d, 3), null, 'the dive is over');
+});
+
+test('every fish value has a species', () => {
+  assert.deepStrictEqual(m.FISH.map(f => m.speciesOf(f[0])),
+    ['minnow', 'minnow', 'perch', 'perch', 'koi', 'koi', 'sturgeon', 'sturgeon']);
+  assert.strictEqual(m.speciesOf(undefined), 'minnow');
 });

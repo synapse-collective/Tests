@@ -1,4 +1,5 @@
-// Otter Haul: the screen, the sounds and the flow of a spin. The rules are in math.js.
+// Otter Haul: the screen and the flow of a spin. The rules are in math.js,
+// the sounds in sound.js, the pearl dive in dive.js and the catch log in log.js.
 const $ = id => document.getElementById(id);
 const el = (tag, cls = '', html = '') => { const n = document.createElement(tag); n.className = cls; n.innerHTML = html; return n; };
 const fmt = n => Math.round(n).toLocaleString();
@@ -10,7 +11,7 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is optional */ } };
 
 let bal = read('otterHaul', 5000) || 5000;
-let bi = 1, turbo = false, sound = true;
+let bi = 1, turbo = false;
 let busy = false, hurry = false, bonus = null, party = null;
 let auto = 0, autoTimer = 0, armed = 0;
 let running = [];          // reel animations in flight
@@ -26,6 +27,8 @@ $('introLogo').innerHTML = logo('b');
 $('mascot').innerHTML = MASCOT;
 $('introOtter').innerHTML = MASCOT;
 $('mute').innerHTML = ICONS.sound;
+$('book').innerHTML = ICONS.log;
+$('seabed').innerHTML = SEABED;
 $('fast').innerHTML = ICONS.turbo;
 $('help').innerHTML = ICONS.info;
 [...$('floats').children].forEach(li => { li.innerHTML = sym('otter'); });
@@ -34,60 +37,6 @@ for (let i = 0; i < 16; i++) {
   b.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;animation-duration:${7 + Math.random() * 8}s;animation-delay:-${Math.random() * 12}s`;
   $('bubbles').append(b);
 }
-
-/* ---------- sound (all synthesised) ---------- */
-const sfx = (() => {
-  let ac;
-  const ctx = () => { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); return ac; };
-  function tone(freq, dur = .1, { type = 'triangle', at = 0, vol = .07, to } = {}) {
-    if (!sound) return;
-    try {
-      const c = ctx(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
-      o.type = type;
-      o.frequency.setValueAtTime(freq, t);
-      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
-      g.gain.setValueAtTime(.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + .008);
-      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-      o.connect(g).connect(c.destination);
-      o.start(t);
-      o.stop(t + dur + .02);
-    } catch { /* no audio */ }
-  }
-  // filtered noise: water
-  function wash(dur, from, to, vol) {
-    if (!sound) return;
-    try {
-      const c = ctx(), buffer = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
-      src.buffer = buffer;
-      f.type = 'lowpass';
-      f.frequency.setValueAtTime(from, t);
-      f.frequency.exponentialRampToValueAtTime(to, t + dur);
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-      src.connect(f).connect(g).connect(c.destination);
-      src.start(t);
-    } catch { /* no audio */ }
-  }
-  const run = (notes, step = .1, opts = {}) => notes.forEach((f, i) => tone(f, .22, { ...opts, at: i * step }));
-  const semi = (base, n) => base * 2 ** (Math.min(n, 16) / 12);
-  return {
-    cast: () => tone(520, .18, { to: 240, vol: .05 }),
-    stop: c => tone(150 + c * 22, .07, { type: 'square', vol: .035 }),
-    lantern: n => run([semi(660, n * 3), semi(880, n * 3)], .08, { type: 'sine', vol: .1 }),
-    tense: () => tone(280, .9, { type: 'sawtooth', to: 880, vol: .022 }),
-    line: big => run(big ? [523, 659, 784, 1047, 1319] : [660, 880]),
-    pop: n => tone(semi(480, n), .1, { type: 'sine', vol: .11, to: semi(960, n) }),
-    gulp: () => tone(320, .14, { type: 'sine', to: 160, vol: .09 }),
-    splash: () => wash(.5, 3200, 400, .1),
-    tide: () => wash(1.5, 250, 2600, .07),
-    trigger: () => run([523, 659, 784, 1047, 1319, 1568], .09),
-    tick: () => tone(1500, .03, { type: 'square', vol: .012 }),
-    fanfare: () => run([392, 523, 659, 784, 659, 1047], .13)
-  };
-})();
 
 /* ---------- timing ---------- */
 function wait(ms) {
@@ -112,7 +61,8 @@ const reels = Array.from({ length: COLS }, () => {
   return strip;
 });
 let grid = spinGrid(Math.random);
-const cell = x => el('div', 'cell', sym(x.s, NAMES[x.s]) + (x.v ? `<b>${fmt(x.v * BETS[bi])}</b>` : ''));
+// fish are drawn as the species their value stands for
+const cell = x => el('div', 'cell', (x.s === 'fish' ? sym(speciesOf(x.v), NAMES[speciesOf(x.v)]) : sym(x.s, NAMES[x.s])) + (x.v ? `<b>${fmt(x.v * BETS[bi])}</b>` : ''));
 const show = () => reels.forEach((s, c) => s.replaceChildren(...grid[c].map(cell)));
 const cellAt = key => { const [c, r] = key.split(',').map(Number); return reels[c].children[r]; };
 const allCells = () => reels.flatMap((s, c) => [...s.children].map((node, r) => ({ node, key: c + ',' + r })));
@@ -121,14 +71,20 @@ const unmark = () => allCells().forEach(({ node }) => { node.classList.remove('w
 
 async function animate(next) {
   clearWins();
-  // once two lanterns are showing, each later reel holds back and flashes
-  let seen = 0, delay = 0, lit = 0;
-  const slow = next.map(col => { const tense = seen >= 2; seen += col.some(x => x.s === 'lantern'); return tense; });
+  // once two lanterns or two chests are showing, each later reel holds back and flashes
+  const seen = { lantern: 0, chest: 0 }, lit = { lantern: 0, chest: 0 };
+  let delay = 0;
+  const slow = next.map(col => {
+    const tense = SCATTERS.some(s => seen[s] >= 2);
+    SCATTERS.forEach(s => { seen[s] += col.some(x => x.s === s); });
+    return tense;
+  });
+  const pool = bonus ? SYMBOLS.filter(x => !SCATTERS.includes(x[0])) : SYMBOLS;
   await Promise.all(reels.map(async (strip, c) => {
     if (slow[c]) delay += 900;
     const hold = delay, reel = strip.parentNode;
     reel.classList.add('rolling');
-    const filler =Array.from({ length: 10 + c * 4 + Math.round(hold / 70) }, () => ({ s: pick(SYMBOLS, Math.random)[0] }));
+    const filler = Array.from({ length: 10 + c * 4 + Math.round(hold / 70) }, () => ({ s: pick(pool, Math.random)[0] }));
     const landing = next[c].map(cell);
     strip.replaceChildren(...landing, ...filler.map(cell), ...grid[c].map(cell));
     if (!calm.matches) {
@@ -147,8 +103,8 @@ async function animate(next) {
     reel.classList.remove('rolling');
     sfx.stop(c);
     next[c].forEach((x, r) => {
-      if (x.s === 'lantern' || x.s === 'otter' || x.s === 'fish') landing[r].classList.add('land');
-      if (x.s === 'lantern') sfx.lantern(lit++);
+      if (SCATTERS.includes(x.s) || x.s === 'otter' || x.s === 'fish') landing[r].classList.add('land');
+      if (SCATTERS.includes(x.s)) sfx[x.s](lit[x.s]++);
     });
   }));
   grid = next;
@@ -228,12 +184,12 @@ async function banner(title, sub, ms = 1100) {
 }
 
 // Full-screen moment. A first tap finishes the count, a second closes it.
-function celebrate({ title, amount, big = '', art = '', list = [], hold = 2400 }) {
+function celebrate({ title, amount, big = '', art = '', pearl: found, list = [], hold = 2400 }) {
   return new Promise(resolve => {
     const box = $('celebrate'), num = box.querySelector('.big');
     box.hidden = false;
     $('cTitle').textContent = title;
-    box.querySelector('.art').innerHTML = art && sym(art);
+    box.querySelector('.art').innerHTML = found ? `<svg viewBox="-11 -11 22 22" aria-hidden="true">${pearl(found)}</svg>` : art && sym(art);
     box.querySelector('ul').replaceChildren(...list.map((text, i) => {
       const li = el('li');
       li.textContent = text;
@@ -264,6 +220,7 @@ const tier = x => x >= 100 ? 'Monster haul' : x >= 30 ? 'Big haul' : 'Nice catch
 /* ---------- free spins ---------- */
 function setTide(level) {
   document.body.classList.toggle('night', level !== null);
+  audio.tide(level);
   if (level === null) delete document.body.dataset.tide;
   else document.body.dataset.tide = level;
 }
@@ -323,7 +280,7 @@ async function playCatch(result, start, most) {
       tally.textContent = fmt(mine);
       restart(home, 'gulp');
       setWin(Math.min(start + total, most), true);
-      sfx.pop(pops++);
+      if (f.v >= 2 && !turbo) sfx.trophy(); else sfx.pop(pops++);
     }));
     home.classList.remove('collect');
     await wait(200);
@@ -341,11 +298,62 @@ async function rescue(t) {
   await wait(600);
 }
 
+// The pelican flies over the reels and lets go of its otters.
+async function pelican(t) {
+  say('A pelican drops in some otters!');
+  sfx.pelican();
+  if (!calm.matches && !hurry) {
+    const bird = el('div', 'pelican', PELICAN), w = $('board').clientWidth;
+    $('fx').append(bird);
+    const a = bird.animate([{ transform: `translate(${-w * .5}px, 0)` }, { transform: `translate(${w * .3}px, ${w * .05}px)`, offset: .5 }, { transform: `translate(${w * 1.15}px, ${-w * .06}px)` }],
+      { duration: 1700 / (turbo ? 2.5 : 1), easing: 'linear' });
+    flights.add(a);
+    a.finished.then(() => { flights.delete(a); bird.remove(); });
+    await wait(700);
+  }
+  for (const key of t.keys) {
+    const [c, r] = key.split(',').map(Number);
+    grid[c][r] = t.grid[c][r];
+    cellAt(key).replaceWith(cell(grid[c][r]));
+    mark([key], 'drop');
+    sfx.plop();
+    await wait(230);
+  }
+  grid = t.grid;
+  mood('cheer');
+  await wait(450);
+}
+
+// A hook comes down on one reel and pulls up the third lantern.
+async function hook(t) {
+  const [key] = t.keys, [c, r] = key.split(',').map(Number);
+  say('Something on the line…');
+  mood('cast');
+  sfx.reel();
+  if (!calm.matches && !hurry) {
+    const line = el('div', 'hook', HOOK), box = cellAt(key), [x, y] = centre(key), up = `translateY(${-y - box.clientHeight}px)`;
+    line.style.cssText = `left:${x}px;top:${y - box.clientHeight * .5}px`;
+    $('fx').append(line);
+    const a = line.animate([{ transform: up }, { transform: 'none', offset: .45 }, { transform: 'none', offset: .6 }, { transform: up }],
+      { duration: 1800 / (turbo ? 2.5 : 1), easing: 'ease-in-out' });
+    flights.add(a);
+    a.finished.then(() => { flights.delete(a); line.remove(); });
+    await wait(1000);
+  }
+  grid = t.grid;
+  cellAt(key).replaceWith(cell(grid[c][r]));
+  mark([key], 'haul');
+  sfx.lantern(2);
+  sfx.plop();
+  await wait(850);
+}
+
 async function playBonus(spins, base) {
   const bet = BETS[bi], boost = rollBoosts(Math.random);
   bonus = newBonus(spins, boost);
   clearWins();
   setTide(0);
+  const fresh = [];
   sfx.tide();
   await celebrate({ title: 'Free spins', big: String(bonus.left), art: 'lantern', list: BOOSTS.filter(x => boost[x[0]]).map(x => x[1]), hold: 2600 });
   setHud(bonus);
@@ -358,7 +366,9 @@ async function playBonus(spins, base) {
     const result = bonusStep(bonus, grid);
     const gained = (bonus.level - before.level) * RETRIGGER;
     $('left').textContent = Math.max(0, bonus.left - gained); // the new spins appear with the tide
+    log.otters += result.otters.length;
     if (result.catchWin) {
+      fresh.push(...logCatch(result.fish));
       await playCatch(result, start, base + CAP * bet);
       shower(Math.min(50, 6 + Math.round(result.catchWin * 4)));
       mood('cheer');
@@ -380,7 +390,7 @@ async function playBonus(spins, base) {
     await wait(result.win ? 800 : 300);
     clearWins();
   }
-  const haul = { won: Math.round(bonus.won * bet), otters: bonus.otters - (boost.head ? 1 : 0) };
+  const haul = { won: Math.round(bonus.won * bet), otters: bonus.otters - (boost.head ? 1 : 0), fresh };
   bonus = null;
   setHud(null);
   return haul;
@@ -416,12 +426,15 @@ async function spin(bought = false) {
   sfx.cast();
   const first = spinGrid(Math.random);
   if (bought) {
-    first.forEach(col => col.forEach(x => { if (x.s === 'lantern') x.s = 'reed'; }));
+    first.forEach(col => col.forEach(x => { if (SCATTERS.includes(x.s)) x.s = 'reed'; }));
     [0, 2, 4].forEach(c => { first[c][1] = { s: 'lantern', v: 0 }; });
   }
   await animate(first);
+  const t = bought ? { type: null } : surprise(grid, Math.random);
+  if (t.type === 'pelican') await pelican(t);
+  if (t.type === 'hook') await hook(t);
 
-  const result = evaluate(grid), lanterns = all(grid, 'lantern'), spins = freeSpinsFor(lanterns.length);
+  const result = evaluate(grid), lanterns = all(grid, 'lantern'), chests = all(grid, 'chest'), spins = freeSpinsFor(lanterns.length);
   let won = Math.round(result.total * bet);
   if (won) {
     showWins(result.wins);
@@ -432,6 +445,20 @@ async function spin(bought = false) {
     setWin(won, true);
   } else say('Nothing biting.');
 
+  if (chests.length >= 3) {
+    auto = 0;
+    ui();
+    mark(chests.map(x => x.key));
+    say('Three chests! Time to dive.');
+    sfx.trigger();
+    mood('cheer');
+    await wait(1300);
+    const prize = Math.round(await playDive() * bet);
+    clearWins();
+    won += prize;
+    setWin(won, true);
+    say(`The dive paid ${fmt(prize)}`);
+  }
   if (spins) {
     auto = 0;
     ui();
@@ -444,9 +471,11 @@ async function spin(bought = false) {
     setWin(won);
     shower(90);
     sfx.fanfare();
-    await celebrate({ title: 'Free spins haul', amount: won, list: [`${haul.otters} ${haul.otters === 1 ? 'otter' : 'otters'} went fishing`], hold: 3500 });
+    await celebrate({ title: 'Free spins haul', amount: won, list: [`${haul.otters} ${haul.otters === 1 ? 'otter' : 'otters'} went fishing`,
+      ...haul.fresh.map(id => `New in your log: ${NAMES[id]}`)], hold: 3500 });
     setTide(null);
-    say(`Free spins paid ${fmt(won)}`);
+    say(`Free spins paid ${fmt(haul.won)}`);
+    record('bestHaul', haul.won);
   } else if (result.total >= 10) {
     await wait(500);
     shower(70);
@@ -456,6 +485,9 @@ async function spin(bought = false) {
 
   bal += won;
   write('otterHaul', bal);
+  log.spins++;
+  record('bestWin', won);
+  saveLog();
   busy = false;
   ui();
   cycleWins();
@@ -482,11 +514,11 @@ function ui() {
   $('auto').textContent = auto ? `Stop auto (${auto})` : 'Auto ×10';
 }
 function paintToggles() {
-  $('mute').dataset.on = sound;
-  $('mute').setAttribute('aria-pressed', sound);
+  $('mute').dataset.mode = soundMode;
+  $('mute').setAttribute('aria-label', { all: 'Sound: music and effects', sfx: 'Sound: effects only', off: 'Sound: off' }[soundMode]);
   $('fast').setAttribute('aria-pressed', turbo);
 }
-const savePrefs = () => write('otterHaulPrefs', { bi, turbo, sound });
+const savePrefs = () => write('otterHaulPrefs', { bi, turbo, soundMode });
 function changeBet(step) {
   bi = Math.max(0, Math.min(BETS.length - 1, bi + step));
   clearWins();
@@ -502,7 +534,9 @@ function fillRules() {
   $('specials').innerHTML = [
     ['otter', `<b>Otter</b> is wild. In free spins each otter also catches every fish on screen. Every ${OTTERS_PER_LEVEL}th otter raises the tide: ${RETRIGGER} more spins, and the catch goes ×2, then ×3, then ×5.`],
     ['lantern', `<b>Lantern</b>: 3, 4 or 5 start ${[3, 4, 5].map(freeSpinsFor).join(', ').replace(/, (\d+)$/, ' or $1')} free spins, sometimes with a boost. You can also buy free spins for ${BUY}× your bet.`],
-    ['fish', '<b>Fish</b> carry a value, paid when an otter catches them in free spins. A Splash or a Cast can rescue a spin.']
+    ['chest', `<b>Chest</b>: 3 or more start a pearl dive. Twelve clams hide ${PEARLS.map(p => `${p[1]} ${p[0]}`).join(', ').replace(/, (\d+ \w+)$/, ' and $1')} pearls. Match three of a kind for ${PEARLS.map(p => `${p[2]}×`).join(', ').replace(/, (\d+×)$/, ' or $1')} your bet.`],
+    ['koi', '<b>Fish</b> carry a value, paid when an otter catches them in free spins. A Splash or a Cast can rescue a spin.'],
+    ['lure', '<b>Surprises</b>: now and then a pelican drops otters on the reels, or a hook pulls up a third lantern.']
   ].map(([s, text]) => `<li>${sym(s)}<p>${text}</p></li>`).join('');
   $('paths').innerHTML = PATHS.map((path, i) => `<li><svg viewBox="0 0 50 30" role="img" aria-label="Line ${i + 1}">` +
     Array.from({ length: COLS * ROWS }, (_, k) => {
@@ -532,7 +566,15 @@ $('buy').onclick = () => {
   auto = 0;
   spin(true);
 };
-$('mute').onclick = () => { sound = !sound; paintToggles(); savePrefs(); };
+$('mute').onclick = () => {
+  soundMode = { all: 'sfx', sfx: 'off', off: 'all' }[soundMode];
+  audio.levels();
+  say({ all: 'Music and effects on.', sfx: 'Effects only.', off: 'Sound off.' }[soundMode]);
+  paintToggles();
+  savePrefs();
+};
+addEventListener('pointerdown', audio.start);
+addEventListener('keydown', audio.start);
 $('fast').onclick = () => { turbo = !turbo; paintToggles(); savePrefs(); };
 $('help').onclick = () => { fillRules(); $('rules').showModal(); };
 $('go').onclick = () => {
@@ -542,11 +584,12 @@ $('go').onclick = () => {
   $('spin').focus({ preventScroll: true });
 };
 addEventListener('keydown', e => {
-  if (party && !$('rules').open) {
+  const reading = $('rules').open || $('log').open;
+  if (party && !reading) {
     if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) party(); }
     return;
   }
-  if (e.code !== 'Space' || $('rules').open || !$('intro').hidden || e.target.closest?.('button')) return;
+  if (e.code !== 'Space' || reading || !$('intro').hidden || !$('dive').hidden || e.target.closest?.('button')) return;
   e.preventDefault();
   if (!e.repeat) spin();
 });
@@ -578,13 +621,14 @@ function start(data = {}) {
   const prefs = { ...read('otterHaulPrefs', {}), ...data };
   bi = BETS[prefs.bi] ? prefs.bi : 1;
   turbo = !!prefs.turbo;
-  sound = prefs.sound !== false;
+  // older saves only had sound on or off
+  soundMode = ['all', 'sfx', 'off'].includes(prefs.soundMode) ? prefs.soundMode : prefs.sound === false ? 'off' : 'all';
   show();
   paintToggles();
   ui();
   $('intro').hidden = !!prefs.seen;
   $('game').inert = !prefs.seen;
 }
-window.claude?.hot?.snapshot?.(() => ({ bi, turbo, sound, seen: $('intro').hidden }));
+window.claude?.hot?.snapshot?.(() => ({ bi, turbo, soundMode, seen: $('intro').hidden }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start);
 else start(window.claude?.hot?.data ?? {});

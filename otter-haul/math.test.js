@@ -161,24 +161,37 @@ test('no surprise when a bonus has already landed', () => {
   assert.strictEqual(m.surprise(grid('chest chest chest shell lily', B, A), () => 0).type, null);
 });
 
-test('a dive lays out every pearl and pays the first kind found three times', () => {
+test('a dive adds up the coins and ends at the second crab', () => {
   const d = m.newDive(() => .5);
-  assert.strictEqual(d.clams.length, 12);
-  for (const [id, n] of m.PEARLS) assert.strictEqual(d.clams.filter(x => x === id).length, n);
-  d.clams = ['gold', 'white', 'gold', 'white', 'pink', 'gold', 'white', 'pink', 'pink', 'white', 'white', 'pink'];
-  assert.strictEqual(m.openClam(d, 0), 'gold');
-  assert.strictEqual(m.openClam(d, 0), null, 'the same clam does not count twice');
-  m.openClam(d, 1);
-  m.openClam(d, 2);
-  assert.strictEqual(d.pearl, null);
-  m.openClam(d, 5);
-  assert.strictEqual(d.pearl, 'gold');
-  assert.strictEqual(d.prize, 40);
-  assert.strictEqual(m.openClam(d, 3), null, 'the dive is over');
+  assert.strictEqual(d.chests.length, 12);
+  assert.strictEqual(d.chests.reduce((a, x) => a + x.v, 0), m.CHESTS.reduce((a, x) => a + x[1], 0));
+  d.chests = ['crab', 3, 10, 'pearl', 'crab', 1].map(x => typeof x === 'number' ? { id: 'coins', v: x } : { id: x, v: 0 });
+  assert.strictEqual(m.openChest(d, 0).id, 'crab');
+  assert.strictEqual(m.openChest(d, 0), null, 'the same chest does not count twice');
+  m.openChest(d, 1);
+  m.openChest(d, 3);
+  assert.strictEqual(d.over, false);
+  m.openChest(d, 4);
+  assert.strictEqual(d.over, true);
+  assert.strictEqual(d.prize, 6, 'the pearl doubles the haul');
+  assert.strictEqual(m.openChest(d, 2), null, 'the dive is over');
+});
+
+test('a dive never pays nothing, and stops once all the treasure is out', () => {
+  const set = (...items) => ({ ...m.newDive(() => 0), chests: items.map(x => typeof x === 'number' ? { id: 'coins', v: x } : { id: x, v: 0 }) });
+  const unlucky = set('crab', 'crab', 10);
+  m.openChest(unlucky, 0);
+  m.openChest(unlucky, 1);
+  assert.strictEqual(unlucky.prize, m.MIN_DIVE);
+  const clean = set(10, 'pearl', 'crab', 'crab');
+  m.openChest(clean, 0);
+  m.openChest(clean, 1);
+  assert.strictEqual(clean.over, true);
+  assert.strictEqual(clean.prize, 20);
 });
 
 test('every fish value has a species', () => {
   assert.deepStrictEqual(m.FISH.map(f => m.speciesOf(f[0])),
-    ['minnow', 'minnow', 'perch', 'perch', 'koi', 'koi', 'sturgeon', 'sturgeon']);
+    ['minnow', 'minnow', 'perch', 'perch', 'koi', 'koi', 'sturgeon', 'legend']);
   assert.strictEqual(m.speciesOf(undefined), 'minnow');
 });

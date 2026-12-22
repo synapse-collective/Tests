@@ -62,7 +62,7 @@ const reels = Array.from({ length: COLS }, () => {
 });
 let grid = spinGrid(Math.random);
 // fish are drawn as the species their value stands for
-const cell = x => el('div', 'cell', (x.s === 'fish' ? sym(speciesOf(x.v), NAMES[speciesOf(x.v)]) : sym(x.s, NAMES[x.s])) + (x.v ? `<b>${fmt(x.v * BETS[bi])}</b>` : ''));
+const cell = x => el('div', x.v && speciesOf(x.v) === 'legend' ? 'cell legend' : 'cell', (x.s === 'fish' ? sym(speciesOf(x.v), NAMES[speciesOf(x.v)]) : sym(x.s, NAMES[x.s])) + (x.v ? `<b>${fmt(x.v * BETS[bi])}</b>` : ''));
 const show = () => reels.forEach((s, c) => s.replaceChildren(...grid[c].map(cell)));
 const cellAt = key => { const [c, r] = key.split(',').map(Number); return reels[c].children[r]; };
 const allCells = () => reels.flatMap((s, c) => [...s.children].map((node, r) => ({ node, key: c + ',' + r })));
@@ -105,6 +105,7 @@ async function animate(next) {
     next[c].forEach((x, r) => {
       if (SCATTERS.includes(x.s) || x.s === 'otter' || x.s === 'fish') landing[r].classList.add('land');
       if (SCATTERS.includes(x.s)) sfx[x.s](lit[x.s]++);
+      if (x.v && speciesOf(x.v) === 'legend') { sfx.legend(); shake(); }
     });
   }));
   grid = next;
@@ -175,21 +176,22 @@ function shower(n) {
 }
 const shake = () => restart($('cab'), 'shake');
 
-async function banner(title, sub, ms = 1100) {
+async function banner(title, sub, ms = 1100, art = '') {
   const b = $('banner');
-  b.innerHTML = `<div><b>${title}</b><span>${sub}</span></div>`;
+  b.classList.toggle('royal', !!art);
+  b.innerHTML = `<div>${art}<b>${title}</b><span>${sub}</span></div>`;
   b.classList.add('on');
   await wait(ms);
   b.classList.remove('on');
 }
 
 // Full-screen moment. A first tap finishes the count, a second closes it.
-function celebrate({ title, amount, big = '', art = '', pearl: found, list = [], hold = 2400 }) {
+function celebrate({ title, amount, big = '', art = '', list = [], hold = 2400 }) {
   return new Promise(resolve => {
     const box = $('celebrate'), num = box.querySelector('.big');
     box.hidden = false;
     $('cTitle').textContent = title;
-    box.querySelector('.art').innerHTML = found ? `<svg viewBox="-11 -11 22 22" aria-hidden="true">${pearl(found)}</svg>` : art && sym(art);
+    box.querySelector('.art').innerHTML = art && sym(art);
     box.querySelector('ul').replaceChildren(...list.map((text, i) => {
       const li = el('li');
       li.textContent = text;
@@ -260,6 +262,14 @@ function fly(from, to, text) {
 async function playCatch(result, start, most) {
   const bet = BETS[bi], keys = new Set([...result.otters, ...result.fish].map(x => x.key));
   allCells().forEach(({ node, key }) => node.classList.toggle('dim', !keys.has(key)));
+  const king = result.fish.find(f => speciesOf(f.v) === 'legend');
+  if (king) {
+    mark([king.key], 'reeled');
+    sfx.king();
+    shake();
+    shower(60);
+    await banner(`${king.v}× catch!`, 'You hooked the Lagoon King', 2000, sym('legend'));
+  }
   const gap = Math.max(50, Math.min(140, 800 / result.fish.length));
   let total = 0, pops = 0;
   for (const catcher of result.otters) {
@@ -544,8 +554,8 @@ function fillRules() {
   $('specials').innerHTML = [
     ['otter', `<b>Otter</b> is wild, and on every spin each otter also catches every fish on screen. In free spins every ${OTTERS_PER_LEVEL}th otter raises the tide: ${RETRIGGER} more spins, and the catch goes ×2, then ×3, then ×5.`],
     ['lantern', `<b>Lantern</b>: 3, 4 or 5 start ${[3, 4, 5].map(freeSpinsFor).join(', ').replace(/, (\d+)$/, ' or $1')} free spins, sometimes with a boost. You can also buy free spins for ${BUY}× your bet.`],
-    ['chest', `<b>Chest</b>: 3 or more start a pearl dive. Twelve clams hide ${PEARLS.map(p => `${p[1]} ${p[0]}`).join(', ').replace(/, (\d+ \w+)$/, ' and $1')} pearls. Match three of a kind for ${PEARLS.map(p => `${p[2]}×`).join(', ').replace(/, (\d+×)$/, ' or $1')} your bet.`],
-    ['koi', '<b>Fish</b> carry a value, paid whenever an otter lands with them. In free spins a Splash or a Cast can rescue a spin.'],
+    ['chest', `<b>Chest</b>: 3 or more start a treasure dive. Pick from ${CHESTS.length} chests: ${CHESTS.filter(x => x[0] === 'coins').length} hold coins worth ${CHESTS[0][1]}× to ${Math.max(...CHESTS.map(x => x[1]))}× your bet, one holds a pearl that doubles your haul, and ${CHESTS.filter(x => x[0] === 'crab').length} hold crabs. The second crab ends the dive. Every dive pays at least ${MIN_DIVE}× your bet.`],
+    ['legend', '<b>Fish</b> carry a value, up to 50× your bet for the Lagoon King. It is paid whenever an otter lands with them. In free spins a Splash or a Cast can rescue a spin.'],
     ['lure', '<b>Surprises</b>: now and then a pelican drops otters on the reels, or a hook pulls up a third lantern.']
   ].map(([s, text]) => `<li>${sym(s)}<p>${text}</p></li>`).join('');
   $('paths').innerHTML = PATHS.map((path, i) => `<li><svg viewBox="0 0 50 30" role="img" aria-label="Line ${i + 1}">` +
@@ -583,7 +593,8 @@ $('mute').onclick = () => {
   paintToggles();
   savePrefs();
 };
-addEventListener('pointerdown', audio.start);
+// iPhones do not count pointerdown as a tap for sound, but do count these
+for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, audio.start, true);
 addEventListener('keydown', audio.start);
 $('fast').onclick = () => { turbo = !turbo; paintToggles(); savePrefs(); };
 $('help').onclick = () => { fillRules(); $('rules').showModal(); };

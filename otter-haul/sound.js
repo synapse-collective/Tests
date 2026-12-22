@@ -58,12 +58,17 @@ const NIGHT = {
     76, 0, 0, 79, 0, 0, 83, 0, 79, 0, 0, 76, 0, 0, 72, 0, 74, 0, 0, 79, 0, 0, 83, 0, 81, 0, 0, 78, 0, 0, 74, 0,
     76, 0, 0, 79, 0, 0, 83, 0, 84, 0, 0, 83, 0, 0, 79, 0, 81, 0, 0, 84, 0, 0, 88, 0, 87, 0, 0, 83, 0, 0, 78, 0]
 };
+// Phone speakers can't play the lowest notes, so each is doubled an octave up.
+function lowNote(c, out, t, n, dur, vol) {
+  note(c, out, t, hz(n), dur, { vol });
+  note(c, out, t, hz(n + 12), dur, { vol: vol * .45 });
+}
 // Plays one eighth note of a song. `level` is the tide: each rise adds a part to the night tune.
 function playStep(c, out, song, i, level, t) {
   const bar = Math.floor(i / 8) % 8, beat = i % 8, second = Math.floor(i / 64) % 2, s = song.step, chord = song.chords[bar];
   if (song === DAY) {
-    if (beat === 0) note(c, out, t, hz(song.bass[bar]), s * 2.6, { vol: .2 });
-    if (beat === 4) note(c, out, t, hz(song.bass[bar] + 7), s * 1.8, { vol: .13 });
+    if (beat === 0) lowNote(c, out, t, song.bass[bar], s * 2.6, .2);
+    if (beat === 4) lowNote(c, out, t, song.bass[bar] + 7, s * 1.8, .13);
     // strummed on the off beats, low string first
     if (beat === 2 || beat === 5 || beat === 6) chord.forEach((n, k) => note(c, out, t + k * .013, hz(n + 12), .2, { vol: beat === 2 ? .045 : .03 }));
     noise(c, out, t, .05, { type: 'highpass', from: 6500, vol: beat % 2 ? .016 : .028 });
@@ -75,7 +80,7 @@ function playStep(c, out, song, i, level, t) {
     return;
   }
   if (beat === 0) chord.forEach(n => note(c, out, t, hz(n), s * 8, { vol: .034, attack: s * 2 }));
-  if (beat === 0 || beat === 3 || beat === 6) note(c, out, t, hz(song.bass[bar]), s * 1.8, { vol: .19 });
+  if (beat === 0 || beat === 3 || beat === 6) lowNote(c, out, t, song.bass[bar], s * 1.8, .19);
   note(c, out, t, hz(chord[[0, 1, 2, 1, 0, 2, 1, 2][beat]] + 12), .18, { type: 'sine', vol: .055 });
   if (level >= 1) {
     if (beat % 4 === 0) note(c, out, t, 120, .16, { type: 'sine', to: 45, vol: .24 });
@@ -84,6 +89,9 @@ function playStep(c, out, song, i, level, t) {
   if (level >= 2 && song.tune[i % 64]) note(c, out, t, hz(song.tune[i % 64]), .34, { type: 'sine', vol: .1 });
   if (level >= 3) note(c, out, t + s / 2, hz(chord[beat % 3] + 24), .1, { vol: .032 });
 }
+
+// Loud enough for a phone speaker. A limiter after both keeps the busiest moments clean.
+const MUSIC_LEVEL = .8, FX_LEVEL = 1.5;
 
 const audio = (() => {
   let ac, fx, tunes, water, timer = 0, next = 0, i = 0, level = null, wanted = null;
@@ -101,13 +109,14 @@ const audio = (() => {
       tunes.connect(water).connect(limit);
       levels();
     }
-    if (ac.state === 'suspended' && !document.hidden) ac.resume();
+    // after a call or a locked screen iPhones say 'interrupted', not 'suspended'
+    if (ac.state !== 'running' && !document.hidden) ac.resume();
     return ac;
   }
   function levels() {
     if (!ac) return;
-    fx.gain.setTargetAtTime(soundMode === 'off' ? 0 : 1, ac.currentTime, .02);
-    tunes.gain.setTargetAtTime(soundMode === 'all' ? .42 : 0, ac.currentTime, .08);
+    fx.gain.setTargetAtTime(soundMode === 'off' ? 0 : FX_LEVEL, ac.currentTime, .02);
+    tunes.gain.setTargetAtTime(soundMode === 'all' ? MUSIC_LEVEL : 0, ac.currentTime, .08);
   }
   function pump() {
     if (soundMode !== 'all' || document.hidden || ac.state !== 'running') return;
@@ -165,8 +174,14 @@ const sfx = (() => {
     // a reel clicking as the line pays out, then winds in
     reel: () => { for (let i = 0; i < 12; i++) tone(1100 + i * 45, .02, { type: 'square', vol: .022, at: i * .055 }); },
     dive: () => { wash(1.1, 2600, 180, .14); bubbles(9); },
-    clam: () => { tone(210, .05, { type: 'square', vol: .04 }); bubbles(2); },
-    pearl: n => run([semi(784, n * 4), semi(1175, n * 4)], .07, { type: 'sine', vol: .11 }),
-    match: () => run([784, 988, 1175, 1568, 1976], .08, { type: 'sine', vol: .11 })
+    creak: () => tone(130, .18, { type: 'sawtooth', to: 230, vol: .035 }),
+    // more coins, more chinks
+    loot: v => { for (let i = 0; i < 3 + Math.min(v, 8); i++) tone(1400 + Math.random() * 1400, .07, { vol: .05, at: .06 + i * .05 }); },
+    pearl: () => run([784, 1175, 1568, 2349], .08, { type: 'sine', vol: .11 }),
+    // two snaps and a sulk
+    crab: () => { for (const at of [.05, .17]) { tone(900, .04, { type: 'square', to: 300, vol: .06, at }); wash(.05, 5000, 1500, .07, { at }); } tone(330, .35, { to: 160, vol: .08, at: .3 }); },
+    // the king lands: a low swell under a rising shimmer
+    legend: () => { tone(98, .9, { type: 'sine', to: 196, vol: .2 }); run([1047, 1319, 1568, 2093, 2637, 3136], .07, { type: 'sine', vol: .06 }); },
+    king: () => { wash(.7, 4000, 300, .12); run([523, 523, 523, 698, 880, 1047], .12, { vol: .1 }); run([262, 262, 262, 349, 440, 523], .12, { type: 'sawtooth', vol: .035 }); run([1397, 1760, 2093, 2794], .09, { type: 'sine', vol: .07, at: .75 }); }
   };
 })();

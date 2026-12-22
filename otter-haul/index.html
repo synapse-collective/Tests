@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otter Haul</title>
-<meta name="claude:search" content="A lagoon fishing slot game played with pretend coins. Spin five reels; otters scoop up the value of every fish they land with, three lanterns start free spins where a rising tide marks the multiplier, and three chests start a pearl dive. An arcade-style fishing slot machine with its own drawn art and synthesised music and sound.">
+<meta name="claude:search" content="A lagoon fishing slot game played with pretend coins. Spin five reels; otters scoop up the value of every fish they land with, three lanterns start free spins where a rising tide marks the multiplier, and three chests start a pick-a-chest treasure dive. An arcade-style fishing slot machine with its own drawn art and synthesised music and sound.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -62,10 +62,10 @@
 
 <div id="dive" role="dialog" aria-modal="true" aria-labelledby="diveTitle" hidden>
  <div id="seabed" aria-hidden="true"></div>
- <h2 id="diveTitle">Pearl dive</h2>
- <ol id="ladder" aria-label="Prizes for three matching pearls"></ol>
+ <h2 id="diveTitle">Treasure dive</h2>
+ <div id="haul"><div><small>Haul</small><b id="haulCoins">0</b></div><span id="haulPearl"></span><ol id="crabs" aria-label="Crabs"></ol></div>
  <p id="diveSay" role="status"></p>
- <div id="clams"></div>
+ <div id="chests"></div>
 </div>
 
 <div id="celebrate" role="dialog" aria-modal="true" aria-labelledby="cTitle" tabindex="-1" hidden>
@@ -80,7 +80,7 @@
 <div id="intro">
  <div id="introLogo"></div>
  <div id="introOtter" class="hero"></div>
- <p>Three lanterns start free spins.<br>Otters scoop up the fish.<br>Three chests start a pearl dive.</p>
+ <p>Three lanterns start free spins.<br>Otters scoop up the fish.<br>Three chests start a treasure dive.</p>
  <button id="go">Play</button>
  <small>Play coins only. No real money, no prizes.</small>
 </div>

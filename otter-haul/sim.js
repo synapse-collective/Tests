@@ -14,10 +14,10 @@ function play(spins) {
   while (b.left > 0 && n++ < 500) m.bonusStep(b, m.twist(m.spinGrid(rand, boost, true), rand).grid);
   return b.won;
 }
-// Clams are opened in order: they are shuffled, so any order pays the same on average.
+// Chests are opened in order: they are shuffled, so any order pays the same on average.
 function dive() {
   const d = m.newDive(rand);
-  for (let i = 0; !d.pearl; i++) m.openClam(d, i);
+  for (let i = 0; !d.over; i++) m.openChest(d, i);
   return d.prize;
 }
 let base = 0, caught = 0, catches = 0, pelican = 0, dives = 0, bonus = 0, hits = 0, triggers = 0, hooks = 0, dived = 0, pelicans = 0, bought = 0;

@@ -7,7 +7,7 @@ const RETRIGGER = 8, OTTERS_PER_LEVEL = 4;
 const SYMBOLS = [
   ['reed', 20, 7, 18, 60], ['shell', 17, 9, 22, 70], ['lily', 13, 11, 28, 100], ['pebble', 10, 15, 40, 125],
   ['boot', 6, 25, 75, 250], ['lure', 5, 40, 125, 400], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
-  ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.6]];
+  ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.5]];
 // At most one of each of these lands on a reel, and none in free spins.
 const SCATTERS = ['lantern', 'chest'];
 // Free spins draw from the same weights, except for these.
@@ -127,33 +127,37 @@ function surprise(grid, rand) {
   return none;
 }
 
-// Pearl dive: three chests lay out twelve clams. The pearls are placed before the
-// first clam is opened, and the first kind to show up three times is the prize.
-// [pearl, how many on the sea floor, prize as a multiple of the bet]
-const PEARLS = [['white', 5, 4], ['pink', 4, 10], ['gold', 3, 40]];
-const MATCH = 3;
+// Treasure dive: three chests on the reels lay out twelve more on the sea floor. What is
+// in them is settled before the first pick. Coins add up, the pearl doubles the haul,
+// and the second crab ends the round.
+// [what is inside, its prize as a multiple of the bet]
+const CHESTS = [['coins', 1], ['coins', 1], ['coins', 1], ['coins', 1], ['coins', 1], ['coins', 1], ['coins', 2], ['coins', 8],
+  ['pearl', 0], ['crab', 0], ['crab', 0], ['crab', 0]];
+const LIVES = 2, MIN_DIVE = 2;
 function newDive(rand) {
-  const clams = PEARLS.flatMap(([id, n]) => Array(n).fill(id));
-  for (let i = clams.length - 1; i > 0; i--) {
+  const chests = CHESTS.map(([id, v]) => ({ id, v }));
+  for (let i = chests.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
-    [clams[i], clams[j]] = [clams[j], clams[i]];
+    [chests[i], chests[j]] = [chests[j], chests[i]];
   }
-  return { clams, opened: [], found: Object.fromEntries(PEARLS.map(p => [p[0], 0])), prize: 0, pearl: null };
+  return { chests, opened: [], coins: 0, pearl: false, crabs: 0, over: false, prize: 0 };
 }
-// Opens one clam. Does nothing if it is open already or the dive is over.
-function openClam(dive, i) {
-  if (dive.pearl || dive.opened.includes(i) || !dive.clams[i]) return null;
-  const id = dive.clams[i];
+// Opens one chest and returns what was in it. Does nothing if it is open already or the dive is over.
+function openChest(dive, i) {
+  if (dive.over || dive.opened.includes(i) || !dive.chests[i]) return null;
+  const item = dive.chests[i];
   dive.opened.push(i);
-  if (++dive.found[id] === MATCH) {
-    dive.pearl = id;
-    dive.prize = PEARLS.find(p => p[0] === id)[2];
-  }
-  return id;
+  if (item.id === 'crab') dive.crabs++;
+  if (item.id === 'pearl') dive.pearl = true;
+  dive.coins += item.v;
+  const treasure = dive.chests.some((x, k) => x.id !== 'crab' && !dive.opened.includes(k));
+  dive.over = dive.crabs === LIVES || !treasure;
+  if (dive.over) dive.prize = Math.max(MIN_DIVE, dive.coins * (dive.pearl ? 2 : 1));
+  return item;
 }
 
 // Which fish a value looks like: the last one whose smallest value it reaches.
-const SPECIES = [['minnow', 0], ['perch', .5], ['koi', 2], ['sturgeon', 10]];
+const SPECIES = [['minnow', 0], ['perch', .5], ['koi', 2], ['sturgeon', 10], ['legend', 50]];
 const speciesOf = v => SPECIES.findLast(x => (v || 0) >= x[1])[0];
 
 // Plays one free spin: mutates the bonus state and returns what happened.
@@ -176,5 +180,5 @@ function bonusStep(b, grid) {
 if (typeof module === 'object') {
   module.exports = { ROWS, COLS, LINES, CAP, BUY, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
     MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, catchFish, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep,
-    SCATTERS, surprise, PEARLS, MATCH, newDive, openClam, SPECIES, speciesOf };
+    SCATTERS, surprise, CHESTS, LIVES, MIN_DIVE, newDive, openChest, SPECIES, speciesOf };
 }

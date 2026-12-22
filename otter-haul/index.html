@@ -22,7 +22,7 @@ h1{font:400 clamp(44px,11vw,82px)/.95 "Lilita One",Impact,sans-serif;letter-spac
 #cab::after{top:auto;bottom:3px;animation-delay:.4s}
 @keyframes bulbs{50%{opacity:.35}}
 #reels{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:5px;border-radius:14px;background:linear-gradient(#ffe38a,#b8691c,#ffd45a);box-shadow:inset 0 0 8px #000}
-.reel{overflow:hidden;border-radius:8px;aspect-ratio:1/4;position:relative;background:linear-gradient(#071a38,#1a5578 30%,#2a7391 50%,#1a5578 70%,#071a38)}
+.reel{overflow:hidden;border-radius:8px;aspect-ratio:1/3;position:relative;background:linear-gradient(#071a38,#1a5578 30%,#2a7391 50%,#1a5578 70%,#071a38)}
 .reel::after{content:"";position:absolute;inset:0;background:linear-gradient(#0008,#0000 12%,#0000 88%,#0008);pointer-events:none}
 .strip{will-change:transform}
 .cell{width:100%;aspect-ratio:1;position:relative;display:grid;place-items:center;border-radius:12px}
@@ -51,6 +51,9 @@ button:focus-visible{outline:3px solid #fff}
 @keyframes fall{to{transform:translateY(110vh) rotateY(900deg)}}
 .shake{animation:shake .5s}
 @keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(7px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(4px,-2px)}}
+.reel.tense{box-shadow:inset 0 0 0 4px #ffd23b,0 0 24px #ffd23b;animation:tense .25s steps(2) infinite}
+@keyframes tense{50%{box-shadow:inset 0 0 0 4px #ff6257,0 0 30px #ff6257}}
+#buy{font:400 17px "Lilita One",sans-serif;background:linear-gradient(#ff8a6b,#e3263a);padding:6px 22px}
 body.night #cab{border-color:#7fe8ff;box-shadow:0 0 0 4px #15507a,0 0 60px #4fe0ffcc,0 24px 60px #000b}
 body.night #scene{filter:hue-rotate(-45deg) saturate(1.4)}
 dialog{margin:auto;background:#1d0f40;color:inherit;border:3px solid #ffc52e;border-radius:16px;padding:18px;max-width:420px}
@@ -59,7 +62,7 @@ footer{font-size:12px;color:#d8e9ff;text-shadow:0 1px 3px #000}
 body{color:#fff;background:#063a63}
 h1{font-size:0;background:none;filter:drop-shadow(0 8px 6px #04213f66);transform:none;width:min(100%,430px,44vh);min-width:250px}
 .logo{width:100%;height:auto;display:block;overflow:visible}
-#stage{position:relative;width:min(100%,600px,calc((100vh - 425px)*1.22));min-width:min(100%,320px)}
+#stage{position:relative;width:min(100%,600px,calc((100vh - 470px)*1.66));min-width:min(100%,320px)}
 #cab{width:100%;min-width:0;background:linear-gradient(#19b7bd,#0b6f8f 55%,#084264);border-color:#fff6dd;box-shadow:0 0 0 5px #0b2a3c,0 0 0 9px #ffb33c,0 24px 50px #000a,inset 0 4px 0 #bffcff99}
 #reels{background:linear-gradient(#fff6dd,#ffb33c)}
 .reel{background:linear-gradient(#9fe8ff,#e9fcff 50%,#9fe8ff)}
@@ -136,35 +139,38 @@ body.night #scene{filter:brightness(.45) hue-rotate(25deg) saturate(1.3)}
  <button id="spin">SPIN</button>
  <div class="box"><small>WIN</small><span id="win">0</span></div>
 </div>
+<button id="buy"></button>
 <div id="row">
  <button id="less" aria-label="Lower bet">−</button><div class="box"><small>BET</small><span id="bet"></span></div><button id="more" aria-label="Raise bet">+</button>
  <button id="auto">Auto ×10</button><button id="fast">Turbo off</button><button id="mute">Sound on</button><button id="help">Rules</button>
 </div>
 <footer>Play coins only. No real money, no prizes.</footer>
 <dialog id="rules">
- <p><strong>20 lines, left to right.</strong> Match 3 or more. The otter is wild.</p>
- <p><strong>3 / 4 / 5 lanterns</strong> give 8 / 12 / 16 free spins (one lantern per reel).</p>
- <p><strong>Night catch:</strong> every otter that lands scoops the value of every fish on screen.</p>
- <p>Every 4th otter adds 6 spins and raises the catch multiplier: ×2, ×3, then ×5.</p>
+ <p><strong>10 lines, left to right.</strong> Match 3 or more. The otter is wild.</p>
+ <p><strong>3 / 4 / 5 lanterns</strong> give 8 / 12 / 16 free spins.</p>
+ <p><strong>Boosts:</strong> free spins can start with extra spins, more fish, more otters or a head start.</p>
+ <p><strong>Catch:</strong> every otter scoops the value of every fish on screen.</p>
+ <p>Every 4th otter adds 8 spins and raises the catch to ×2, ×3, then ×5.</p>
+ <p><strong>Splash and Cast</strong> can rescue a free spin. Tap STOP to stop the reels early.</p>
  <p id="table"></p>
  <form method="dialog"><button>Close</button></form>
 </dialog>
 
 <script id="math">
-const ROWS=4, COLS=5, LINES=20, CAP=5000, SCALE=2.15;
+const ROWS=3, COLS=5, LINES=10, CAP=5000, SCALE=2.42, BUY=54;
 // [id, weight, pays for 3, 4, 5 as multiples of one line stake]
 const SYMBOLS=[
  ['reed',14,4,10,30],['shell',13,5,12,40],['lily',12,6,15,50],['pebble',11,8,20,60],
  ['boot',8,10,30,100],['lure',7,15,50,150],['net',6,20,75,250],['boat',5,30,100,500],
- ['fish',11],['otter',3],['lantern',2.6]];
+ ['fish',11],['otter',3],['lantern',3.05]];
 const PAY=Object.fromEntries(SYMBOLS.filter(s=>s.length>2).map(s=>[s[0],s.slice(2)]));
 const FISH=[[.1,58],[.2,25],[.5,9],[1,4],[2,2.5],[5,1],[10,.4],[50,.1]];
-const PATHS=['0000','1111','2222','3333'].map(s=>[...s,s[0]].map(Number)).concat(
- ['01210','12321','21012','32123','00100','11211','22122','33233','11011','22322','33033','00300','01110','12221','23332','32223'].map(s=>[...s].map(Number)));
+const PATHS=['11111','00000','22222','01210','21012','00100','22122','12221','10001','01110'].map(x=>[...x].map(Number));
 function pick(list,rand){let t=rand()*list.reduce((a,x)=>a+x[1],0);for(const x of list)if((t-=x[1])<0)return x;return list[list.length-1]}
-function spinGrid(rand){
+function spinGrid(rand,boost={},bonus=false){
+ const pool=SYMBOLS.filter(x=>!(bonus&&x[0]==='lantern')).map(x=>[x[0],x[1]*(x[0]==='fish'&&boost.fish?1.5:x[0]==='otter'&&boost.otters?1.4:1)]);
  return Array.from({length:COLS},()=>{let scattered=false;return Array.from({length:ROWS},()=>{
-  let s=pick(scattered?SYMBOLS.filter(x=>x[0]!=='lantern'):SYMBOLS,rand)[0];
+  const s=pick(scattered?pool.filter(x=>x[0]!=='lantern'):pool,rand)[0];
   if(s==='lantern')scattered=true;
   return {s,v:s==='fish'?pick(FISH,rand)[0]:0}})})
 }
@@ -185,7 +191,22 @@ function evaluate(grid){
 const all=(grid,s)=>grid.flatMap((col,c)=>col.map((x,r)=>({...x,key:c+','+r})).filter(x=>x.s===s));
 const freeSpinsFor=n=>n>=5?16:n===4?12:n===3?8:0;
 const MULT=[1,2,3,5];
-function newBonus(spins){return {left:spins,otters:0,level:0,won:0}}
+const BOOSTS=[['spins','+2 free spins'],['fish','More fish in the water'],['otters','More otters about'],['head','1 otter already aboard']];
+const rollBoosts=rand=>Object.fromEntries(BOOSTS.filter(()=>rand()<.3).map(x=>[x[0],true]));
+function newBonus(spins,boost={}){return {left:spins+(boost.spins?2:0),otters:boost.head?1:0,level:0,won:0,boost}}
+// rescues: an otter with nothing to scoop may get fish; fish with no otter may get an otter
+function twist(grid,rand){
+ const otters=all(grid,'otter').length, fish=all(grid,'fish').length;
+ const type=otters&&!fish&&rand()<.25?'splash':fish&&!otters&&rand()<.05?'cast':null;
+ if(!type)return {grid,type};
+ const next=grid.map(col=>col.map(x=>({...x})));
+ const free=next.flat().filter(x=>x.s!=='otter'&&x.s!=='fish');
+ for(let i=type==='splash'?3:1;i>0&&free.length;i--){
+  const x=free.splice(Math.floor(rand()*free.length),1)[0];
+  x.s=type==='splash'?'fish':'otter';x.v=type==='splash'?pick(FISH,rand)[0]:0;
+ }
+ return {grid:next,type}
+}
 // advances the bonus by one spin; mutates it and returns this spin's result
 function bonusStep(b,grid){
  b.left--;
@@ -194,7 +215,7 @@ function bonusStep(b,grid){
  const win=Math.min(line.total+catchWin,CAP-b.won);
  b.won+=win;b.otters+=otters.length;
  let upgraded=false;
- while(b.level<3&&b.otters>=4*(b.level+1)){b.level++;b.left+=6;upgraded=true}
+ while(b.level<3&&b.otters>=4*(b.level+1)){b.level++;b.left+=8;upgraded=true}
  if(b.won>=CAP)b.left=0;
  return {win,catchWin,otters,fish,line,upgraded}
 }
@@ -234,20 +255,27 @@ const strips=Array.from({length:COLS},()=>{const r=document.createElement('div')
 let grid=spinGrid(Math.random);
 const show=()=>strips.forEach((s,c)=>s.replaceChildren(...grid[c].map(cell)));
 
+let running=[];
 async function animate(next){
+ let seen=0;
+ const slow=next.map(col=>{const tense=seen===2;seen+=col.some(x=>x.s==='lantern');return tense||seen>2&&col===next[4]});
+ let delay=0;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  await Promise.all(strips.map(async(s,c)=>{
-  const filler=Array.from({length:12+c*4},()=>({s:pick(SYMBOLS,Math.random)[0]}));
+  delay+=slow[c]?1100:0;const hold=delay;
+  const filler=Array.from({length:12+c*4+Math.round(hold/60)},()=>({s:pick(SYMBOLS,Math.random)[0]}));
   s.replaceChildren(...next[c].map(cell),...filler.map(cell),...grid[c].map(cell));
   if(!reduce){
    const dist=(filler.length+ROWS)*s.firstChild.getBoundingClientRect().height;
    const a=s.animate([{transform:`translateY(${-dist}px)`},{transform:'translateY(8px)',offset:.93},{transform:'translateY(0)'}],
-    {duration:(700+c*220)/(turbo?3:1),easing:'cubic-bezier(.25,.6,.35,1)'});
-   await a.finished;
+    {duration:(700+c*220+hold)/(turbo?3:1),easing:'cubic-bezier(.25,.6,.35,1)'});
+   running.push(a);$('spin').disabled=false;$('spin').textContent='STOP';
+   if(slow[c])setTimeout(()=>{if(a.playState==='running'){s.parentNode.classList.add('tense');tone(520,.6,'sawtooth',0,.03)}},(700+(c-1)*220+hold-1100)/(turbo?3:1));
+   await a.finished;s.parentNode.classList.remove('tense');
   }
   s.replaceChildren(...next[c].map(cell));tone(140+c*25,.07,'square');
  }));
- grid=next;
+ grid=next;running=[];$('spin').disabled=busy;$('spin').textContent='SPIN';
 }
 const mark=keys=>keys.forEach(k=>{const[c,r]=k.split(',');strips[c].children[r].classList.add('win')});
 async function banner(text,ms=2200){const b=$('banner');b.textContent=text;b.classList.add('on');await wait(ms);b.classList.remove('on')}
@@ -255,6 +283,8 @@ function ui(){
  $('bal').textContent=fmt(bal);$('bet').textContent=fmt(BETS[bi]);
  $('spin').disabled=busy;$('less').disabled=busy||bi===0;$('more').disabled=busy||bi===BETS.length-1;
  $('spin').textContent=bal<BETS[bi]&&!busy?'REFILL':'SPIN';
+ $('buy').disabled=busy||bal<BETS[bi]*BUY;
+ $('buy').textContent=`Buy bonus ${fmt(BETS[bi]*BUY)}`;
  $('auto').textContent=auto?`Stop (${auto})`:'Auto ×10';
  $('table').textContent='Line pays at this bet (3 / 4 / 5): '+Object.entries(PAY).reverse().map(([k,v])=>k+' '+v.map(p=>fmt(p*SCALE*BETS[bi]/LINES)).join(' / ')).join(', ')+'.';
 }
@@ -264,27 +294,36 @@ function shower(n){
  $('cab').classList.remove('shake');void $('cab').offsetWidth;$('cab').classList.add('shake');
 }
 async function playBonus(spins){
- bonus=newBonus(spins);document.body.classList.add('night');shower(40);jingle([523,659,784,1047]);
- await banner(`NIGHT CATCH\n${spins} free spins`);
+ const boost=rollBoosts(Math.random), names=BOOSTS.filter(x=>boost[x[0]]).map(x=>x[1]);
+ bonus=newBonus(spins,boost);document.body.classList.add('night');shower(40);jingle([523,659,784,1047]);
+ await banner(`FREE SPINS\n${spins}`,1800);
+ if(names.length){jingle([659,880,1175]);await banner(`BOOSTS!\n${names.join('\n')}`,2400)}
+ const status=()=>$('info').textContent=`Spins ${bonus.left} · ×${MULT[bonus.level]} · otters ${bonus.level<3?bonus.otters%4+'/4':bonus.otters}`;
+ status();
  while(bonus.left>0){
-  await animate(spinGrid(Math.random));
+  await animate(spinGrid(Math.random,boost,true));
+  const t=twist(grid,Math.random);
+  if(t.type){jingle([392,523,784]);shower(24);await banner(t.type==='splash'?'SPLASH!\nFish jump in':'CAST!\nAn otter appears',900);grid=t.grid;show()}
   const r=bonusStep(bonus,grid);
   mark(r.line.cells);
-  if(r.catchWin){shower(Math.min(60,12+r.catchWin*3));mark([...r.otters,...r.fish].map(x=>x.key));jingle([784,988,1175])}
-  $('win').textContent=fmt(bonus.won*BETS[bi]);
-  $('info').textContent=`Free spins ${bonus.left} · catch ×${MULT[bonus.level]} · otters ${bonus.otters}`;
-  await wait(r.win?1100:450);
-  if(r.upgraded){jingle([659,880,1319]);await banner(`+6 spins\nCatch ×${MULT[bonus.level]}`,1600)}
+  if(r.catchWin){shower(Math.min(60,12+r.catchWin));mark([...r.otters,...r.fish].map(x=>x.key));jingle([784,988,1175])}
+  $('win').textContent=fmt(bonus.won*BETS[bi]);status();
+  await wait(r.win?1200:450);
+  if(r.upgraded){jingle([659,880,1319]);await banner(`+8 SPINS\nCatch ×${MULT[bonus.level]}`,1600);status()}
  }
  const won=bonus.won;bonus=null;document.body.classList.remove('night');return won;
 }
 
-async function spin(){
+async function spin(bought=false){
+ if(running.length){running.forEach(a=>a.finish());return}
  if(busy)return;
- const bet=BETS[bi];
+ const bet=BETS[bi], cost=bet*(bought?BUY:1);
  if(bal<bet){bal=5000;store.set(bal);$('info').textContent='Refilled with 5,000 play coins.';ui();return}
- busy=true;bal-=bet;$('win').textContent='0';$('info').textContent='Casting…';ui();
- await animate(spinGrid(Math.random));
+ if(bal<cost)return;
+ busy=true;bal-=cost;$('win').textContent='0';$('info').textContent='Casting…';ui();
+ const first=spinGrid(Math.random);
+ if(bought){first.forEach(col=>col.forEach(x=>{if(x.s==='lantern')x.s='reed'}));[0,2,4].forEach(c=>first[c][1]={s:'lantern',v:0})}
+ await animate(first);
  const r=evaluate(grid), lanterns=all(grid,'lantern');
  let total=r.total;mark(r.cells);
  $('win').textContent=fmt(total*bet);
@@ -301,7 +340,10 @@ async function spin(){
  if(auto&&--auto&&bal>=BETS[bi]){await wait(500);if(auto)spin()}else auto=0;
  ui();
 }
-$('spin').onclick=spin;
+$('spin').onclick=()=>spin();
+$('buy').onclick=()=>{if(!busy&&confirmBuy())spin(true)};
+let armed=0;
+function confirmBuy(){if(Date.now()-armed<3000){armed=0;return true}armed=Date.now();$('info').textContent=`Tap again to buy free spins for ${fmt(BETS[bi]*BUY)}.`;return false}
 $('less').onclick=()=>{bi--;ui();show()};
 $('more').onclick=()=>{bi++;ui();show()};
 $('auto').onclick=()=>{if(auto){auto=0;ui()}else{auto=10;ui();spin()}};

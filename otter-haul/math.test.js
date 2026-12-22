@@ -13,8 +13,8 @@ function grid(...rows) {
   return Array.from({ length: m.COLS }, (_, c) => cells.map(row => ({ ...row[c] })));
 }
 // Filler that can never line up.
-const A = 'reed shell lily pebble boot';
-const B = 'lure net boat reed shell';
+const A = 'jack queen king ace compass';
+const B = 'lure net boat jack queen';
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
 test('every payline is one row per reel, inside the grid', () => {
@@ -26,7 +26,7 @@ test('every payline is one row per reel, inside the grid', () => {
 });
 
 test('three matching from the left pays one line win', () => {
-  const r = m.evaluate(grid(A, 'net net net boot reed', B));
+  const r = m.evaluate(grid(A, 'net net net compass jack', B));
   assert.strictEqual(r.wins.length, 1);
   assert.strictEqual(r.wins[0].symbol, 'net');
   assert.strictEqual(r.wins[0].count, 3);
@@ -35,14 +35,14 @@ test('three matching from the left pays one line win', () => {
 });
 
 test('otter stands in for a paying symbol', () => {
-  const r = m.evaluate(grid(A, 'net otter net net reed', B));
+  const r = m.evaluate(grid(A, 'net otter net net jack', B));
   const w = r.wins.find(x => x.line === 0);
   assert.strictEqual(w.symbol, 'net');
   assert.strictEqual(w.count, 4);
 });
 
 test('three otters pay as the top symbol even when a fish follows', () => {
-  const r = m.evaluate(grid(A, 'otter otter otter fish:1 reed', B));
+  const r = m.evaluate(grid(A, 'otter otter otter fish:1 jack', B));
   const w = r.wins.find(x => x.line === 0);
   assert.ok(w, 'line 0 should win');
   assert.strictEqual(w.symbol, 'boat');
@@ -50,9 +50,9 @@ test('three otters pay as the top symbol even when a fish follows', () => {
 });
 
 test('two in a row, fish and lanterns pay nothing', () => {
-  assert.strictEqual(m.evaluate(grid(A, 'net net boot net net', B)).total, 0);
-  assert.strictEqual(m.evaluate(grid(A, 'fish:1 fish:1 fish:1 reed reed', B)).total, 0);
-  assert.strictEqual(m.evaluate(grid(A, 'lantern lantern lantern reed reed', B)).total, 0);
+  assert.strictEqual(m.evaluate(grid(A, 'net net compass net net', B)).total, 0);
+  assert.strictEqual(m.evaluate(grid(A, 'fish:1 fish:1 fish:1 jack jack', B)).total, 0);
+  assert.strictEqual(m.evaluate(grid(A, 'lantern lantern lantern jack jack', B)).total, 0);
 });
 
 test('a line win in coins is a whole number at every bet', () => {
@@ -83,7 +83,7 @@ test('lantern counts give 8, 12 and 16 free spins', () => {
 test('every otter catches every fish at the current multiplier', () => {
   const b = m.newBonus(8);
   b.level = 1;
-  const r = m.bonusStep(b, grid('otter reed fish:2 shell lily', 'boot fish:1 net lure boat', 'pebble reed otter shell net'));
+  const r = m.bonusStep(b, grid('otter jack fish:2 queen king', 'compass fish:1 net lure boat', 'ace jack otter queen net'));
   close(r.catchWin, 2 * 3 * m.MULT[1]);
   assert.strictEqual(b.left, 7);
   assert.strictEqual(b.otters, 2);
@@ -91,18 +91,18 @@ test('every otter catches every fish at the current multiplier', () => {
 
 test('an otter catches the fish on an ordinary spin, at face value', () => {
   // one otter, one perch worth half the bet, no line
-  const g = grid('pebble pebble reed lily lily', 'lantern otter reed pebble shell', 'net net shell fish:.5 reed');
+  const g = grid('ace ace jack king king', 'lantern otter jack ace queen', 'net net queen fish:.5 jack');
   assert.strictEqual(m.evaluate(g).total, 0);
   close(m.catchFish(g).catchWin, .5);
-  close(m.catchFish(grid('otter fish:1 lily shell otter', B, 'pebble reed fish:2 lily shell')).catchWin, 6);
-  assert.strictEqual(m.catchFish(grid('fish:1 reed lily shell lily', B, A)).catchWin, 0);
-  assert.strictEqual(m.catchFish(grid('otter reed lily shell lily', B, A)).catchWin, 0);
+  close(m.catchFish(grid('otter fish:1 king queen otter', B, 'ace jack fish:2 king queen')).catchWin, 6);
+  assert.strictEqual(m.catchFish(grid('fish:1 jack king queen king', B, A)).catchWin, 0);
+  assert.strictEqual(m.catchFish(grid('otter jack king queen king', B, A)).catchWin, 0);
 });
 
 test('the fourth otter raises the multiplier and adds spins', () => {
   const b = m.newBonus(8);
   b.otters = 3;
-  const r = m.bonusStep(b, grid('otter reed lily shell lily', B, A));
+  const r = m.bonusStep(b, grid('otter jack king queen king', B, A));
   assert.ok(r.upgraded);
   assert.strictEqual(b.level, 1);
   assert.strictEqual(b.left, 7 + m.RETRIGGER);
@@ -111,7 +111,7 @@ test('the fourth otter raises the multiplier and adds spins', () => {
 test('the free spins stop at the win cap', () => {
   const b = m.newBonus(8);
   b.won = m.CAP - 1;
-  const r = m.bonusStep(b, grid('otter fish:50 lily shell lily', B, A));
+  const r = m.bonusStep(b, grid('otter fish:50 king queen king', B, A));
   close(r.win, 1);
   close(b.won, m.CAP);
   assert.strictEqual(b.left, 0);
@@ -119,18 +119,18 @@ test('the free spins stop at the win cap', () => {
 
 test('a splash brings fish to a lonely otter; a cast brings an otter to fish', () => {
   const always = () => 0;
-  const splash = m.twist(grid('otter reed lily shell lily', B, A), always);
+  const splash = m.twist(grid('otter jack king queen king', B, A), always);
   assert.strictEqual(splash.type, 'splash');
   assert.strictEqual(splash.grid.flat().filter(x => x.s === 'fish').length, 3);
   assert.strictEqual(splash.grid[0][0].s, 'otter');
-  const cast = m.twist(grid('fish:1 reed lily shell lily', B, A), always);
+  const cast = m.twist(grid('fish:1 jack king queen king', B, A), always);
   assert.strictEqual(cast.type, 'cast');
   assert.strictEqual(cast.grid.flat().filter(x => x.s === 'otter').length, 1);
-  assert.strictEqual(m.twist(grid('otter fish:1 lily shell lily', B, A), always).type, null);
+  assert.strictEqual(m.twist(grid('otter fish:1 king queen king', B, A), always).type, null);
 });
 
 test('the hook turns two lanterns into three, on a reel without one', () => {
-  const g = grid('lantern reed lily shell lantern', 'chest net boat reed shell', A);
+  const g = grid('lantern jack king queen lantern', 'chest net boat jack queen', A);
   const r = m.surprise(g, () => 0);
   assert.strictEqual(r.type, 'hook');
   assert.deepStrictEqual(r.keys, ['1,0']);
@@ -145,7 +145,7 @@ test('the pelican drops 2 or 3 otters that always win, and spares lanterns and c
   const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   for (let i = 0; i < 300; i++) {
     let first = true;
-    const g = grid('chest reed lily shell lantern', B, A);
+    const g = grid('chest jack king queen lantern', B, A);
     const r = m.surprise(g, () => first ? (first = false, 0) : rand());
     assert.strictEqual(r.type, 'pelican');
     assert.ok(r.keys.length >= 2 && r.keys.length <= 3);
@@ -157,8 +157,8 @@ test('the pelican drops 2 or 3 otters that always win, and spares lanterns and c
 });
 
 test('no surprise when a bonus has already landed', () => {
-  assert.strictEqual(m.surprise(grid('lantern lantern lantern shell lily', B, A), () => 0).type, null);
-  assert.strictEqual(m.surprise(grid('chest chest chest shell lily', B, A), () => 0).type, null);
+  assert.strictEqual(m.surprise(grid('lantern lantern lantern queen king', B, A), () => 0).type, null);
+  assert.strictEqual(m.surprise(grid('chest chest chest queen king', B, A), () => 0).type, null);
 });
 
 test('a dive adds up the coins and ends at the second crab', () => {

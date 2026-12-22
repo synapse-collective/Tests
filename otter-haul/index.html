@@ -2,40 +2,42 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04121c">
 <title>Otter Haul</title>
-<meta name="claude:search" content="A lagoon fishing slot game played with pretend coins. Spin five reels; otters scoop up the value of every fish they land with, three lanterns start free spins where a rising tide marks the multiplier, and three chests start a pick-a-chest treasure dive. An arcade-style fishing slot machine with its own drawn art and synthesised music and sound.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap">
+<meta name="claude:search" content="A deep-water fishing slot game played with pretend coins. Spin five reels; Captain Otter reels in the value of every fish he lands with, three lanterns start free spins where a rising tide multiplies the catch, and three chests start a pick-a-chest treasure dive. A casino-style slot machine with original painted art, music and sound, autoplay, spin history and a catch log.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Oswald:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="art"></div>
-<div id="scene" aria-hidden="true"></div>
-<div id="tide" aria-hidden="true">
- <svg viewBox="0 0 800 24" preserveAspectRatio="none"><path d="M0 14q25-20 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V24H0Z"/></svg>
-</div>
+<div id="scene" aria-hidden="true"><i class="day"></i><i class="night"></i><i class="rays"></i></div>
+<div id="tide" aria-hidden="true"></div>
 <div id="bubbles" aria-hidden="true"></div>
 
-<main id="game">
- <header id="brand"></header>
- <nav id="tools" aria-label="Settings">
+<main id="game" inert>
+ <nav id="tools" aria-label="Menu">
   <button id="mute" class="icon" aria-label="Sound"></button>
-  <button id="book" class="icon" aria-label="Catch log"></button>
-  <button id="fast" class="icon" aria-label="Turbo" aria-pressed="false"></button>
+  <button id="book" class="icon" aria-label="Captain's log"></button>
   <button id="help" class="icon" aria-label="Rules and paytable"></button>
  </nav>
 
- <div id="status">
-  <div id="info" role="status">Three lanterns start free spins.</div>
-  <div id="hud" hidden>
-   <div class="spins"><b id="left">8</b><small>spins left</small></div>
-   <ol id="floats" aria-label="Otters towards the next multiplier"><li></li><li></li><li></li><li></li></ol>
-   <ol id="mults" aria-label="Catch multiplier"><li>×1</li><li>×2</li><li>×3</li><li>×5</li></ol>
+ <section id="top">
+  <h1 id="brand"><img src="img/logo.webp" alt="Otter Haul"></h1>
+  <div id="side">
+   <div id="plates">
+    <button id="buy" class="plate"><small>Buy free spins</small><b id="buyCost">0</b></button>
+    <button id="buyDive" class="plate sea"><small>Buy treasure dive</small><b id="diveCost">0</b></button>
+   </div>
+   <div id="hud" hidden>
+    <div class="spins"><small>Free spins</small><b id="left">8</b></div>
+    <ol id="floats" aria-label="Otters towards the next multiplier"><li></li><li></li><li></li><li></li></ol>
+    <ol id="mults" aria-label="Catch multiplier"><li>×1</li><li>×2</li><li>×3</li><li>×5</li></ol>
+   </div>
   </div>
- </div>
+  <div id="mascot" aria-hidden="true"></div>
+ </section>
 
  <section id="stage">
-  <div id="mascot"></div>
   <div id="cab">
    <div id="board">
     <div id="reels"></div>
@@ -46,80 +48,135 @@
   </div>
  </section>
 
+ <div id="bar">
+  <p id="info" role="status">Spin to win!</p>
+  <p id="winBox"><small>Win</small> <span id="win">0</span></p>
+ </div>
+
  <section id="deck" aria-label="Controls">
-  <div class="meter" id="balBox"><small>Play coins</small><span id="bal">0</span></div>
-  <div class="bet">
-   <button id="less" aria-label="Lower bet">−</button>
-   <div class="meter"><small>Bet</small><span id="bet">40</span></div>
-   <button id="more" aria-label="Raise bet">+</button>
-  </div>
-  <button id="spin">Spin</button>
-  <button id="auto">Auto ×10</button>
-  <button id="buy">Buy free spins</button>
-  <div class="meter" id="winBox"><small>Win</small><span id="win">0</span></div>
+  <button id="fast" class="round" aria-label="Turbo" aria-pressed="false"></button>
+  <button id="less" class="round" aria-label="Lower bet">−</button>
+  <button id="spin"><i></i><span></span></button>
+  <button id="more" class="round" aria-label="Raise bet">+</button>
+  <button id="auto" class="round" aria-label="Autoplay"></button>
+  <p class="meter" id="balBox"><small>Credit</small> <span id="bal">0</span></p>
+  <button class="meter" id="betBox" aria-label="Choose your bet"><small>Bet</small> <span id="bet">40</span></button>
  </section>
 </main>
 
 <div id="dive" role="dialog" aria-modal="true" aria-labelledby="diveTitle" hidden>
- <div id="seabed" aria-hidden="true"></div>
- <h2 id="diveTitle">Treasure dive</h2>
- <div id="haul"><div><small>Haul</small><b id="haulCoins">0</b></div><span id="haulPearl"></span><ol id="crabs" aria-label="Crabs"></ol></div>
+ <h2 id="diveTitle" class="gold">Treasure dive</h2>
+ <div id="haul"><p><small>Haul</small> <b id="haulCoins">0</b></p><span id="haulPearl">×2</span><ol id="crabs" aria-label="Crabs"></ol></div>
  <p id="diveSay" role="status"></p>
  <div id="chests"></div>
 </div>
 
+<div id="award" role="dialog" aria-modal="true" aria-labelledby="awardTitle" tabindex="-1" hidden>
+ <div class="burst"></div>
+ <picture class="hero"><source media="(min-aspect-ratio: 1/1)" srcset="img/captain.webp"><img src="img/hero.webp" alt=""></picture>
+ <div class="card">
+  <p>You have won</p>
+  <b id="awardSpins" class="gold">8</b>
+  <h2 id="awardTitle" class="gold">Free spins</h2>
+  <ul id="boosts"></ul>
+  <button id="awardGo" class="cta">Start</button>
+ </div>
+</div>
+
 <div id="celebrate" role="dialog" aria-modal="true" aria-labelledby="cTitle" tabindex="-1" hidden>
+ <div class="burst"></div>
  <div class="art"></div>
- <h2 id="cTitle"></h2>
+ <h2 id="cTitle" class="gold"></h2>
  <div class="big"></div>
  <ul></ul>
  <p class="hint">Tap to continue</p>
 </div>
-<div id="coins" aria-hidden="true"></div>
+<canvas id="sparks" aria-hidden="true"></canvas>
 
-<div id="intro">
- <div id="introLogo"></div>
- <div id="introOtter" class="hero"></div>
- <p>Three lanterns start free spins.<br>Otters scoop up the fish.<br>Three chests start a treasure dive.</p>
- <button id="go">Play</button>
+<div id="intro" hidden>
+ <img class="logo" src="img/logo.webp" alt="Otter Haul">
+ <picture class="hero"><source media="(min-aspect-ratio: 1/1)" srcset="img/captain.webp"><img src="img/hero.webp" alt=""></picture>
+ <ul id="features">
+  <li><img src="img/lantern.webp" alt=""><b>Free spins</b><span>3 lanterns. The tide lifts catches up to ×5.</span></li>
+  <li><img src="img/legend.webp" alt=""><b>Lagoon King</b><span>Reel him in for 50× your bet.</span></li>
+  <li><img src="img/chest.webp" alt=""><b>Treasure dive</b><span>3 chests. Pick prizes, dodge the crabs.</span></li>
+ </ul>
+ <button id="go" class="cta">Play</button>
+ <label><input type="checkbox" id="skipTitle"> Don't show this next time</label>
  <small>Play coins only. No real money, no prizes.</small>
 </div>
 
+<div id="load" role="status">
+ <img src="img/logo.webp" alt="Otter Haul">
+ <div class="track"><i id="loaded"></i></div>
+ <p id="loadSay">Heading out to the lagoon</p>
+</div>
+
 <dialog id="rules" aria-labelledby="rulesTitle">
+ <header><h2 id="rulesTitle">How to play</h2><form method="dialog"><button aria-label="Close">×</button></form></header>
  <div class="sheet">
-  <header>
-   <h2 id="rulesTitle">How to fish</h2>
-   <form method="dialog"><button aria-label="Close rules">×</button></form>
-  </header>
-  <p>Match 3 or more along a line, starting from the left reel. Pays below are for your current bet of <b id="rulesBet"></b>.</p>
-  <ul class="pays" id="pays"></ul>
+  <p>Match 3 or more along a line, starting from the left reel. Pays are for your current bet of <b id="rulesBet"></b>.</p>
+  <h3>Special symbols</h3>
   <ul class="specials" id="specials"></ul>
+  <h3>Paytable</h3>
+  <ul class="pays" id="pays"></ul>
+  <h3>Fish values</h3>
+  <ul class="fish" id="fishPays"></ul>
+  <h3>Free spins</h3>
+  <ul class="specials" id="freeRules"></ul>
   <h3>The 10 lines</h3>
   <ol class="paths" id="paths"></ol>
-  <p>Tap the reels or press Space to stop or skip. Play coins only: no real money, no prizes.</p>
-  <form method="dialog"><button>Close</button></form>
+  <h3>Good to know</h3>
+  <ul class="notes" id="notes"></ul>
  </div>
 </dialog>
 
 <dialog id="log" aria-labelledby="logTitle">
- <div class="sheet">
-  <header>
-   <h2 id="logTitle">Catch log</h2>
-   <form method="dialog"><button aria-label="Close catch log">×</button></form>
-  </header>
-  <p>Fish join your log when an otter catches them.</p>
-  <ul class="pays" id="species"></ul>
-  <h3>Your records</h3>
-  <dl id="records"></dl>
-  <form method="dialog"><button>Close</button></form>
+ <header><h2 id="logTitle">Captain's log</h2><form method="dialog"><button aria-label="Close">×</button></form></header>
+ <div class="tabs" role="tablist" aria-label="Log pages">
+  <button role="tab" id="tabFish" aria-controls="pageFish" aria-selected="true">Fish</button>
+  <button role="tab" id="tabSpins" aria-controls="pageSpins" aria-selected="false">Last spins</button>
+  <button role="tab" id="tabBest" aria-controls="pageBest" aria-selected="false">Records</button>
  </div>
+ <div class="sheet">
+  <div role="tabpanel" id="pageFish" aria-labelledby="tabFish"><ul class="species" id="species"></ul></div>
+  <div role="tabpanel" id="pageSpins" aria-labelledby="tabSpins" hidden><ol class="history" id="history"></ol></div>
+  <div role="tabpanel" id="pageBest" aria-labelledby="tabBest" hidden><dl id="records"></dl></div>
+ </div>
+</dialog>
+
+<dialog id="betPick" class="small" aria-labelledby="betTitle">
+ <header><h2 id="betTitle">Your bet</h2><form method="dialog"><button aria-label="Close">×</button></form></header>
+ <div class="sheet"><div class="chips" id="bets"></div><p>Every spin plays all 10 lines.</p></div>
+</dialog>
+
+<dialog id="autoPick" class="small" aria-labelledby="autoTitle">
+ <header><h2 id="autoTitle">Autoplay</h2><form method="dialog"><button aria-label="Close">×</button></form></header>
+ <div class="sheet">
+  <h3>Number of spins</h3>
+  <div class="chips" id="autoCount"></div>
+  <h3>Stop if a win is at least</h3>
+  <div class="chips" id="autoWin"></div>
+  <h3>Stop if credit falls below</h3>
+  <div class="chips" id="autoFloor"></div>
+  <p>Autoplay always stops when free spins or a treasure dive begin.</p>
+  <button id="autoGo" class="cta">Start</button>
+ </div>
+</dialog>
+
+<dialog id="ask" class="small" aria-labelledby="askTitle">
+ <header><h2 id="askTitle"></h2><form method="dialog"><button aria-label="Close">×</button></form></header>
+ <div class="sheet"><div id="askArt"></div><p id="askText"></p><button id="askYes" class="cta"></button></div>
 </dialog>
 
 <script src="math.js"></script>
 <script src="art.js"></script>
 <script src="sound.js"></script>
+<script src="fx.js"></script>
 <script src="game.js"></script>
 <script src="log.js"></script>
 <script src="dive.js"></script>
+<script src="panels.js"></script>
+<script src="boot.js"></script>
 </body>
 </html>

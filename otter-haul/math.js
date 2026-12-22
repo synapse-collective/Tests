@@ -1,12 +1,16 @@
 // Otter Haul rules and maths. No DOM in here, so Node can test and simulate it.
-const ROWS = 3, COLS = 5, LINES = 10, CAP = 5000, BUY = 40;
+const ROWS = 3, COLS = 5, LINES = 10, CAP = 5000;
+// What a feature costs to buy, as a multiple of the bet.
+const BUY = 40, BUY_DIVE = 13.5;
+// What each way of playing pays back in the long run, in percent. Measured with sim.js.
+const RETURNS = { play: 99, bonus: 95, dive: 96 };
 const BETS = [20, 40, 100, 200, 500, 1000];
 const RETRIGGER = 8, OTTERS_PER_LEVEL = 4;
 
 // [id, weight, pays for 3, 4, 5 in line stakes (one line stake = bet / 10)]
 const SYMBOLS = [
-  ['reed', 20, 7, 18, 60], ['shell', 17, 9, 22, 70], ['lily', 13, 11, 28, 100], ['pebble', 10, 15, 40, 125],
-  ['boot', 6, 25, 75, 250], ['lure', 5, 40, 125, 400], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
+  ['jack', 20, 7, 18, 60], ['queen', 17, 9, 22, 70], ['king', 13, 11, 28, 100], ['ace', 10, 15, 40, 125],
+  ['compass', 6, 25, 75, 250], ['lure', 5, 40, 125, 400], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
   ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.5]];
 // At most one of each of these lands on a reel, and none in free spins.
 const SCATTERS = ['lantern', 'chest'];
@@ -178,7 +182,7 @@ function bonusStep(b, grid) {
 }
 
 if (typeof module === 'object') {
-  module.exports = { ROWS, COLS, LINES, CAP, BUY, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
+  module.exports = { ROWS, COLS, LINES, CAP, BUY, BUY_DIVE, RETURNS, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
     MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, catchFish, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep,
     SCATTERS, surprise, CHESTS, LIVES, MIN_DIVE, newDive, openChest, SPECIES, speciesOf };
 }

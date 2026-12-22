@@ -36,4 +36,4 @@ for (let i = 0; i < B; i++) bought += play(8);
 const share = x => +(x / N).toFixed(4), oneIn = n => Math.round(N / n);
 console.log(JSON.stringify({ rtp: share(base + caught + pelican + dives + bonus), base: share(base), catch: share(caught), pelican: share(pelican), dive: share(dives), bonus: share(bonus),
   hitRate: share(hits), catchRate: share(catches), bonusOneIn: oneIn(triggers), hookOneIn: oneIn(hooks), diveOneIn: oneIn(dived), diveAvg: +(dives / dived).toFixed(2),
-  pelicanOneIn: oneIn(pelicans), pelicanAvg: +(pelican / pelicans).toFixed(2), boughtRtp: +(bought / B / m.BUY).toFixed(4) }, null, 1));
+  pelicanOneIn: oneIn(pelicans), pelicanAvg: +(pelican / pelicans).toFixed(2), boughtRtp: +(bought / B / m.BUY).toFixed(4), boughtDiveRtp: +(dives / dived / m.BUY_DIVE).toFixed(4) }, null, 1));

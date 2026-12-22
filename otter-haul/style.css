@@ -34,7 +34,7 @@ ul, ol { list-style: none; }
 small { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 
 /* polished gold lettering */
-.gold { font-family: var(--slab); font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #4a1a04) drop-shadow(0 4px 6px #000a); }
+.gold { font-family: var(--slab); font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; background: var(--gold) 0 0 / 100% 1em; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #4a1a04) drop-shadow(0 4px 6px #000a); }
 /* the one big action on a screen */
 .cta { min-width: min(260px, 70vw); padding: 12px 34px; border: 2px solid transparent; border-radius: 12px; font: 700 22px/1.1 Oswald, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #3b1503; background: linear-gradient(#fff2b8, #f7bf45 45%, #d98512 55%, #f3b53a) padding-box, var(--metal) border-box; box-shadow: 0 6px 20px #000a, 0 0 0 1px #2b1203, inset 0 1px 0 #fff; text-shadow: 0 1px 0 #ffeebc; }
 .cta:active { transform: translateY(2px); filter: brightness(.93); }

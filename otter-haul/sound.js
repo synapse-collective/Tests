@@ -39,8 +39,9 @@ function noise(c, out, t, dur, { from, to = from, vol, type = 'lowpass' }) {
 // Loop lengths in seconds. Each tune's file repeats its opening at the end, so the loop can
 // sit clear of the silence that MP3 adds at both edges.
 const TUNES = { day: 50.00519, night: 72.02739 }, LOOP_FROM = .1;
+const TUNE_LEVEL = { day: .9, night: 1.2 };
 const SAMPLES = ['bigwin', 'stop', 'splash', 'scatter', 'coins', 'reel', 'chest', 'win', 'tense', 'level', 'catch', 'king', 'spin'];
-const MUSIC_LEVEL = .5, FX_LEVEL = 1.1;
+const MUSIC_LEVEL = .62, FX_LEVEL = 1.1;
 
 const audio = (() => {
   let ac, fx, tunes, water, playing = null, level = null, ducked = false;
@@ -91,7 +92,7 @@ const audio = (() => {
       source.loopStart = LOOP_FROM;
       source.loopEnd = LOOP_FROM + TUNES[name];
       gain.gain.setValueAtTime(0, now);
-      gain.gain.setTargetAtTime(1, now, .3);
+      gain.gain.setTargetAtTime(TUNE_LEVEL[name], now, .3);
       source.connect(gain).connect(tunes);
       source.start(now, LOOP_FROM);
       playing = { name, source, gain };
@@ -144,23 +145,23 @@ const sfx = (() => {
   const hear = (name, opts, otherwise) => { if (!audio.sample(name, opts)) otherwise?.(); };
   return {
     press: () => tone(1900, .03, { type: 'sine', to: 900, vol: .05 }),
-    cast: () => hear('spin', { vol: .45 }, () => tone(520, .18, { to: 240, vol: .05 })),
-    stop: c => hear('stop', { vol: .6, rate: .94 + c * .03 }, () => tone(150 + c * 22, .07, { type: 'square', vol: .035 })),
+    cast: () => hear('spin', { vol: .3 }, () => tone(520, .18, { to: 240, vol: .05 })),
+    stop: c => hear('stop', { vol: .45, rate: .94 + c * .03 }, () => tone(150 + c * 22, .07, { type: 'square', vol: .035 })),
     // each scatter in a row sounds higher
     lantern: n => hear('scatter', { vol: .7, rate: 1 + n * .12 }, () => run([semi(660, n * 3), semi(880, n * 3)], .08, { type: 'sine', vol: .1 })),
-    chest: n => { hear('chest', { vol: .5, rate: 1 + n * .1 }); run([semi(1320, n * 2), semi(1760, n * 2)], .05, { vol: .05, at: .1 }); },
+    chest: n => { hear('chest', { vol: .45, rate: 1 + n * .1 }); run([semi(1320, n * 2), semi(1760, n * 2)], .05, { vol: .05, at: .1 }); },
     tense: () => hear('tense', { vol: .9 }, () => tone(280, .9, { type: 'sawtooth', to: 880, vol: .022 })),
-    line: big => hear('win', { vol: big ? .75 : .5, rate: big ? 1 : 1.06 }, () => run(big ? [523, 659, 784, 1047, 1319] : [660, 880])),
+    line: big => hear('win', { vol: big ? .8 : .55, rate: big ? 1 : 1.06 }, () => run(big ? [523, 659, 784, 1047, 1319] : [660, 880])),
     // the longer the run of fish, the higher the note
-    pop: n => hear('catch', { vol: .7, rate: semi(.9, Math.min(n, 12)) }, () => tone(semi(480, n), .1, { type: 'sine', vol: .11, to: semi(960, n) })),
-    trophy: () => { hear('catch', { vol: .8, rate: .8 }); hear('coins', { vol: .5 }); tone(130, .3, { type: 'sine', to: 70, vol: .2 }); },
+    pop: n => hear('catch', { vol: .55, rate: semi(.9, Math.min(n, 12)) }, () => tone(semi(480, n), .1, { type: 'sine', vol: .11, to: semi(960, n) })),
+    trophy: () => { hear('catch', { vol: .65, rate: .8 }); hear('coins', { vol: .4 }); tone(130, .3, { type: 'sine', to: 70, vol: .2 }); },
     gulp: () => tone(320, .14, { type: 'sine', to: 160, vol: .09 }),
     splash: () => hear('splash', { vol: .8 }, () => wash(.5, 3200, 400, .1)),
     tide: () => hear('level', { vol: .9 }, () => wash(1.5, 250, 2600, .07)),
-    trigger: () => { hear('level', { vol: .8, rate: 1.12 }); run([523, 659, 784, 1047, 1319, 1568], .09, { vol: .05 }); },
+    trigger: () => { hear('level', { vol: .65, rate: 1.12 }); run([523, 659, 784, 1047, 1319, 1568], .09, { vol: .05 }); },
     tick: () => tone(1500, .03, { type: 'square', vol: .010 }),
-    coins: () => hear('coins', { vol: .6 }),
-    fanfare: () => hear('bigwin', { vol: .9 }, () => run([392, 523, 659, 784, 659, 1047], .13)),
+    coins: () => hear('coins', { vol: .5 }),
+    fanfare: () => hear('bigwin', { vol: 1 }, () => run([392, 523, 659, 784, 659, 1047], .13)),
     tier: n => hear('level', { vol: .8, rate: 1 + n * .08 }, () => run([523, 659, 784, 1047], .08)),
     // two honks over four wing beats
     pelican: () => {
@@ -168,14 +169,14 @@ const sfx = (() => {
       for (const at of [.1, .34]) { tone(420, .17, { type: 'sawtooth', to: 250, vol: .05, at }); tone(630, .15, { type: 'square', to: 370, vol: .018, at }); }
     },
     plop: () => hear('catch', { vol: .7, rate: .75 }, () => { tone(620, .12, { type: 'sine', to: 170, vol: .14 }); wash(.18, 2400, 600, .06); }),
-    reel: () => hear('reel', { vol: .6 }, () => { for (let i = 0; i < 12; i++) tone(1100 + i * 45, .02, { type: 'square', vol: .022, at: i * .055 }); }),
-    dive: () => { hear('splash', { vol: 1, rate: .85 }, () => wash(1.1, 2600, 180, .14)); bubbles(9); },
-    creak: () => hear('chest', { vol: .8 }, () => tone(130, .18, { type: 'sawtooth', to: 230, vol: .035 })),
-    loot: v => { hear('coins', { vol: .8, at: .12, rate: v >= 5 ? .9 : 1.05 }); for (let i = 0; i < Math.min(v, 8); i++) tone(1400 + Math.random() * 1400, .07, { vol: .04, at: .1 + i * .05 }); },
+    reel: () => hear('reel', { vol: .4 }, () => { for (let i = 0; i < 12; i++) tone(1100 + i * 45, .02, { type: 'square', vol: .022, at: i * .055 }); }),
+    dive: () => { hear('splash', { vol: .9, rate: .85 }, () => wash(1.1, 2600, 180, .14)); bubbles(9); },
+    creak: () => hear('chest', { vol: .5 }, () => tone(130, .18, { type: 'sawtooth', to: 230, vol: .035 })),
+    loot: v => { hear('coins', { vol: .55, at: .12, rate: v >= 5 ? .9 : 1.05 }); for (let i = 0; i < Math.min(v, 8); i++) tone(1400 + Math.random() * 1400, .07, { vol: .04, at: .1 + i * .05 }); },
     pearl: () => { hear('scatter', { vol: .9 }); run([784, 1175, 1568, 2349], .08, { type: 'sine', vol: .09 }); },
     // two snaps and a sulk
     crab: () => { for (const at of [.05, .17]) { tone(900, .04, { type: 'square', to: 300, vol: .06, at }); wash(.05, 5000, 1500, .07, { at }); } tone(330, .35, { to: 160, vol: .08, at: .3 }); },
     legend: () => { hear('king', { vol: .5, rate: 1.1 }, () => tone(98, .9, { type: 'sine', to: 196, vol: .2 })); run([1047, 1319, 1568, 2093, 2637, 3136], .07, { type: 'sine', vol: .04 }); },
-    king: () => { hear('king', { vol: 1 }, () => wash(.7, 4000, 300, .12)); hear('bigwin', { vol: .7, at: .7 }); }
+    king: () => { hear('king', { vol: .85 }, () => wash(.7, 4000, 300, .12)); hear('bigwin', { vol: .7, at: .7 }); }
   };
 })();

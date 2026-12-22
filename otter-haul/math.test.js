@@ -89,6 +89,16 @@ test('every otter catches every fish at the current multiplier', () => {
   assert.strictEqual(b.otters, 2);
 });
 
+test('an otter catches the fish on an ordinary spin, at face value', () => {
+  // one otter, one perch worth half the bet, no line
+  const g = grid('pebble pebble reed lily lily', 'lantern otter reed pebble shell', 'net net shell fish:.5 reed');
+  assert.strictEqual(m.evaluate(g).total, 0);
+  close(m.catchFish(g).catchWin, .5);
+  close(m.catchFish(grid('otter fish:1 lily shell otter', B, 'pebble reed fish:2 lily shell')).catchWin, 6);
+  assert.strictEqual(m.catchFish(grid('fish:1 reed lily shell lily', B, A)).catchWin, 0);
+  assert.strictEqual(m.catchFish(grid('otter reed lily shell lily', B, A)).catchWin, 0);
+});
+
 test('the fourth otter raises the multiplier and adds spins', () => {
   const b = m.newBonus(8);
   b.otters = 3;

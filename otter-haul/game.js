@@ -435,14 +435,24 @@ async function spin(bought = false) {
   if (t.type === 'hook') await hook(t);
 
   const result = evaluate(grid), lanterns = all(grid, 'lantern'), chests = all(grid, 'chest'), spins = freeSpinsFor(lanterns.length);
-  let won = Math.round(result.total * bet);
+  const scoop = catchFish(grid), total = result.total + scoop.catchWin;
+  let won = Math.round(total * bet);
+  if (scoop.catchWin) {
+    say('Your otter is fishing!');
+    mood('cheer');
+    const fresh = logCatch(scoop.fish);
+    await playCatch(scoop, 0, scoop.catchWin * bet);
+    say(fresh.length ? `New in your log: ${NAMES[fresh.at(-1)]}` : `Your otter caught ${fmt(scoop.catchWin * bet)}`);
+  }
   if (won) {
-    showWins(result.wins);
-    sfx.line(result.total >= 10);
-    say(`You landed ${fmt(won)}`);
-    if (result.total >= 1) mood('cheer');
-    if (result.total >= 3) shower(Math.min(60, Math.round(result.total * 5)));
-    setWin(won, true);
+    if (result.total) {
+      showWins(result.wins);
+      sfx.line(result.total >= 10);
+      say(`You landed ${fmt(won)}`);
+      setWin(won, true);
+    }
+    if (total >= 1) mood('cheer');
+    if (total >= 3) shower(Math.min(60, Math.round(total * 5)));
   } else say('Nothing biting.');
 
   if (chests.length >= 3) {
@@ -476,11 +486,11 @@ async function spin(bought = false) {
     setTide(null);
     say(`Free spins paid ${fmt(haul.won)}`);
     record('bestHaul', haul.won);
-  } else if (result.total >= 10) {
+  } else if (total >= 10) {
     await wait(500);
     shower(70);
     sfx.fanfare();
-    await celebrate({ title: tier(result.total), amount: won });
+    await celebrate({ title: tier(total), amount: Math.round(total * bet) });
   }
 
   bal += won;
@@ -532,10 +542,10 @@ function fillRules() {
   $('pays').innerHTML = Object.entries(PAY).reverse().map(([s, pays]) =>
     `<li>${sym(s)}<p><b>${NAMES[s]}</b><br>${pays.map((p, i) => `<em>×${i + 3}</em>${fmt(p * bet / LINES)}`).join('<br>')}</p></li>`).join('');
   $('specials').innerHTML = [
-    ['otter', `<b>Otter</b> is wild. In free spins each otter also catches every fish on screen. Every ${OTTERS_PER_LEVEL}th otter raises the tide: ${RETRIGGER} more spins, and the catch goes ×2, then ×3, then ×5.`],
+    ['otter', `<b>Otter</b> is wild, and on every spin each otter also catches every fish on screen. In free spins every ${OTTERS_PER_LEVEL}th otter raises the tide: ${RETRIGGER} more spins, and the catch goes ×2, then ×3, then ×5.`],
     ['lantern', `<b>Lantern</b>: 3, 4 or 5 start ${[3, 4, 5].map(freeSpinsFor).join(', ').replace(/, (\d+)$/, ' or $1')} free spins, sometimes with a boost. You can also buy free spins for ${BUY}× your bet.`],
     ['chest', `<b>Chest</b>: 3 or more start a pearl dive. Twelve clams hide ${PEARLS.map(p => `${p[1]} ${p[0]}`).join(', ').replace(/, (\d+ \w+)$/, ' and $1')} pearls. Match three of a kind for ${PEARLS.map(p => `${p[2]}×`).join(', ').replace(/, (\d+×)$/, ' or $1')} your bet.`],
-    ['koi', '<b>Fish</b> carry a value, paid when an otter catches them in free spins. A Splash or a Cast can rescue a spin.'],
+    ['koi', '<b>Fish</b> carry a value, paid whenever an otter lands with them. In free spins a Splash or a Cast can rescue a spin.'],
     ['lure', '<b>Surprises</b>: now and then a pelican drops otters on the reels, or a hook pulls up a third lantern.']
   ].map(([s, text]) => `<li>${sym(s)}<p>${text}</p></li>`).join('');
   $('paths').innerHTML = PATHS.map((path, i) => `<li><svg viewBox="0 0 50 30" role="img" aria-label="Line ${i + 1}">` +

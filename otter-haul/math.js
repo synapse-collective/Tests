@@ -5,13 +5,13 @@ const RETRIGGER = 8, OTTERS_PER_LEVEL = 4;
 
 // [id, weight, pays for 3, 4, 5 in line stakes (one line stake = bet / 10)]
 const SYMBOLS = [
-  ['reed', 20, 8, 20, 60], ['shell', 17, 10, 25, 75], ['lily', 13, 12, 30, 100], ['pebble', 10, 15, 40, 125],
+  ['reed', 20, 7, 18, 60], ['shell', 17, 9, 22, 70], ['lily', 13, 11, 28, 100], ['pebble', 10, 15, 40, 125],
   ['boot', 6, 25, 75, 250], ['lure', 5, 40, 125, 400], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
-  ['fish', 11], ['otter', 3.4], ['lantern', 2.9], ['chest', 2.8]];
+  ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.6]];
 // At most one of each of these lands on a reel, and none in free spins.
 const SCATTERS = ['lantern', 'chest'];
 // Free spins draw from the same weights, except for these.
-const FREE_SPIN_WEIGHTS = { otter: 2.7 };
+const FREE_SPIN_WEIGHTS = { fish: 11, otter: 2.7 };
 const PAY = Object.fromEntries(SYMBOLS.filter(s => s.length > 2).map(s => [s[0], s.slice(2)]));
 // [fish value as a multiple of the bet, weight]
 const FISH = [[.1, 58], [.2, 25], [.5, 9], [1, 4], [2, 2.5], [5, 1], [10, .4], [50, .1]];
@@ -65,6 +65,11 @@ function evaluate(grid) {
 }
 
 const all = (grid, s) => grid.flatMap((col, c) => col.map((x, r) => ({ ...x, key: c + ',' + r })).filter(x => x.s === s));
+// Every otter scoops every fish on screen, on any spin. The win is a multiple of the bet.
+function catchFish(grid, mult = 1) {
+  const otters = all(grid, 'otter'), fish = all(grid, 'fish');
+  return { otters, fish, mult, catchWin: otters.length * fish.reduce((a, f) => a + f.v, 0) * mult };
+}
 const freeSpinsFor = n => n >= 5 ? 16 : n === 4 ? 12 : n === 3 ? 8 : 0;
 
 const MULT = [1, 2, 3, 5];
@@ -154,9 +159,7 @@ const speciesOf = v => SPECIES.findLast(x => (v || 0) >= x[1])[0];
 // Plays one free spin: mutates the bonus state and returns what happened.
 function bonusStep(b, grid) {
   b.left--;
-  const line = evaluate(grid), otters = all(grid, 'otter'), fish = all(grid, 'fish');
-  const mult = MULT[b.level];
-  const catchWin = otters.length * fish.reduce((a, f) => a + f.v, 0) * mult;
+  const line = evaluate(grid), { otters, fish, mult, catchWin } = catchFish(grid, MULT[b.level]);
   const win = Math.min(line.total + catchWin, CAP - b.won);
   b.won += win;
   b.otters += otters.length;
@@ -172,6 +175,6 @@ function bonusStep(b, grid) {
 
 if (typeof module === 'object') {
   module.exports = { ROWS, COLS, LINES, CAP, BUY, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
-    MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep,
+    MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, catchFish, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep,
     SCATTERS, surprise, PEARLS, MATCH, newDive, openClam, SPECIES, speciesOf };
 }

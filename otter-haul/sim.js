@@ -20,10 +20,11 @@ function dive() {
   for (let i = 0; !d.pearl; i++) m.openClam(d, i);
   return d.prize;
 }
-let base = 0, pelican = 0, dives = 0, bonus = 0, hits = 0, triggers = 0, hooks = 0, dived = 0, pelicans = 0, bought = 0;
+let base = 0, caught = 0, catches = 0, pelican = 0, dives = 0, bonus = 0, hits = 0, triggers = 0, hooks = 0, dived = 0, pelicans = 0, bought = 0;
 for (let i = 0; i < N; i++) {
-  const t = m.surprise(m.spinGrid(rand), rand), w = m.evaluate(t.grid).total;
-  if (t.type === 'pelican') { pelican += w; pelicans++; } else base += w;
+  const t = m.surprise(m.spinGrid(rand), rand), line = m.evaluate(t.grid).total, scoop = m.catchFish(t.grid).catchWin, w = line + scoop;
+  if (t.type === 'pelican') { pelican += w; pelicans++; } else { base += line; caught += scoop; }
+  if (scoop) catches++;
   if (t.type === 'hook') hooks++;
   if (w) hits++;
   if (m.all(t.grid, 'chest').length >= 3) { dived++; dives += dive(); }
@@ -33,6 +34,6 @@ for (let i = 0; i < N; i++) {
 const B = Math.round(N / 20);
 for (let i = 0; i < B; i++) bought += play(8);
 const share = x => +(x / N).toFixed(4), oneIn = n => Math.round(N / n);
-console.log(JSON.stringify({ rtp: share(base + pelican + dives + bonus), base: share(base), pelican: share(pelican), dive: share(dives), bonus: share(bonus),
-  hitRate: share(hits), bonusOneIn: oneIn(triggers), hookOneIn: oneIn(hooks), diveOneIn: oneIn(dived), diveAvg: +(dives / dived).toFixed(2),
+console.log(JSON.stringify({ rtp: share(base + caught + pelican + dives + bonus), base: share(base), catch: share(caught), pelican: share(pelican), dive: share(dives), bonus: share(bonus),
+  hitRate: share(hits), catchRate: share(catches), bonusOneIn: oneIn(triggers), hookOneIn: oneIn(hooks), diveOneIn: oneIn(dived), diveAvg: +(dives / dived).toFixed(2),
   pelicanOneIn: oneIn(pelicans), pelicanAvg: +(pelican / pelicans).toFixed(2), boughtRtp: +(bought / B / m.BUY).toFixed(4) }, null, 1));

@@ -7,7 +7,9 @@ const RETRIGGER = 8, OTTERS_PER_LEVEL = 4;
 const SYMBOLS = [
   ['reed', 20, 8, 20, 60], ['shell', 17, 10, 25, 75], ['lily', 13, 12, 30, 100], ['pebble', 10, 15, 40, 125],
   ['boot', 6, 25, 75, 250], ['lure', 5, 40, 125, 400], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
-  ['fish', 11], ['otter', 3.4], ['lantern', 3.4]];
+  ['fish', 11], ['otter', 3.4], ['lantern', 2.9], ['chest', 2.8]];
+// At most one of each of these lands on a reel, and none in free spins.
+const SCATTERS = ['lantern', 'chest'];
 // Free spins draw from the same weights, except for these.
 const FREE_SPIN_WEIGHTS = { otter: 2.7 };
 const PAY = Object.fromEntries(SYMBOLS.filter(s => s.length > 2).map(s => [s[0], s.slice(2)]));
@@ -25,13 +27,13 @@ const fishValue = rand => pick(FISH, rand)[0];
 
 // A grid is a list of reels, each a list of {s: symbol, v: fish value}.
 function spinGrid(rand, boost = {}, bonus = false) {
-  const pool = SYMBOLS.filter(x => !(bonus && x[0] === 'lantern')).map(x => [x[0],
+  const pool = SYMBOLS.filter(x => !(bonus && SCATTERS.includes(x[0]))).map(x => [x[0],
     (bonus && FREE_SPIN_WEIGHTS[x[0]] || x[1]) * (x[0] === 'fish' && boost.fish ? 1.5 : x[0] === 'otter' && boost.otters ? 1.4 : 1)]);
   return Array.from({ length: COLS }, () => {
-    let scattered = false;
+    let left = pool;
     return Array.from({ length: ROWS }, () => {
-      const s = pick(scattered ? pool.filter(x => x[0] !== 'lantern') : pool, rand)[0];
-      if (s === 'lantern') scattered = true;
+      const s = pick(left, rand)[0];
+      if (SCATTERS.includes(s)) left = left.filter(x => x[0] !== s);
       return { s, v: s === 'fish' ? fishValue(rand) : 0 };
     });
   });
@@ -88,6 +90,67 @@ function twist(grid, rand) {
   return { grid: next, type, keys };
 }
 
+// Surprises on an ordinary spin. The hook can pull up a missing third lantern.
+// The pelican drops otters, always somewhere that makes a line.
+const HOOK_CHANCE = .04, PELICAN_CHANCE = 1 / 120;
+function surprise(grid, rand) {
+  const none = { grid, type: null, keys: [] };
+  const copy = () => grid.map(col => col.map(x => ({ ...x })));
+  const lanterns = all(grid, 'lantern'), chests = all(grid, 'chest');
+  if (lanterns.length === 2) {
+    if (rand() >= HOOK_CHANCE) return none;
+    const free = grid.map((col, c) => c).filter(c => !grid[c].some(x => x.s === 'lantern'));
+    const c = free[Math.floor(rand() * free.length)];
+    const rows = [0, 1, 2].filter(r => grid[c][r].s !== 'chest'), r = rows[Math.floor(rand() * rows.length)];
+    const next = copy();
+    next[c][r] = { s: 'lantern', v: 0 };
+    return { grid: next, type: 'hook', keys: [c + ',' + r] };
+  }
+  if (lanterns.length > 2 || chests.length > 2 || rand() >= PELICAN_CHANCE) return none;
+  const before = evaluate(grid).total;
+  for (let tries = 0; tries < 200; tries++) {
+    const next = copy(), keys = [];
+    const free = next.flatMap((col, c) => col.map((x, r) => ({ x, key: c + ',' + r }))).filter(f => f.x.s !== 'otter' && !SCATTERS.includes(f.x.s));
+    for (let i = 2 + Math.floor(rand() * 2); i > 0 && free.length; i--) {
+      const { x, key } = free.splice(Math.floor(rand() * free.length), 1)[0];
+      x.s = 'otter';
+      x.v = 0;
+      keys.push(key);
+    }
+    if (evaluate(next).total > before) return { grid: next, type: 'pelican', keys };
+  }
+  return none;
+}
+
+// Pearl dive: three chests lay out twelve clams. The pearls are placed before the
+// first clam is opened, and the first kind to show up three times is the prize.
+// [pearl, how many on the sea floor, prize as a multiple of the bet]
+const PEARLS = [['white', 5, 4], ['pink', 4, 10], ['gold', 3, 40]];
+const MATCH = 3;
+function newDive(rand) {
+  const clams = PEARLS.flatMap(([id, n]) => Array(n).fill(id));
+  for (let i = clams.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [clams[i], clams[j]] = [clams[j], clams[i]];
+  }
+  return { clams, opened: [], found: Object.fromEntries(PEARLS.map(p => [p[0], 0])), prize: 0, pearl: null };
+}
+// Opens one clam. Does nothing if it is open already or the dive is over.
+function openClam(dive, i) {
+  if (dive.pearl || dive.opened.includes(i) || !dive.clams[i]) return null;
+  const id = dive.clams[i];
+  dive.opened.push(i);
+  if (++dive.found[id] === MATCH) {
+    dive.pearl = id;
+    dive.prize = PEARLS.find(p => p[0] === id)[2];
+  }
+  return id;
+}
+
+// Which fish a value looks like: the last one whose smallest value it reaches.
+const SPECIES = [['minnow', 0], ['perch', .5], ['koi', 2], ['sturgeon', 10]];
+const speciesOf = v => SPECIES.findLast(x => (v || 0) >= x[1])[0];
+
 // Plays one free spin: mutates the bonus state and returns what happened.
 function bonusStep(b, grid) {
   b.left--;
@@ -109,5 +172,6 @@ function bonusStep(b, grid) {
 
 if (typeof module === 'object') {
   module.exports = { ROWS, COLS, LINES, CAP, BUY, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
-    MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep };
+    MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep,
+    SCATTERS, surprise, PEARLS, MATCH, newDive, openClam, SPECIES, speciesOf };
 }

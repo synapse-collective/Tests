@@ -14,16 +14,26 @@ function play(spins) {
   while (b.left > 0 && n++ < 500) m.bonusStep(b, m.twist(m.spinGrid(rand, boost, true), rand).grid);
   return b.won;
 }
-let base = 0, bonus = 0, hits = 0, triggers = 0, bought = 0;
+// Clams are opened in order: they are shuffled, so any order pays the same on average.
+function dive() {
+  const d = m.newDive(rand);
+  for (let i = 0; !d.pearl; i++) m.openClam(d, i);
+  return d.prize;
+}
+let base = 0, caught = 0, catches = 0, pelican = 0, dives = 0, bonus = 0, hits = 0, triggers = 0, hooks = 0, dived = 0, pelicans = 0, bought = 0;
 for (let i = 0; i < N; i++) {
-  const g = m.spinGrid(rand), w = m.evaluate(g).total;
-  base += w;
+  const t = m.surprise(m.spinGrid(rand), rand), line = m.evaluate(t.grid).total, scoop = m.catchFish(t.grid).catchWin, w = line + scoop;
+  if (t.type === 'pelican') { pelican += w; pelicans++; } else { base += line; caught += scoop; }
+  if (scoop) catches++;
+  if (t.type === 'hook') hooks++;
   if (w) hits++;
-  const spins = m.freeSpinsFor(m.all(g, 'lantern').length);
+  if (m.all(t.grid, 'chest').length >= 3) { dived++; dives += dive(); }
+  const spins = m.freeSpinsFor(m.all(t.grid, 'lantern').length);
   if (spins) { triggers++; bonus += play(spins); }
 }
 const B = Math.round(N / 20);
 for (let i = 0; i < B; i++) bought += play(8);
-console.log({ base: +(base / N).toFixed(4), bonus: +(bonus / N).toFixed(4), rtp: +((base + bonus) / N).toFixed(4),
-  hitRate: +(hits / N).toFixed(4), bonusOneIn: Math.round(N / triggers), boughtAvg: +(bought / B).toFixed(2),
-  boughtRtp: +(bought / B / m.BUY).toFixed(4) });
+const share = x => +(x / N).toFixed(4), oneIn = n => Math.round(N / n);
+console.log(JSON.stringify({ rtp: share(base + caught + pelican + dives + bonus), base: share(base), catch: share(caught), pelican: share(pelican), dive: share(dives), bonus: share(bonus),
+  hitRate: share(hits), catchRate: share(catches), bonusOneIn: oneIn(triggers), hookOneIn: oneIn(hooks), diveOneIn: oneIn(dived), diveAvg: +(dives / dived).toFixed(2),
+  pelicanOneIn: oneIn(pelicans), pelicanAvg: +(pelican / pelicans).toFixed(2), boughtRtp: +(bought / B / m.BUY).toFixed(4) }, null, 1));

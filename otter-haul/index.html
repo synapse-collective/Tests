@@ -4,355 +4,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Otter Haul</title>
-<meta name="claude:search" content="A night-lake fishing slot game played with pretend coins. Spin five reels, and three lanterns start free spins where otters scoop up fish values. Arcade-style slot machine with its own drawn art and synthesised sound.">
+<meta name="claude:search" content="A lagoon fishing slot game played with pretend coins. Spin five reels; three lanterns start free spins where otters scoop up fish values and a rising tide marks the multiplier. An arcade-style fishing slot machine with its own drawn art and synthesised sound.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font:800 15px/1.4 Nunito,ui-rounded,system-ui,sans-serif;color:#fff6dd;min-height:100vh;min-height:100dvh;background:#0b0630;
- display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:10px;overflow-x:hidden}
-#scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
-h1{font:400 clamp(44px,11vw,82px)/.95 "Lilita One",Impact,sans-serif;letter-spacing:.02em;text-align:center;transform:rotate(-2deg);
- background:linear-gradient(#fffbe0 15%,#ffd23b 45%,#ff7a18 75%,#d9361b);-webkit-background-clip:text;background-clip:text;color:transparent;
- filter:drop-shadow(0 2px 0 #5a1a12) drop-shadow(0 5px 0 #3a0d16) drop-shadow(0 0 22px #ffb03a99);padding:0 6px}
-#info{min-height:30px;padding:3px 18px;border-radius:20px;background:#12062ccc;border:2px solid #ffc52e88;text-align:center;color:#aef7e6}
-#cab{width:min(100%,600px,calc((100vh - 350px)*1.22));min-width:min(100%,320px);position:relative;padding:14px;border-radius:26px;
- background:repeating-linear-gradient(90deg,#0000 0 46px,#0003 46px 49px),linear-gradient(#c47b37,#7c3f17 55%,#4d230b);
- border:4px solid #ffcf52;box-shadow:0 0 0 4px #7a3b10,0 0 40px #ffae2e88,0 24px 60px #000b,inset 0 3px 0 #ffe2a888}
-#cab::before,#cab::after{content:"";position:absolute;left:18px;right:18px;top:3px;height:8px;background:radial-gradient(circle,#fff8c4 0 3px,#ffb62e66 4px,#0000 6px) 0 0/28px 8px;animation:bulbs .8s steps(2) infinite}
-#cab::after{top:auto;bottom:3px;animation-delay:.4s}
-@keyframes bulbs{50%{opacity:.35}}
-#reels{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:5px;border-radius:14px;background:linear-gradient(#ffe38a,#b8691c,#ffd45a);box-shadow:inset 0 0 8px #000}
-.reel{overflow:hidden;border-radius:8px;aspect-ratio:1/3;position:relative;background:linear-gradient(#071a38,#1a5578 30%,#2a7391 50%,#1a5578 70%,#071a38)}
-.reel::after{content:"";position:absolute;inset:0;background:linear-gradient(#0008,#0000 12%,#0000 88%,#0008);pointer-events:none}
-.strip{will-change:transform}
-.cell{width:100%;aspect-ratio:1;position:relative;display:grid;place-items:center;border-radius:12px}
-.cell svg{width:96%;height:96%;overflow:visible;filter:drop-shadow(0 4px 2px #0009)}
-.cell b{position:absolute;bottom:0;z-index:1;font:400 clamp(12px,3.4vw,19px) "Lilita One",sans-serif;background:linear-gradient(#fff3a0,#ffb21c);color:#4a1500;border:2px solid #4a1500;border-radius:10px;padding:0 7px}
-.cell.win{z-index:1;background:radial-gradient(#fff6a8cc,#ffb62e55 55%,#0000 72%);box-shadow:inset 0 0 0 3px #ffe566}
-.cell.win svg{animation:win .42s ease-in-out infinite alternate}
-@keyframes win{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.16) rotate(4deg);filter:drop-shadow(0 0 8px #fff27a)}}
-#bar{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;width:min(100%,600px);align-items:center}
-.box{background:linear-gradient(#2a1450,#12062c);border:2px solid #ffc52e;border-radius:14px;padding:4px 8px;text-align:center;box-shadow:0 4px 12px #0008}
-.box small{display:block;font-size:10px;color:#ffc52e;letter-spacing:.16em}
-.box span{font:400 22px "Lilita One",sans-serif}
-button{font:inherit;color:inherit;cursor:pointer;border:2px solid #7fe8ff66;border-radius:12px;background:linear-gradient(#2f78a8,#163a66);padding:6px 12px;box-shadow:0 3px 0 #0a1c36}
-button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
-button:disabled{opacity:.5;cursor:default}
-button:focus-visible{outline:3px solid #fff}
-#spin{width:104px;height:104px;border-radius:50%;font:400 26px "Lilita One",sans-serif;text-shadow:0 2px 0 #5a1a00;background:radial-gradient(circle at 35% 28%,#fff0a0,#ffa81c 40%,#e0361c 80%,#8c0d2b);border:6px solid #ffe38a;box-shadow:0 6px 0 #7a2e12,0 0 26px #ff9d2e}
-#spin:not(:disabled){animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 6px 0 #7a2e12,0 0 44px #ffd23b}}
-#row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
-#banner{position:absolute;inset:0;display:none;place-content:center;text-align:center;background:radial-gradient(#3b1470ee,#0b0630f2);border-radius:22px;font:400 clamp(30px,9vw,60px)/1.15 "Lilita One",sans-serif;color:#ffd23b;text-shadow:0 4px 0 #8c2a0a,0 0 30px #ffb03a;padding:20px;z-index:3;white-space:pre-line}
-#banner.on{display:grid;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
-@keyframes pop{from{transform:scale(.4);opacity:0}}
-#coins{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
-#coins i{position:absolute;top:-30px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbe0,#ffc52e 45%,#b96200);border:2px solid #8a4a00;animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(110vh) rotateY(900deg)}}
-.shake{animation:shake .5s}
-@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(7px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(4px,-2px)}}
-.reel.tense{box-shadow:inset 0 0 0 4px #ffd23b,0 0 24px #ffd23b;animation:tense .25s steps(2) infinite}
-@keyframes tense{50%{box-shadow:inset 0 0 0 4px #ff6257,0 0 30px #ff6257}}
-#buy{font:400 17px "Lilita One",sans-serif;background:linear-gradient(#ff8a6b,#e3263a);padding:6px 22px}
-body.night #cab{border-color:#7fe8ff;box-shadow:0 0 0 4px #15507a,0 0 60px #4fe0ffcc,0 24px 60px #000b}
-body.night #scene{filter:hue-rotate(-45deg) saturate(1.4)}
-dialog{margin:auto;background:#1d0f40;color:inherit;border:3px solid #ffc52e;border-radius:16px;padding:18px;max-width:420px}
-dialog p{margin:0 0 8px}
-footer{font-size:12px;color:#d8e9ff;text-shadow:0 1px 3px #000}
-body{color:#fff;background:#063a63}
-h1{font-size:0;background:none;filter:drop-shadow(0 8px 6px #04213f66);transform:none;width:min(100%,430px,44vh);min-width:250px}
-.logo{width:100%;height:auto;display:block;overflow:visible}
-#stage{position:relative;width:min(100%,600px,calc((100vh - 470px)*1.66));min-width:min(100%,320px)}
-#cab{width:100%;min-width:0;background:linear-gradient(#19b7bd,#0b6f8f 55%,#084264);border-color:#fff6dd;box-shadow:0 0 0 5px #0b2a3c,0 0 0 9px #ffb33c,0 24px 50px #000a,inset 0 4px 0 #bffcff99}
-#reels{background:linear-gradient(#fff6dd,#ffb33c)}
-.reel{background:linear-gradient(#9fe8ff,#e9fcff 50%,#9fe8ff)}
-.reel::after{background:linear-gradient(#06365a66,#0000 14%,#0000 86%,#06365a66)}
-.cell.win{background:radial-gradient(#fff27a 20%,#ffb33ccc 60%,#0000 74%);box-shadow:inset 0 0 0 4px #ff6257}
-#mascot{position:absolute;right:100%;bottom:-34px;width:min(230px,calc((100vw - 100%)/2));margin-right:4px;animation:bob 3s ease-in-out infinite}
-#mascot svg,.hero svg{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 8px #04213f66)}
-@media (max-width:920px){#mascot{display:none}}
-@keyframes bob{50%{transform:translateY(-10px)}}
-.bub{animation:rise 9s linear infinite}
-@keyframes rise{from{transform:translateY(60px);opacity:0}15%{opacity:1}to{transform:translateY(-190px);opacity:0}}
-#info{background:#06365acc;border-color:#fff6dd;color:#fff}
-.box{background:linear-gradient(#0b6f8f,#06365a);border-color:#fff6dd}
-.box small{color:#ffe27a}
-button{background:linear-gradient(#19b7bd,#0b6f8f);border-color:#fff6dd}
-#spin{background:radial-gradient(circle at 35% 28%,#d9ff9a,#4fce3f 45%,#16913f 80%,#0b5c33);border-color:#fff6dd;box-shadow:0 6px 0 #0b2a3c,0 0 22px #b7ff7a}
-@keyframes pulse{50%{box-shadow:0 6px 0 #0b2a3c,0 0 42px #e4ff9a}}
-#banner{background:radial-gradient(#0b86a8f2,#04213ff5)}
-body.night #cab{box-shadow:0 0 0 5px #0b2a3c,0 0 0 9px #b98cff,0 0 60px #b98cff,0 24px 50px #000a}
-body.night #scene{filter:brightness(.45) hue-rotate(25deg) saturate(1.3)}
-#intro{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:radial-gradient(#0b86a8,#04213f)}
-#intro.off{display:none}
-#intro .logo{width:min(92vw,560px,60vh)}
-.hero{width:min(46vw,240px,24vh);animation:bob 2.4s ease-in-out infinite}
-#intro p{font-size:clamp(17px,4.5vw,24px);text-shadow:0 2px 0 #04213f}
-#go{font:400 34px "Lilita One",sans-serif;padding:8px 56px;border-radius:40px;background:linear-gradient(#7fe05a,#16913f);border:4px solid #fff6dd;box-shadow:0 6px 0 #0b2a3c}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}#coins{display:none}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<svg id="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#1f8fe8"/><stop offset="0.50" stop-color="#7fd4ff"/><stop offset="1.00" stop-color="#e8fbff"/></linearGradient><linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#2fd6d2"/><stop offset="0.33" stop-color="#0b86a8"/><stop offset="0.67" stop-color="#063a63"/><stop offset="1.00" stop-color="#04213f"/></linearGradient></defs><rect width="1600" height="640" fill="url(#sky)"/><path d="M800 -80L-200 620H-110Z" fill="#fff" opacity=".13"/><path d="M800 -80L60 620H150Z" fill="#fff" opacity=".13"/><path d="M800 -80L320 620H410Z" fill="#fff" opacity=".13"/><path d="M800 -80L580 620H670Z" fill="#fff" opacity=".13"/><path d="M800 -80L840 620H930Z" fill="#fff" opacity=".13"/><path d="M800 -80L1100 620H1190Z" fill="#fff" opacity=".13"/><path d="M800 -80L1360 620H1450Z" fill="#fff" opacity=".13"/><path d="M800 -80L1620 620H1710Z" fill="#fff" opacity=".13"/><circle cx="1330" cy="130" r="120" fill="#fff6a8" opacity=".4"/><circle cx="1330" cy="130" r="66" fill="#fff27a"/><g fill="#fff" opacity=".92" transform="translate(130 150) scale(1.2)"><circle r="34"/><circle cx="42" cy="-18" r="46"/><circle cx="92" cy="0" r="36"/><rect x="0" y="-4" width="92" height="40" rx="20"/></g><g fill="#fff" opacity=".92" transform="translate(560 90) scale(0.7)"><circle r="34"/><circle cx="42" cy="-18" r="46"/><circle cx="92" cy="0" r="36"/><rect x="0" y="-4" width="92" height="40" rx="20"/></g><g fill="#fff" opacity=".92" transform="translate(1010 190) scale(0.9)"><circle r="34"/><circle cx="42" cy="-18" r="46"/><circle cx="92" cy="0" r="36"/><rect x="0" y="-4" width="92" height="40" rx="20"/></g><ellipse cx="120" cy="640" rx="360" ry="260" fill="#2f9e75"/><circle cx="166" cy="393" r="31" fill="#2f9e75"/><circle cx="-216" cy="583" r="18" fill="#2f9e75"/><circle cx="-36" cy="417" r="26" fill="#2f9e75"/><circle cx="-220" cy="595" r="30" fill="#2f9e75"/><circle cx="207" cy="398" r="28" fill="#2f9e75"/><circle cx="459" cy="591" r="20" fill="#2f9e75"/><circle cx="-190" cy="530" r="27" fill="#2f9e75"/><circle cx="281" cy="419" r="30" fill="#2f9e75"/><circle cx="366" cy="465" r="22" fill="#2f9e75"/><circle cx="455" cy="579" r="19" fill="#2f9e75"/><circle cx="-188" cy="527" r="19" fill="#2f9e75"/><circle cx="-202" cy="550" r="18" fill="#2f9e75"/><circle cx="-2" cy="406" r="16" fill="#2f9e75"/><circle cx="88" cy="391" r="32" fill="#2f9e75"/><circle cx="-139" cy="475" r="18" fill="#2f9e75"/><circle cx="-115" cy="457" r="24" fill="#2f9e75"/><circle cx="354" cy="456" r="22" fill="#2f9e75"/><circle cx="-219" cy="590" r="24" fill="#2f9e75"/><circle cx="449" cy="563" r="16" fill="#2f9e75"/><circle cx="453" cy="574" r="32" fill="#2f9e75"/><circle cx="379" cy="475" r="17" fill="#2f9e75"/><circle cx="432" cy="533" r="31" fill="#2f9e75"/><circle cx="410" cy="504" r="23" fill="#2f9e75"/><circle cx="252" cy="409" r="24" fill="#2f9e75"/><circle cx="-178" cy="514" r="17" fill="#2f9e75"/><circle cx="379" cy="475" r="27" fill="#2f9e75"/><ellipse cx="1500" cy="640" rx="400" ry="300" fill="#2f9e75"/><circle cx="1778" cy="441" r="28" fill="#2f9e75"/><circle cx="1860" cy="540" r="25" fill="#2f9e75"/><circle cx="1872" cy="569" r="19" fill="#2f9e75"/><circle cx="1127" cy="571" r="30" fill="#2f9e75"/><circle cx="1248" cy="422" r="26" fill="#2f9e75"/><circle cx="1491" cy="352" r="27" fill="#2f9e75"/><circle cx="1838" cy="503" r="28" fill="#2f9e75"/><circle cx="1425" cy="358" r="18" fill="#2f9e75"/><circle cx="1273" cy="408" r="30" fill="#2f9e75"/><circle cx="1464" cy="353" r="34" fill="#2f9e75"/><circle cx="1452" cy="354" r="28" fill="#2f9e75"/><circle cx="1202" cy="458" r="28" fill="#2f9e75"/><circle cx="1136" cy="548" r="18" fill="#2f9e75"/><circle cx="1192" cy="468" r="33" fill="#2f9e75"/><circle cx="1126" cy="573" r="22" fill="#2f9e75"/><circle cx="1716" cy="402" r="20" fill="#2f9e75"/><circle cx="1865" cy="550" r="18" fill="#2f9e75"/><circle cx="1330" cy="382" r="30" fill="#2f9e75"/><circle cx="1871" cy="565" r="28" fill="#2f9e75"/><circle cx="1220" cy="443" r="33" fill="#2f9e75"/><circle cx="1767" cy="433" r="18" fill="#2f9e75"/><circle cx="1125" cy="580" r="33" fill="#2f9e75"/><circle cx="1416" cy="359" r="23" fill="#2f9e75"/><circle cx="1831" cy="494" r="26" fill="#2f9e75"/><circle cx="1761" cy="429" r="32" fill="#2f9e75"/><circle cx="1503" cy="352" r="30" fill="#2f9e75"/><ellipse cx="420" cy="660" rx="300" ry="150" fill="#47bd6c"/><circle cx="586" cy="542" r="25" fill="#47bd6c"/><circle cx="686" cy="605" r="22" fill="#47bd6c"/><circle cx="150" cy="609" r="16" fill="#47bd6c"/><circle cx="702" cy="631" r="26" fill="#47bd6c"/><circle cx="143" cy="621" r="20" fill="#47bd6c"/><circle cx="286" cy="533" r="19" fill="#47bd6c"/><circle cx="428" cy="516" r="28" fill="#47bd6c"/><circle cx="538" cy="529" r="28" fill="#47bd6c"/><circle cx="331" cy="523" r="34" fill="#47bd6c"/><circle cx="425" cy="516" r="20" fill="#47bd6c"/><circle cx="427" cy="516" r="27" fill="#47bd6c"/><circle cx="308" cy="527" r="24" fill="#47bd6c"/><circle cx="205" cy="564" r="28" fill="#47bd6c"/><circle cx="474" cy="519" r="21" fill="#47bd6c"/><circle cx="477" cy="519" r="16" fill="#47bd6c"/><circle cx="270" cy="537" r="16" fill="#47bd6c"/><circle cx="251" cy="543" r="32" fill="#47bd6c"/><circle cx="668" cy="586" r="29" fill="#47bd6c"/><circle cx="683" cy="602" r="18" fill="#47bd6c"/><circle cx="247" cy="545" r="20" fill="#47bd6c"/><circle cx="434" cy="516" r="31" fill="#47bd6c"/><circle cx="560" cy="534" r="23" fill="#47bd6c"/><circle cx="193" cy="571" r="20" fill="#47bd6c"/><circle cx="606" cy="550" r="27" fill="#47bd6c"/><circle cx="603" cy="549" r="17" fill="#47bd6c"/><circle cx="457" cy="517" r="27" fill="#47bd6c"/><ellipse cx="1190" cy="665" rx="330" ry="160" fill="#47bd6c"/><circle cx="882" cy="630" r="21" fill="#47bd6c"/><circle cx="1224" cy="512" r="19" fill="#47bd6c"/><circle cx="1148" cy="513" r="26" fill="#47bd6c"/><circle cx="959" cy="560" r="33" fill="#47bd6c"/><circle cx="918" cy="586" r="29" fill="#47bd6c"/><circle cx="962" cy="558" r="22" fill="#47bd6c"/><circle cx="1449" cy="577" r="34" fill="#47bd6c"/><circle cx="1122" cy="515" r="33" fill="#47bd6c"/><circle cx="1503" cy="641" r="27" fill="#47bd6c"/><circle cx="1187" cy="511" r="17" fill="#47bd6c"/><circle cx="1078" cy="521" r="28" fill="#47bd6c"/><circle cx="1471" cy="594" r="29" fill="#47bd6c"/><circle cx="1306" cy="522" r="22" fill="#47bd6c"/><circle cx="1240" cy="513" r="21" fill="#47bd6c"/><circle cx="1496" cy="626" r="18" fill="#47bd6c"/><circle cx="1473" cy="596" r="24" fill="#47bd6c"/><circle cx="1472" cy="595" r="31" fill="#47bd6c"/><circle cx="1497" cy="628" r="21" fill="#47bd6c"/><circle cx="1403" cy="551" r="16" fill="#47bd6c"/><circle cx="1488" cy="613" r="33" fill="#47bd6c"/><circle cx="1048" cy="528" r="23" fill="#47bd6c"/><circle cx="1499" cy="630" r="21" fill="#47bd6c"/><circle cx="882" cy="629" r="34" fill="#47bd6c"/><circle cx="1262" cy="515" r="22" fill="#47bd6c"/><circle cx="1326" cy="526" r="26" fill="#47bd6c"/><circle cx="1008" cy="539" r="20" fill="#47bd6c"/><path d="M0 622q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0V1000H0Z" fill="url(#water)" opacity="1"/><path d="M150 640L-10 1000H110L190 640Z" fill="#bffcff" opacity=".11"/><path d="M380 640L220 1000H340L420 640Z" fill="#bffcff" opacity=".11"/><path d="M610 640L450 1000H570L650 640Z" fill="#bffcff" opacity=".11"/><path d="M840 640L680 1000H800L880 640Z" fill="#bffcff" opacity=".11"/><path d="M1070 640L910 1000H1030L1110 640Z" fill="#bffcff" opacity=".11"/><path d="M1300 640L1140 1000H1260L1340 640Z" fill="#bffcff" opacity=".11"/><path d="M1530 640L1370 1000H1490L1570 640Z" fill="#bffcff" opacity=".11"/><path d="M1760 640L1600 1000H1720L1800 640Z" fill="#bffcff" opacity=".11"/><path d="M0 628q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0V1000H0Z" fill="#8ff5ee" opacity="0.22"/><path d="M10 1010q9 -70 0 -168q7 -40 -3 -48" stroke="#1f9e62" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M42 1010q-50 -70 0 -133q24 -40 9 -78" stroke="#1f9e62" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M74 1010q20 -70 0 -168q-35 -40 4 -50" stroke="#35b56a" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M106 1010q42 -70 0 -144q-20 -40 -10 -55" stroke="#1f9e62" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M138 1010q-34 -70 0 -154q35 -40 -16 -64" stroke="#35b56a" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M170 1010q-13 -70 0 -116q-12 -40 6 -45" stroke="#137a63" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M202 1010q0 -70 0 -125q3 -40 -18 -52" stroke="#35b56a" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M234 1010q2 -70 0 -97q8 -40 11 -48" stroke="#1f9e62" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M266 1010q4 -70 0 -184q-26 -40 18 -40" stroke="#1f9e62" stroke-width="19" fill="none" stroke-linecap="round"/><path d="M298 1010q-25 -70 0 -115q2 -40 -20 -45" stroke="#1f9e62" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M1270 1010q-48 -70 0 -154q-30 -40 16 -71" stroke="#35b56a" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M1302 1010q3 -70 0 -98q10 -40 -8 -80" stroke="#1f9e62" stroke-width="19" fill="none" stroke-linecap="round"/><path d="M1334 1010q-32 -70 0 -112q37 -40 -18 -43" stroke="#137a63" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M1366 1010q37 -70 0 -167q-21 -40 -3 -76" stroke="#1f9e62" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M1398 1010q40 -70 0 -141q-10 -40 -10 -79" stroke="#35b56a" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M1430 1010q44 -70 0 -136q26 -40 17 -76" stroke="#35b56a" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M1462 1010q-6 -70 0 -104q34 -40 3 -68" stroke="#1f9e62" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M1494 1010q-25 -70 0 -163q-38 -40 4 -78" stroke="#137a63" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M1526 1010q5 -70 0 -104q-13 -40 -6 -68" stroke="#137a63" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M1558 1010q-39 -70 0 -129q40 -40 -2 -46" stroke="#35b56a" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M1590 1010q-47 -70 0 -138q31 -40 7 -71" stroke="#137a63" stroke-width="13" fill="none" stroke-linecap="round"/><circle class="bub" style="animation-delay:-5.1s" cx="155" cy="868" r="7" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.9s" cx="1577" cy="862" r="12" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-3.4s" cx="1167" cy="854" r="6" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-6.0s" cx="370" cy="937" r="8" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.3s" cx="373" cy="827" r="6" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-8.9s" cx="1262" cy="797" r="4" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.4s" cx="942" cy="813" r="10" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-2.6s" cx="50" cy="964" r="9" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-2.6s" cx="1004" cy="903" r="8" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-1.2s" cx="197" cy="951" r="12" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-2.7s" cx="261" cy="776" r="10" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-4.1s" cx="1461" cy="903" r="10" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-5.3s" cx="366" cy="929" r="8" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-6.9s" cx="1266" cy="886" r="9" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.9s" cx="119" cy="830" r="12" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-1.2s" cx="1309" cy="970" r="5" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-1.5s" cx="475" cy="979" r="4" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-1.8s" cx="990" cy="876" r="13" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-5.0s" cx="815" cy="781" r="6" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-4.9s" cx="1234" cy="827" r="12" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.6s" cx="1353" cy="767" r="13" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-8.9s" cx="912" cy="899" r="8" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-4.7s" cx="1120" cy="924" r="5" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-7.9s" cx="1195" cy="898" r="8" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.6s" cx="479" cy="944" r="6" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.9s" cx="1452" cy="885" r="11" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.5s" cx="1324" cy="946" r="4" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-6.1s" cx="79" cy="855" r="7" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-7.9s" cx="493" cy="855" r="13" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-5.6s" cx="517" cy="769" r="13" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-5.4s" cx="1275" cy="772" r="10" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-3.7s" cx="161" cy="780" r="7" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.3s" cx="1561" cy="806" r="5" fill="#fff2" stroke="#e8ffff" stroke-width="2"/><circle class="bub" style="animation-delay:-0.6s" cx="746" cy="919" r="11" fill="#fff2" stroke="#e8ffff" stroke-width="2"/></svg>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fff6b0"/><stop offset="0.50" stop-color="#ffc52e"/><stop offset="1.00" stop-color="#c76a00"/></linearGradient><linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ff8a6b"/><stop offset="0.50" stop-color="#e3263a"/><stop offset="1.00" stop-color="#8c0d2b"/></linearGradient><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#d9954f"/><stop offset="0.50" stop-color="#98551f"/><stop offset="1.00" stop-color="#5a2c0c"/></linearGradient><linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#b7f36b"/><stop offset="0.50" stop-color="#38a949"/><stop offset="1.00" stop-color="#0e5c38"/></linearGradient><linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#ffe9b8"/><stop offset="1.00" stop-color="#d9a85a"/></linearGradient><linearGradient id="yellow" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#fff36b"/><stop offset="0.50" stop-color="#ffb60f"/><stop offset="1.00" stop-color="#c55f00"/></linearGradient><radialGradient id="fur" cx=".35" cy=".28" r=".85"><stop offset="0.00" stop-color="#d89a62"/><stop offset="0.50" stop-color="#9a5a2e"/><stop offset="1.00" stop-color="#55280f"/></radialGradient><radialGradient id="muzzle" cx=".35" cy=".28" r=".85"><stop offset="0.00" stop-color="#fff7e4"/><stop offset="0.50" stop-color="#f6d7a6"/><stop offset="1.00" stop-color="#d6a46c"/></radialGradient><radialGradient id="teal" cx=".35" cy=".28" r=".85"><stop offset="0.00" stop-color="#d7fff0"/><stop offset="0.50" stop-color="#22d3c0"/><stop offset="1.00" stop-color="#05657a"/></radialGradient><radialGradient id="pink" cx=".35" cy=".28" r=".85"><stop offset="0.00" stop-color="#ffe1f0"/><stop offset="0.50" stop-color="#ff6fae"/><stop offset="1.00" stop-color="#a8165e"/></radialGradient><radialGradient id="violet" cx=".35" cy=".28" r=".85"><stop offset="0.00" stop-color="#efe0ff"/><stop offset="0.50" stop-color="#a773ff"/><stop offset="1.00" stop-color="#45209a"/></radialGradient><radialGradient id="blue" cx=".35" cy=".28" r=".85"><stop offset="0.00" stop-color="#dcf3ff"/><stop offset="0.50" stop-color="#3fa9ff"/><stop offset="1.00" stop-color="#0b3f94"/></radialGradient><radialGradient id="amber" cx=".35" cy=".28" r=".85"><stop offset="0.00" stop-color="#fff0c0"/><stop offset="0.50" stop-color="#ff9d2e"/><stop offset="1.00" stop-color="#b23b00"/></radialGradient><radialGradient id="glow" cx=".35" cy=".28" r=".85"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#ffd94d"/><stop offset="1.00" stop-color="#ff7a0000"/></radialGradient></defs></svg>
+<div id="art"></div>
+<div id="scene" aria-hidden="true"></div>
+<div id="tide" aria-hidden="true">
+ <svg viewBox="0 0 800 24" preserveAspectRatio="none"><path d="M0 14q25-20 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V24H0Z"/></svg>
+</div>
+<div id="bubbles" aria-hidden="true"></div>
+
+<main id="game">
+ <header id="brand"></header>
+ <nav id="tools" aria-label="Settings">
+  <button id="mute" class="icon" aria-label="Sound" aria-pressed="true"></button>
+  <button id="fast" class="icon" aria-label="Turbo" aria-pressed="false"></button>
+  <button id="help" class="icon" aria-label="Rules and paytable"></button>
+ </nav>
+
+ <div id="status">
+  <div id="info" role="status">Three lanterns start free spins.</div>
+  <div id="hud" hidden>
+   <div class="spins"><b id="left">8</b><small>spins left</small></div>
+   <ol id="floats" aria-label="Otters towards the next multiplier"><li></li><li></li><li></li><li></li></ol>
+   <ol id="mults" aria-label="Catch multiplier"><li>×1</li><li>×2</li><li>×3</li><li>×5</li></ol>
+  </div>
+ </div>
+
+ <section id="stage">
+  <div id="mascot"></div>
+  <div id="cab">
+   <div id="board">
+    <div id="reels"></div>
+    <svg id="lines" aria-hidden="true"></svg>
+    <div id="fx" aria-hidden="true"></div>
+   </div>
+   <div id="banner" role="status"></div>
+  </div>
+ </section>
+
+ <section id="deck" aria-label="Controls">
+  <div class="meter" id="balBox"><small>Play coins</small><span id="bal">0</span></div>
+  <div class="bet">
+   <button id="less" aria-label="Lower bet">−</button>
+   <div class="meter"><small>Bet</small><span id="bet">40</span></div>
+   <button id="more" aria-label="Raise bet">+</button>
+  </div>
+  <button id="spin">Spin</button>
+  <button id="auto">Auto ×10</button>
+  <button id="buy">Buy free spins</button>
+  <div class="meter" id="winBox"><small>Win</small><span id="win">0</span></div>
+ </section>
+</main>
+
+<div id="celebrate" role="dialog" aria-modal="true" aria-labelledby="cTitle" tabindex="-1" hidden>
+ <div class="art"></div>
+ <h2 id="cTitle"></h2>
+ <div class="big"></div>
+ <ul></ul>
+ <p class="hint">Tap to continue</p>
+</div>
 <div id="coins" aria-hidden="true"></div>
-<div id="intro"><svg class="logo" viewBox="0 0 600 270" role="img" aria-label="Otter Haul"><defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#fff3c4"/><stop offset="1.00" stop-color="#ffc94a"/></linearGradient></defs><g stroke="#0b2a3c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M170 92c20-30 50-18 66-6 18-40 48-44 66-18 20-32 58-28 68 14 22-16 52-14 62 14Z" fill="#bff6ff"/><path d="M250 62c22-46 82-56 112-20l34-20c4 20 0 30-8 38 10 8 12 20 8 34l-36-20c-30 30-86 28-110-12Z" fill="#ff8a3d"/><circle cx="276" cy="56" r="10" fill="#fff" stroke-width="3"/><circle cx="274" cy="56" r="4" fill="#0b2a3c" stroke="none"/><path d="M42 100q40-20 90-8 150-24 330 0 60-16 96 14-18 40 4 80-50 32-110 14-160 24-300 0-60 20-108-12 24-44-2-88Z" fill="#0d7f8c"/></g><circle cx="150" cy="40" r="9" fill="#dffcff"/><circle cx="120" cy="70" r="6" fill="#dffcff"/><circle cx="450" cy="34" r="10" fill="#dffcff"/><circle cx="485" cy="68" r="6" fill="#dffcff"/><circle cx="430" cy="12" r="5" fill="#dffcff"/><circle cx="175" cy="14" r="5" fill="#dffcff"/><text x="300" y="178" text-anchor="middle" font-family="Lilita One,Impact,sans-serif" font-size="90" textLength="470" lengthAdjust="spacingAndGlyphs" fill="url(#tb)" stroke="#0b2a3c" stroke-width="12" stroke-linejoin="round" paint-order="stroke">OTTER HAUL</text><g stroke="#0b2a3c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M180 206h240l24 24-24 24H180l-24-24Z" fill="#ff6257"/></g><text x="300" y="240" text-anchor="middle" font-family="Lilita One,Impact,sans-serif" font-size="29" fill="#fff">LAGOON CATCH</text></svg><div class="hero"><svg viewBox="0 0 220 340" aria-hidden="true"><g stroke="#0b2a3c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-<path d="M62 262C20 270 6 306 24 326c16 8 30-18 62-26Z" fill="#8a4f28"/>
-<path d="M176 40 150 270" stroke-width="16"/><path d="M176 40 150 270" stroke="#d9954f" stroke-width="8"/>
-<path d="M176 6c20 6 24 38 12 52-12 6-32-2-34-14-2-18 8-40 22-38Z" fill="#ff7a59"/>
-<ellipse cx="78" cy="315" rx="30" ry="16" fill="#8a4f28"/><ellipse cx="138" cy="315" rx="30" ry="16" fill="#8a4f28"/>
-<path d="M58 180C44 230 52 300 78 312h62c28-12 34-82 18-132Z" fill="#ffd21f"/>
-<path d="M108 180v130" fill="none"/><circle cx="120" cy="208" r="6" fill="#0b2a3c"/><circle cx="120" cy="240" r="6" fill="#0b2a3c"/><circle cx="120" cy="272" r="6" fill="#0b2a3c"/>
-<path d="M62 188c-26 16-34 46-24 62 14 8 24-6 40-32Z" fill="#f2b90f"/><circle cx="44" cy="250" r="15" fill="#9a5a2e"/>
-<path d="M152 186c20 8 26 24 18 42-12 10-28 2-36-18Z" fill="#f2b90f"/><circle cx="160" cy="208" r="16" fill="#9a5a2e"/>
-<circle cx="46" cy="90" r="18" fill="#9a5a2e"/><circle cx="166" cy="90" r="18" fill="#9a5a2e"/>
-<path d="M40 126C40 80 68 56 106 56s66 24 66 70-30 68-66 68-66-22-66-68Z" fill="#b5703c"/>
-<path d="M58 144c0-24 26-28 48-16 22-12 48-8 48 16 0 26-24 38-48 38s-48-12-48-38Z" fill="#fbe3b8"/>
-<path d="M80 152q26 34 52 0Z" fill="#7a1f33"/><path d="M95 166q11-9 22 0-11 10-22 0Z" fill="#ff7a8a" stroke="none"/>
-<path d="M90 130q16-13 32 0-6 16-16 16t-16-16Z" fill="#0b2a3c"/>
-<path d="M62 108q12-18 26 0M124 108q12-18 26 0" fill="none" stroke-width="8"/>
-<path d="M58 146 20 140M58 158 24 168M154 146l38-6M154 158l34 10" fill="none" stroke-width="3"/>
-<path d="M28 92c8-30 30-30 36-54 20-20 64-20 84 0 6 24 28 24 36 54-42-18-114-18-156 0Z" fill="#ffd21f"/>
-<ellipse cx="78" cy="42" rx="18" ry="6" transform="rotate(-25 78 42)" fill="#fff" opacity=".7" stroke="none"/></g></svg></div><p>Three lanterns start the free spins.<br>Otters scoop up the fish.</p><button id="go">PLAY</button></div>
-<h1><svg class="logo" viewBox="0 0 600 270" role="img" aria-label="Otter Haul"><defs><linearGradient id="ta" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.50" stop-color="#fff3c4"/><stop offset="1.00" stop-color="#ffc94a"/></linearGradient></defs><g stroke="#0b2a3c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M170 92c20-30 50-18 66-6 18-40 48-44 66-18 20-32 58-28 68 14 22-16 52-14 62 14Z" fill="#bff6ff"/><path d="M250 62c22-46 82-56 112-20l34-20c4 20 0 30-8 38 10 8 12 20 8 34l-36-20c-30 30-86 28-110-12Z" fill="#ff8a3d"/><circle cx="276" cy="56" r="10" fill="#fff" stroke-width="3"/><circle cx="274" cy="56" r="4" fill="#0b2a3c" stroke="none"/><path d="M42 100q40-20 90-8 150-24 330 0 60-16 96 14-18 40 4 80-50 32-110 14-160 24-300 0-60 20-108-12 24-44-2-88Z" fill="#0d7f8c"/></g><circle cx="150" cy="40" r="9" fill="#dffcff"/><circle cx="120" cy="70" r="6" fill="#dffcff"/><circle cx="450" cy="34" r="10" fill="#dffcff"/><circle cx="485" cy="68" r="6" fill="#dffcff"/><circle cx="430" cy="12" r="5" fill="#dffcff"/><circle cx="175" cy="14" r="5" fill="#dffcff"/><text x="300" y="178" text-anchor="middle" font-family="Lilita One,Impact,sans-serif" font-size="90" textLength="470" lengthAdjust="spacingAndGlyphs" fill="url(#ta)" stroke="#0b2a3c" stroke-width="12" stroke-linejoin="round" paint-order="stroke">OTTER HAUL</text><g stroke="#0b2a3c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M180 206h240l24 24-24 24H180l-24-24Z" fill="#ff6257"/></g><text x="300" y="240" text-anchor="middle" font-family="Lilita One,Impact,sans-serif" font-size="29" fill="#fff">LAGOON CATCH</text></svg></h1>
-<div id="info" role="status">Three lanterns start the night catch.</div>
-<div id="stage"><div id="mascot"><svg viewBox="0 0 220 340" aria-hidden="true"><g stroke="#0b2a3c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-<path d="M62 262C20 270 6 306 24 326c16 8 30-18 62-26Z" fill="#8a4f28"/>
-<path d="M176 40 150 270" stroke-width="16"/><path d="M176 40 150 270" stroke="#d9954f" stroke-width="8"/>
-<path d="M176 6c20 6 24 38 12 52-12 6-32-2-34-14-2-18 8-40 22-38Z" fill="#ff7a59"/>
-<ellipse cx="78" cy="315" rx="30" ry="16" fill="#8a4f28"/><ellipse cx="138" cy="315" rx="30" ry="16" fill="#8a4f28"/>
-<path d="M58 180C44 230 52 300 78 312h62c28-12 34-82 18-132Z" fill="#ffd21f"/>
-<path d="M108 180v130" fill="none"/><circle cx="120" cy="208" r="6" fill="#0b2a3c"/><circle cx="120" cy="240" r="6" fill="#0b2a3c"/><circle cx="120" cy="272" r="6" fill="#0b2a3c"/>
-<path d="M62 188c-26 16-34 46-24 62 14 8 24-6 40-32Z" fill="#f2b90f"/><circle cx="44" cy="250" r="15" fill="#9a5a2e"/>
-<path d="M152 186c20 8 26 24 18 42-12 10-28 2-36-18Z" fill="#f2b90f"/><circle cx="160" cy="208" r="16" fill="#9a5a2e"/>
-<circle cx="46" cy="90" r="18" fill="#9a5a2e"/><circle cx="166" cy="90" r="18" fill="#9a5a2e"/>
-<path d="M40 126C40 80 68 56 106 56s66 24 66 70-30 68-66 68-66-22-66-68Z" fill="#b5703c"/>
-<path d="M58 144c0-24 26-28 48-16 22-12 48-8 48 16 0 26-24 38-48 38s-48-12-48-38Z" fill="#fbe3b8"/>
-<path d="M80 152q26 34 52 0Z" fill="#7a1f33"/><path d="M95 166q11-9 22 0-11 10-22 0Z" fill="#ff7a8a" stroke="none"/>
-<path d="M90 130q16-13 32 0-6 16-16 16t-16-16Z" fill="#0b2a3c"/>
-<path d="M62 108q12-18 26 0M124 108q12-18 26 0" fill="none" stroke-width="8"/>
-<path d="M58 146 20 140M58 158 24 168M154 146l38-6M154 158l34 10" fill="none" stroke-width="3"/>
-<path d="M28 92c8-30 30-30 36-54 20-20 64-20 84 0 6 24 28 24 36 54-42-18-114-18-156 0Z" fill="#ffd21f"/>
-<ellipse cx="78" cy="42" rx="18" ry="6" transform="rotate(-25 78 42)" fill="#fff" opacity=".7" stroke="none"/></g></svg></div><div id="cab"><div id="reels"></div><div id="banner"></div></div></div>
-<div id="bar">
- <div class="box"><small>COINS</small><span id="bal"></span></div>
- <button id="spin">SPIN</button>
- <div class="box"><small>WIN</small><span id="win">0</span></div>
+
+<div id="intro">
+ <div id="introLogo"></div>
+ <div id="introOtter" class="hero"></div>
+ <p>Three lanterns start free spins.<br>Otters scoop up the fish.</p>
+ <button id="go">Play</button>
+ <small>Play coins only. No real money, no prizes.</small>
 </div>
-<button id="buy"></button>
-<div id="row">
- <button id="less" aria-label="Lower bet">−</button><div class="box"><small>BET</small><span id="bet"></span></div><button id="more" aria-label="Raise bet">+</button>
- <button id="auto">Auto ×10</button><button id="fast">Turbo off</button><button id="mute">Sound on</button><button id="help">Rules</button>
-</div>
-<footer>Play coins only. No real money, no prizes.</footer>
-<dialog id="rules">
- <p><strong>10 lines, left to right.</strong> Match 3 or more. The otter is wild.</p>
- <p><strong>3 / 4 / 5 lanterns</strong> give 8 / 12 / 16 free spins.</p>
- <p><strong>Boosts:</strong> free spins can start with extra spins, more fish, more otters or a head start.</p>
- <p><strong>Catch:</strong> every otter scoops the value of every fish on screen.</p>
- <p>Every 4th otter adds 8 spins and raises the catch to ×2, ×3, then ×5.</p>
- <p><strong>Splash and Cast</strong> can rescue a free spin. Tap STOP to stop the reels early.</p>
- <p id="table"></p>
- <form method="dialog"><button>Close</button></form>
+
+<dialog id="rules" aria-labelledby="rulesTitle">
+ <div class="sheet">
+  <header>
+   <h2 id="rulesTitle">How to fish</h2>
+   <form method="dialog"><button aria-label="Close rules">×</button></form>
+  </header>
+  <p>Match 3 or more along a line, starting from the left reel. Pays below are for your current bet of <b id="rulesBet"></b>.</p>
+  <ul class="pays" id="pays"></ul>
+  <ul class="specials" id="specials"></ul>
+  <h3>The 10 lines</h3>
+  <ol class="paths" id="paths"></ol>
+  <p>Tap the reels or press Space to stop or skip. Play coins only: no real money, no prizes.</p>
+  <form method="dialog"><button>Close</button></form>
+ </div>
 </dialog>
 
-<script id="math">
-const ROWS=3, COLS=5, LINES=10, CAP=5000, SCALE=2.42, BUY=54;
-// [id, weight, pays for 3, 4, 5 as multiples of one line stake]
-const SYMBOLS=[
- ['reed',14,4,10,30],['shell',13,5,12,40],['lily',12,6,15,50],['pebble',11,8,20,60],
- ['boot',8,10,30,100],['lure',7,15,50,150],['net',6,20,75,250],['boat',5,30,100,500],
- ['fish',11],['otter',3],['lantern',3.05]];
-const PAY=Object.fromEntries(SYMBOLS.filter(s=>s.length>2).map(s=>[s[0],s.slice(2)]));
-const FISH=[[.1,58],[.2,25],[.5,9],[1,4],[2,2.5],[5,1],[10,.4],[50,.1]];
-const PATHS=['11111','00000','22222','01210','21012','00100','22122','12221','10001','01110'].map(x=>[...x].map(Number));
-function pick(list,rand){let t=rand()*list.reduce((a,x)=>a+x[1],0);for(const x of list)if((t-=x[1])<0)return x;return list[list.length-1]}
-function spinGrid(rand,boost={},bonus=false){
- const pool=SYMBOLS.filter(x=>!(bonus&&x[0]==='lantern')).map(x=>[x[0],x[1]*(x[0]==='fish'&&boost.fish?1.5:x[0]==='otter'&&boost.otters?1.4:1)]);
- return Array.from({length:COLS},()=>{let scattered=false;return Array.from({length:ROWS},()=>{
-  const s=pick(scattered?pool.filter(x=>x[0]!=='lantern'):pool,rand)[0];
-  if(s==='lantern')scattered=true;
-  return {s,v:s==='fish'?pick(FISH,rand)[0]:0}})})
-}
-// returns winnings in multiples of the total bet
-function evaluate(grid){
- let total=0;const cells=new Set();
- for(const path of PATHS){
-  const line=path.map((r,c)=>grid[c][r].s);
-  const target=line.find(s=>s!=='otter')||'boat';
-  if(!PAY[target])continue;
-  let n=0;while(n<COLS&&(line[n]===target||line[n]==='otter'))n++;
-  if(n<3)continue;
-  total+=PAY[target][n-3]*SCALE/LINES;
-  for(let c=0;c<n;c++)cells.add(c+','+path[c]);
- }
- return {total,cells}
-}
-const all=(grid,s)=>grid.flatMap((col,c)=>col.map((x,r)=>({...x,key:c+','+r})).filter(x=>x.s===s));
-const freeSpinsFor=n=>n>=5?16:n===4?12:n===3?8:0;
-const MULT=[1,2,3,5];
-const BOOSTS=[['spins','+2 free spins'],['fish','More fish in the water'],['otters','More otters about'],['head','1 otter already aboard']];
-const rollBoosts=rand=>Object.fromEntries(BOOSTS.filter(()=>rand()<.3).map(x=>[x[0],true]));
-function newBonus(spins,boost={}){return {left:spins+(boost.spins?2:0),otters:boost.head?1:0,level:0,won:0,boost}}
-// rescues: an otter with nothing to scoop may get fish; fish with no otter may get an otter
-function twist(grid,rand){
- const otters=all(grid,'otter').length, fish=all(grid,'fish').length;
- const type=otters&&!fish&&rand()<.25?'splash':fish&&!otters&&rand()<.05?'cast':null;
- if(!type)return {grid,type};
- const next=grid.map(col=>col.map(x=>({...x})));
- const free=next.flat().filter(x=>x.s!=='otter'&&x.s!=='fish');
- for(let i=type==='splash'?3:1;i>0&&free.length;i--){
-  const x=free.splice(Math.floor(rand()*free.length),1)[0];
-  x.s=type==='splash'?'fish':'otter';x.v=type==='splash'?pick(FISH,rand)[0]:0;
- }
- return {grid:next,type}
-}
-// advances the bonus by one spin; mutates it and returns this spin's result
-function bonusStep(b,grid){
- b.left--;
- const line=evaluate(grid), otters=all(grid,'otter'), fish=all(grid,'fish');
- const catchWin=otters.length*fish.reduce((a,f)=>a+f.v,0)*MULT[b.level];
- const win=Math.min(line.total+catchWin,CAP-b.won);
- b.won+=win;b.otters+=otters.length;
- let upgraded=false;
- while(b.level<3&&b.otters>=4*(b.level+1)){b.level++;b.left+=8;upgraded=true}
- if(b.won>=CAP)b.left=0;
- return {win,catchWin,otters,fish,line,upgraded}
-}
-</script>
-
-<script>
-const $=id=>document.getElementById(id);
-const ART={
- reed:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M30 62C28 46 14 40 6 38c14-2 24 6 28 18M34 62c2-20 14-30 26-32-8 8-18 18-20 32Z" fill="url(#green)"/><path d="M32 62V34M22 62 19 40M42 62l4-24" stroke="#1f7a3c" stroke-width="4" fill="none"/><g transform="rotate(0 32 24)"><path d="M32 10v-7" fill="none"/><rect x="26" y="10" width="12" height="28" rx="6" fill="url(#wood)"/><ellipse cx="30" cy="18" rx="1.6" ry="6" transform="rotate(0 30 18)" fill="#fff" opacity=".65" stroke="none"/></g><g transform="rotate(-12 18 32)"><path d="M18 18v-7" fill="none"/><rect x="12" y="18" width="12" height="28" rx="6" fill="url(#wood)"/><ellipse cx="16" cy="26" rx="1.6" ry="6" transform="rotate(0 16 26)" fill="#fff" opacity=".65" stroke="none"/></g><g transform="rotate(12 47 30)"><path d="M47 16v-7" fill="none"/><rect x="41" y="16" width="12" height="28" rx="6" fill="url(#wood)"/><ellipse cx="45" cy="24" rx="1.6" ry="6" transform="rotate(0 45 24)" fill="#fff" opacity=".65" stroke="none"/></g></g>`,
- shell:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M24 50h16l4 10H20Z" fill="url(#pink)"/><path d="M32 57 5 32C2 22 10 17 15 19 16 9 26 6 32 11 38 6 48 9 49 19 54 17 62 22 59 32Z" fill="url(#pink)"/><path d="M32 55 15 22M32 55 24 14M32 55V13M32 55 40 14M32 55 49 22" fill="none" stroke="#a8165e" stroke-width="2"/><circle cx="32" cy="46" r="9" fill="url(#cream)"/><ellipse cx="29" cy="43" rx="3" ry="2" transform="rotate(-30 29 43)" fill="#fff" opacity=".65" stroke="none"/><ellipse cx="17" cy="24" rx="6" ry="3" transform="rotate(-50 17 24)" fill="#fff" opacity=".65" stroke="none"/></g>`,
- lily:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M32 40 58 36c6 8 2 22-26 22S0 46 8 37c5-6 16-7 24 3Z" fill="url(#green)"/><path d="M32 44C14 44 5 30 6 20c10 2 17 8 20 14-6-12-2-24 6-30 8 6 12 18 6 30 3-6 10-12 20-14 1 10-8 24-26 24Z" fill="url(#violet)"/><path d="M32 46c-9-2-15-10-15-18 7 2 11 6 13 9-1-8 0-13 2-16 2 3 3 8 2 16 2-3 6-7 13-9 0 8-6 16-15 18Z" fill="url(#pink)"/><circle cx="32" cy="42" r="7" fill="url(#gold)"/><ellipse cx="30" cy="39" rx="3" ry="2" transform="rotate(-30 30 39)" fill="#fff" opacity=".65" stroke="none"/></g>`,
- pebble:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 46c0-10 12-18 22-14s14 14 6 22S4 58 4 46Z" fill="url(#blue)"/><path d="M30 44c4-10 20-12 27-4s0 20-12 20-19-7-15-16Z" fill="url(#teal)"/><path d="M14 22C16 8 36 2 46 12s2 24-12 26-22-4-20-16Z" fill="url(#violet)"/><path d="M24 14l10 8-4 14M34 22l12-6" fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"/><ellipse cx="24" cy="13" rx="6" ry="3.5" transform="rotate(-30 24 13)" fill="#fff" opacity=".65" stroke="none"/><ellipse cx="13" cy="41" rx="5" ry="2.5" transform="rotate(-30 13 41)" fill="#fff" opacity=".65" stroke="none"/><ellipse cx="40" cy="42" rx="5" ry="2.5" transform="rotate(-30 40 42)" fill="#fff" opacity=".65" stroke="none"/></g>`,
- boot:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M18 9h24l-1 27c14 1 21 9 21 19H17l2-24Z" fill="url(#yellow)"/><path d="M15 53h48v5c0 3-2 4-4 4H20c-3 0-5-2-5-4Z" fill="url(#wood)"/><rect x="15" y="4" width="30" height="11" rx="4" fill="url(#red)"/><path d="M19 30h22" fill="none" stroke="#c55f00"/><path d="M45 45c7 1 11 4 12 7" fill="none" stroke="#fff6b0" stroke-width="3"/><ellipse cx="24" cy="26" rx="3" ry="11" transform="rotate(0 24 26)" fill="#fff" opacity=".65" stroke="none"/></g>`,
- lure:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M32 2v10" stroke="#ffd34d" stroke-width="5"/><path d="M32 53v9" stroke="#ffd34d" stroke-width="5"/><ellipse cx="32" cy="33" rx="21" ry="24" fill="url(#cream)"/><path d="M11 33C11 18 20 9 32 9s21 9 21 24c-10 6-32 6-42 0Z" fill="url(#red)"/><path d="M11 33c10 6 32 6 42 0" fill="none" stroke="url(#gold)" stroke-width="6"/><ellipse cx="22" cy="20" rx="5" ry="9" transform="rotate(35 22 20)" fill="#fff" opacity=".65" stroke="none"/><ellipse cx="21" cy="45" rx="3" ry="5" transform="rotate(-35 21 45)" fill="#fff" opacity=".65" stroke="none"/></g>`,
- net:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M44 26 58 4" stroke="#2a0f1c" stroke-width="10"/><path d="M44 26 58 4" stroke="#d9954f" stroke-width="6"/><path d="M6 26h42c-1 24-10 36-21 36S7 50 6 26Z" fill="url(#teal)" fill-opacity=".85"/><path d="M11 30l26 28M23 29l20 22M36 29l10 12M43 30 17 58M31 29 11 51M18 29 8 41" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8"/><ellipse cx="27" cy="26" rx="23" ry="8" fill="#0a3a52" stroke="#2a0f1c" stroke-width="7"/><ellipse cx="27" cy="26" rx="23" ry="8" fill="none" stroke="url(#gold)" stroke-width="4"/><path d="M22 27c6-8 14-6 18 0-4 6-12 8-18 0l-7 5v-10Z" fill="url(#amber)"/></g>`,
- boat:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M31 4v40" stroke="#5a2c0c" stroke-width="4"/><path d="M34 8c17 7 23 19 23 31H34Z" fill="url(#cream)"/><path d="M28 12C16 20 8 30 6 39h22Z" fill="url(#amber)"/><path d="M31 4h13l-4 4 4 4H31Z" fill="url(#red)"/><path d="M2 42h60c-3 10-9 17-15 18H17C9 58 4 50 2 42Z" fill="url(#wood)"/><path d="M5 47h54" stroke="#ffc52e" stroke-width="3.5"/><circle cx="21" cy="53" r="3" fill="url(#gold)"/><circle cx="33" cy="53" r="3" fill="url(#gold)"/><circle cx="45" cy="53" r="3" fill="url(#gold)"/></g>`,
- fish:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M42 32 61 14c2 12 0 14-4 18 4 4 6 8 4 19Z" fill="url(#amber)"/><path d="M20 16c6-10 18-9 22-2L32 22ZM24 46c4 9 12 10 17 6l-7-9Z" fill="url(#amber)"/><path d="M3 33C6 20 18 13 30 14s17 10 20 18c-4 10-11 18-22 18S6 44 3 33Z" fill="url(#teal)"/><path d="M27 20q9 12 0 25" fill="none" stroke="#05657a"/><path d="M34 27q4 3 0 6m5-2q4 3 0 6m-7 2q4 3 0 6" fill="none" stroke="#fff" stroke-width="1.6" opacity=".7"/><circle cx="16" cy="28" r="7.5" fill="#fff"/><circle cx="14.5" cy="28" r="4" fill="#2a0f1c" stroke="none"/><circle cx="13" cy="26.5" r="1.5" fill="#fff" stroke="none"/><path d="M4 37q6 4 11 1" fill="none"/><ellipse cx="28" cy="19" rx="9" ry="2.5" transform="rotate(4 28 19)" fill="#fff" opacity=".65" stroke="none"/></g>`,
- otter:`<g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="25" r="7.5" fill="url(#fur)"/><circle cx="53" cy="25" r="7.5" fill="url(#fur)"/><path d="M8 40C8 22 19 14 32 14s24 8 24 26-11 23-24 23S8 58 8 40Z" fill="url(#fur)"/><path d="M15 46c0-9 8-11 17-7 9-4 17-2 17 7 0 10-8 14-17 14s-17-4-17-14Z" fill="url(#muzzle)"/><path d="M22 49q10 14 20 0Z" fill="#7a1f33"/><path d="M28 54q4-3 8 0-4 4-8 0Z" fill="#ff7a8a" stroke="none"/><path d="M26 41q6-5 12 0-2 6-6 6t-6-6Z" fill="#2a0f1c"/><path d="M18 34q4-7 9 0M37 34q4-7 9 0" fill="none" stroke-width="3.4"/><path d="M15 46 2 43M15 50 3 53M49 46l13-3M49 50l12 3" fill="none" stroke-width="1.4"/><path d="M7 22c3-11 11-12 13-17 6-5 18-5 24 0 2 5 10 6 13 17-12-6-38-6-50 0Z" fill="url(#yellow)"/><ellipse cx="27" cy="7" rx="7" ry="2.5" transform="rotate(-8 27 7)" fill="#fff" opacity=".65" stroke="none"/><ellipse cx="16" cy="36" rx="3" ry="6" transform="rotate(30 16 36)" fill="#fff" opacity=".65" stroke="none"/></g>`,
- lantern:`<circle cx="32" cy="36" r="32" fill="url(#glow)" opacity=".75"/><g stroke="#2a0f1c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M20 15C20 0 44 0 44 15" fill="none" stroke="url(#gold)" stroke-width="4"/><path d="M15 21 22 12h20l7 9Z" fill="url(#red)"/><path d="M19 21h26c9 9 9 23 0 32H19c-9-9-9-23 0-32Z" fill="url(#amber)"/><path d="M32 27c11 13 7 20 0 21-7-1-11-8 0-21Z" fill="url(#glow)" stroke="none"/><path d="M24 22c-6 9-6 21 0 30M40 22c6 9 6 21 0 30" fill="none" stroke="url(#gold)" stroke-width="3"/><path d="M15 53h34l-3 9H18Z" fill="url(#red)"/><ellipse cx="20" cy="31" rx="2.5" ry="7" transform="rotate(20 20 31)" fill="#fff" opacity=".65" stroke="none"/></g>`
-};
-const fmt=n=>Math.round(n).toLocaleString();
-const BETS=[20,40,100,200,500,1000];
-const store={get(){try{return +localStorage.getItem('otterHaul')||5000}catch{return 5000}},set(v){try{localStorage.setItem('otterHaul',v)}catch{}}};
-let bal=store.get(), bi=1, busy=false, turbo=false, sound=true, auto=0, bonus=null, ac;
-
-function tone(f,d=.09,type='triangle',at=0,vol=.07){
- if(!sound)return;
- try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
-  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}
-}
-const jingle=notes=>notes.forEach((f,i)=>tone(f,.22,'triangle',i*.1));
-const wait=ms=>new Promise(r=>setTimeout(r,turbo?ms/3:ms));
-const cell=x=>{const d=document.createElement('div');d.className='cell';
- d.innerHTML=`<svg viewBox="0 0 64 64" role="img" aria-label="${x.s}">${ART[x.s]}</svg>`+(x.v?`<b>${fmt(x.v*BETS[bi])}</b>`:'');return d};
-const strips=Array.from({length:COLS},()=>{const r=document.createElement('div');r.className='reel';const s=document.createElement('div');s.className='strip';r.append(s);$('reels').append(r);return s});
-let grid=spinGrid(Math.random);
-const show=()=>strips.forEach((s,c)=>s.replaceChildren(...grid[c].map(cell)));
-
-let running=[];
-async function animate(next){
- let seen=0;
- const slow=next.map(col=>{const tense=seen===2;seen+=col.some(x=>x.s==='lantern');return tense||seen>2&&col===next[4]});
- let delay=0;
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- await Promise.all(strips.map(async(s,c)=>{
-  delay+=slow[c]?1100:0;const hold=delay;
-  const filler=Array.from({length:12+c*4+Math.round(hold/60)},()=>({s:pick(SYMBOLS,Math.random)[0]}));
-  s.replaceChildren(...next[c].map(cell),...filler.map(cell),...grid[c].map(cell));
-  if(!reduce){
-   const dist=(filler.length+ROWS)*s.firstChild.getBoundingClientRect().height;
-   const a=s.animate([{transform:`translateY(${-dist}px)`},{transform:'translateY(8px)',offset:.93},{transform:'translateY(0)'}],
-    {duration:(700+c*220+hold)/(turbo?3:1),easing:'cubic-bezier(.25,.6,.35,1)'});
-   running.push(a);$('spin').disabled=false;$('spin').textContent='STOP';
-   if(slow[c])setTimeout(()=>{if(a.playState==='running'){s.parentNode.classList.add('tense');tone(520,.6,'sawtooth',0,.03)}},(700+(c-1)*220+hold-1100)/(turbo?3:1));
-   await a.finished;s.parentNode.classList.remove('tense');
-  }
-  s.replaceChildren(...next[c].map(cell));tone(140+c*25,.07,'square');
- }));
- grid=next;running=[];$('spin').disabled=busy;$('spin').textContent='SPIN';
-}
-const mark=keys=>keys.forEach(k=>{const[c,r]=k.split(',');strips[c].children[r].classList.add('win')});
-async function banner(text,ms=2200){const b=$('banner');b.textContent=text;b.classList.add('on');await wait(ms);b.classList.remove('on')}
-function ui(){
- $('bal').textContent=fmt(bal);$('bet').textContent=fmt(BETS[bi]);
- $('spin').disabled=busy;$('less').disabled=busy||bi===0;$('more').disabled=busy||bi===BETS.length-1;
- $('spin').textContent=bal<BETS[bi]&&!busy?'REFILL':'SPIN';
- $('buy').disabled=busy||bal<BETS[bi]*BUY;
- $('buy').textContent=`Buy bonus ${fmt(BETS[bi]*BUY)}`;
- $('auto').textContent=auto?`Stop (${auto})`:'Auto ×10';
- $('table').textContent='Line pays at this bet (3 / 4 / 5): '+Object.entries(PAY).reverse().map(([k,v])=>k+' '+v.map(p=>fmt(p*SCALE*BETS[bi]/LINES)).join(' / ')).join(', ')+'.';
-}
-
-function shower(n){
- for(let i=0;i<n;i++){const c=document.createElement('i');c.style.cssText=`left:${Math.random()*100}%;animation-duration:${1.2+Math.random()*1.4}s;animation-delay:${Math.random()*.8}s`;c.onanimationend=()=>c.remove();$('coins').append(c)}
- $('cab').classList.remove('shake');void $('cab').offsetWidth;$('cab').classList.add('shake');
-}
-async function playBonus(spins){
- const boost=rollBoosts(Math.random), names=BOOSTS.filter(x=>boost[x[0]]).map(x=>x[1]);
- bonus=newBonus(spins,boost);document.body.classList.add('night');shower(40);jingle([523,659,784,1047]);
- await banner(`FREE SPINS\n${spins}`,1800);
- if(names.length){jingle([659,880,1175]);await banner(`BOOSTS!\n${names.join('\n')}`,2400)}
- const status=()=>$('info').textContent=`Spins ${bonus.left} · ×${MULT[bonus.level]} · otters ${bonus.level<3?bonus.otters%4+'/4':bonus.otters}`;
- status();
- while(bonus.left>0){
-  await animate(spinGrid(Math.random,boost,true));
-  const t=twist(grid,Math.random);
-  if(t.type){jingle([392,523,784]);shower(24);await banner(t.type==='splash'?'SPLASH!\nFish jump in':'CAST!\nAn otter appears',900);grid=t.grid;show()}
-  const r=bonusStep(bonus,grid);
-  mark(r.line.cells);
-  if(r.catchWin){shower(Math.min(60,12+r.catchWin));mark([...r.otters,...r.fish].map(x=>x.key));jingle([784,988,1175])}
-  $('win').textContent=fmt(bonus.won*BETS[bi]);status();
-  await wait(r.win?1200:450);
-  if(r.upgraded){jingle([659,880,1319]);await banner(`+8 SPINS\nCatch ×${MULT[bonus.level]}`,1600);status()}
- }
- const won=bonus.won;bonus=null;document.body.classList.remove('night');return won;
-}
-
-async function spin(bought=false){
- if(running.length){running.forEach(a=>a.finish());return}
- if(busy)return;
- const bet=BETS[bi], cost=bet*(bought?BUY:1);
- if(bal<bet){bal=5000;store.set(bal);$('info').textContent='Refilled with 5,000 play coins.';ui();return}
- if(bal<cost)return;
- busy=true;bal-=cost;$('win').textContent='0';$('info').textContent='Casting…';ui();
- const first=spinGrid(Math.random);
- if(bought){first.forEach(col=>col.forEach(x=>{if(x.s==='lantern')x.s='reed'}));[0,2,4].forEach(c=>first[c][1]={s:'lantern',v:0})}
- await animate(first);
- const r=evaluate(grid), lanterns=all(grid,'lantern');
- let total=r.total;mark(r.cells);
- $('win').textContent=fmt(total*bet);
- if(total>=3)shower(Math.min(80,Math.round(total*5)));
- if(total)jingle(total>=10?[523,659,784,1047,1319]:[660,880]);
- $('info').textContent=total?`You landed ${fmt(total*bet)}`:'Nothing biting.';
- const free=freeSpinsFor(lanterns.length);
- if(free){auto=0;mark(lanterns.map(x=>x.key));await wait(900);
-  const extra=await playBonus(free);total+=extra;
-  shower(90);await banner(`Haul landed\n${fmt(total*bet)} coins`,2800);$('info').textContent=`Night catch paid ${fmt(extra*bet)}`}
- else if(total>=15)await banner(`BIG HAUL\n${fmt(total*bet)}`);
- bal+=Math.round(total*bet);$('win').textContent=fmt(total*bet);store.set(bal);
- busy=false;ui();
- if(auto&&--auto&&bal>=BETS[bi]){await wait(500);if(auto)spin()}else auto=0;
- ui();
-}
-$('spin').onclick=()=>spin();
-$('buy').onclick=()=>{if(!busy&&confirmBuy())spin(true)};
-let armed=0;
-function confirmBuy(){if(Date.now()-armed<3000){armed=0;return true}armed=Date.now();$('info').textContent=`Tap again to buy free spins for ${fmt(BETS[bi]*BUY)}.`;return false}
-$('less').onclick=()=>{bi--;ui();show()};
-$('more').onclick=()=>{bi++;ui();show()};
-$('auto').onclick=()=>{if(auto){auto=0;ui()}else{auto=10;ui();spin()}};
-$('fast').onclick=()=>{turbo=!turbo;$('fast').textContent=turbo?'Turbo on':'Turbo off'};
-$('mute').onclick=()=>{sound=!sound;$('mute').textContent=sound?'Sound on':'Sound off'};
-$('help').onclick=()=>$('rules').showModal();
-$('go').onclick=()=>{$('intro').classList.add('off');jingle([523,784,1047])};
-addEventListener('keydown',e=>{if(e.code==='Space'&&$('intro').classList.contains('off')&&!$('rules').open&&e.target.tagName!=='BUTTON'){e.preventDefault();spin()}});
-show();ui();
-</script>
+<script src="math.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
 </body>
 </html>

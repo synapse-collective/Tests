@@ -230,10 +230,11 @@ void main(){
  float d=distance(p,uMark)/max(uS.x,uS.y);
  vec3 c=mix(vec3(.071,.21,.84),vec3(.039,.137,.706),smoothstep(0.,.4,d));
  c=mix(c,vec3(.02,.07,.37),smoothstep(.28,.95,d));
- c=mix(c,vec3(.0275,.0863,.4706),smoothstep(.55,1.04,uv.y));
+ float low=smoothstep(.55,1.04,uv.y);           /* the foot of the page settles into the html background */
+ c=mix(c,vec3(.0275,.0863,.4706),low);
 
  vec4 tr=textureLod(uT,uv,0.);
- float amb=(1.-exp(-tr.g*1.7))*(1.-m.g);
+ float amb=(1.-exp(-tr.g*1.7))*(1.-m.g)*(1.-low);
  c=mix(c,vec3(.25,.53,1.),amb*.5);
 
  /* a faint body and membrane hold the silhouette of the logo */
@@ -268,7 +269,7 @@ void main(){
  }
  if(uRip.w>0.){
   float q=(distance(p,uRip.xy)-uRip.z)/(30.*uScale);
-  float ring=exp(-q*q)*uRip.w*(1.-m.g*.85)*(1.-m.r);
+  float ring=exp(-q*q)*uRip.w*(1.-m.g*.85)*(1.-m.r)*(1.-low);
   c=mix(c,spark,ring*(.04+amb*.8));
  }
  for(int i=0;i<12;i++){

@@ -230,6 +230,7 @@ void main(){
  float d=distance(p,uMark)/max(uS.x,uS.y);
  vec3 c=mix(vec3(.071,.21,.84),vec3(.039,.137,.706),smoothstep(0.,.4,d));
  c=mix(c,vec3(.02,.07,.37),smoothstep(.28,.95,d));
+ c=mix(c,vec3(.0275,.0863,.4706),smoothstep(.55,1.04,uv.y));
 
  vec4 tr=textureLod(uT,uv,0.);
  float amb=(1.-exp(-tr.g*1.7))*(1.-m.g);
@@ -277,7 +278,6 @@ void main(){
   c=mix(c,vec3(1.,.93,.62),smoothstep(1.25,.65,q)*v.w);
   c+=spark*exp(-q*q*.2)*v.w*.28;
  }
- c=mix(c,vec3(.0275,.0863,.4706),smoothstep(.55,1.04,uv.y));
  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/150.;
  o=vec4(c,1.);
 }

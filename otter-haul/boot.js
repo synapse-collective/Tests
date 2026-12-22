@@ -23,6 +23,7 @@ function play() {
   $('intro').hidden = true;
   $('game').inert = false;
   $('spin').focus({ preventScroll: true });
+  chat();
   if (save.round) resume();
   else if (save.bal < BETS[0]) outOfCoins();
 }

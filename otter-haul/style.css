@@ -40,7 +40,7 @@ small { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .cta:active { transform: translateY(2px); filter: brightness(.93); }
 
 /* ---------- backdrop ---------- */
-#scene, #tide, #bubbles, #sparks { position: fixed; inset: 0; pointer-events: none; }
+#scene, #bubbles, #sparks { position: fixed; inset: 0; pointer-events: none; }
 #scene { z-index: -3; overflow: hidden; }
 #scene i { position: absolute; inset: -2%; background: center / cover; }
 #scene .day { background-image: url(img/day_l.jpg); }
@@ -53,12 +53,12 @@ body.night #scene .night { opacity: 1; }
 #scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#020b1266, #020b1200 22%, #020b1200 60%, #020b12d9 96%); }
 #scene .rays { inset: -30% -20%; background: repeating-linear-gradient(101deg, #fff0 0 5%, #d8fff018 7% 9%, #fff0 12% 17%, #d8fff012 19% 20%, #fff0 24%); -webkit-mask: linear-gradient(#000 20%, #0000 75%); mask: linear-gradient(#000 20%, #0000 75%); animation: rays 11s ease-in-out infinite alternate; }
 @keyframes rays { from { transform: translateX(-3%) skewX(-2deg); opacity: .5; } to { transform: translateX(4%) skewX(3deg); opacity: 1; } }
-/* each rise of the tide warms the night water */
-#tide { z-index: -2; opacity: 0; transition: opacity 1.4s, background-color 1.4s; mix-blend-mode: soft-light; }
-body.night #tide { opacity: .9; background: #1f6bff; }
-body[data-tide="1"] #tide { background: #12d6b0; }
-body[data-tide="2"] #tide { background: #b428ff; }
-body[data-tide="3"] #tide { background: #ff3b1f; }
+/* each rise of the tide lifts a brighter glow up the night water. No blend modes: Safari paints those flat here. */
+#scene .tint { background: linear-gradient(#0000, var(--glow, #1f6bff) 85%); opacity: 0; transform: translateY(var(--ebb, 45%)); transition: opacity 1.4s, transform 1.8s cubic-bezier(.3, 1.1, .5, 1); }
+body.night #scene .tint { opacity: .42; }
+body[data-tide="1"] { --glow: #12d6b0; --ebb: 30%; }
+body[data-tide="2"] { --glow: #b428ff; --ebb: 14%; }
+body[data-tide="3"] { --glow: #ff4a1f; --ebb: 0%; }
 #bubbles { z-index: -1; overflow: hidden; }
 #bubbles i { position: absolute; bottom: -20px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fffd 0 9%, #cffaff2e 24%, #cffaff14 60%, #dffcff8c 94%, #fff0); animation: float linear infinite; }
 @keyframes float { from { transform: translate(0, 0); opacity: 0; } 10% { opacity: .9; } 80% { opacity: .7; } to { transform: translate(18px, -92vh); opacity: 0; } }
@@ -132,8 +132,12 @@ body.night #cab { box-shadow: 0 0 0 1px #2b1203, 0 14px 40px #000c, 0 0 36px #7b
 #cab.shake, #dive.shake { animation: shake .45s; }
 @keyframes shake { 20% { transform: translate(-6px, 3px); } 40% { transform: translate(6px, -3px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, -1px); } }
 #board { position: relative; }
-#reels { display: grid; grid-template-columns: repeat(5, var(--cw)); justify-content: center; overflow: hidden; border-radius: 7px; background: radial-gradient(130% 90% at 50% 0, #14637a, #0a3448 55%, #061f2e); }
-body.night #reels { background: radial-gradient(130% 90% at 50% 0, #3b2f9a, #1b1857 55%, #0d0b30); }
+#reels { display: grid; grid-template-columns: repeat(5, var(--cw)); justify-content: center; overflow: hidden; border-radius: 7px; background: radial-gradient(130% 95% at 50% 0, #1c7f97, #0f4a63 50%, #08293b); }
+#reels { transition: background-color 1.4s; }
+body.night #reels { background: radial-gradient(130% 95% at 50% 0, #ffffff30, #0000 60%) var(--reel, #26236f); }
+body[data-tide="1"] { --reel: #0b4a48; }
+body[data-tide="2"] { --reel: #42145f; }
+body[data-tide="3"] { --reel: #56101a; }
 .reel { position: relative; height: calc(var(--ch) * 3); overflow: hidden; }
 /* a column of rising bubbles between the reels */
 .reel + .reel::before { content: ""; position: absolute; z-index: 1; left: -3px; top: 0; bottom: -90px; width: 6px; opacity: .55; background: radial-gradient(circle at 50% 8px, #dffcff 0 1.500px, #0000 2.200px), radial-gradient(circle at 35% 38px, #dffcffb0 0 1px, #0000 1.800px), radial-gradient(circle at 65% 62px, #dffcff 0 2px, #0000 2.700px), linear-gradient(90deg, #0000 45%, #bff6ff26 45% 55%, #0000 55%); background-size: 6px 90px; animation: column 3.4s linear infinite; }
@@ -158,6 +162,8 @@ body.night #reels { background: radial-gradient(130% 90% at 50% 0, #3b2f9a, #1b1
 .cell[data-fish="legend"]::before { inset: 1%; box-shadow: inset 0 0 0 2px var(--lamp), 0 0 16px #ff4d6d; animation: regal 1s ease-in-out infinite alternate; }
 @keyframes regal { to { filter: brightness(1.45); } }
 .cell[data-s="otter"]::before, .cell[data-s="lantern"]::before, .cell[data-s="chest"]::before { content: ""; position: absolute; inset: 2%; border-radius: 50%; background: radial-gradient(#ffc65a88, #ffa52a33 45%, #0000 70%); }
+.cell[data-s="lantern"]::before { animation: flicker 2.4s ease-in-out infinite alternate; }
+@keyframes flicker { 0% { opacity: .65; } 35% { opacity: 1; } 55% { opacity: .75; } 100% { opacity: 1; } }
 .cell[data-s="otter"] > img { width: 104%; height: 100%; }
 
 .cell[data-s="boat"] > img { width: 108%; }
@@ -412,7 +418,7 @@ picture.hero img { height: 100%; max-width: none; }
   #boosts { margin: 4px 0 8px; }
   #boosts i { height: 34px; }
   #award .cta { padding: 6px 24px; }
-  #celebrate .art:not(:empty) { height: 20vh; }
+  #celebrate .art:not(:empty) { height: 32vh; }
 }
 
 /* ---------- dialogs ---------- */

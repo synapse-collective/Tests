@@ -370,6 +370,7 @@ async function spin(buying = null) {
   if (party) return party();
   if (busy) return running.length ? running.forEach(a => a.finish()) : skip();
   clearTimeout(autoTimer);
+  clearInterval(tipTimer);
   if (save.bal < BETS[0]) return outOfCoins();
   const bet = BETS[bi], cost = Math.round(bet * (buying === 'bonus' ? BUY : buying === 'dive' ? BUY_DIVE : 1));
   if (save.bal < cost) {
@@ -448,6 +449,13 @@ async function trigger(cells, text) {
   mood('cheer');
   await wait(1700);
 }
+// Between spins the message bar passes on a few tips.
+const TIPS = ['Spin to win!', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it'];
+let tipTimer = 0, tip = 0;
+function chat() {
+  clearInterval(tipTimer);
+  tipTimer = setInterval(() => { if (busy) return clearInterval(tipTimer); say(TIPS[tip = (tip + 1) % TIPS.length]); }, 6500);
+}
 // The round is over: show the saved balance and hand the controls back.
 function done(total) {
   bal = save.bal;
@@ -460,7 +468,7 @@ function done(total) {
     } else autoTimer = setTimeout(() => spin(), turbo ? 300 : shownWins.length ? 1300 : 650);
   }
   ui();
-  if (!auto) cycleWins();
+  if (!auto) { cycleWins(); if (!total) chat(); }
   if (save.bal < BETS[0]) outOfCoins();
 }
 // A dive or free spins cut short by closing the page carry on from the last saved step.

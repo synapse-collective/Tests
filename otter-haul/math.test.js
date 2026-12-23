@@ -70,20 +70,24 @@ test('spins never put two lanterns or two chests on one reel, and bonus spins ha
   for (let i = 0; i < 3000; i++) {
     for (const col of m.spinGrid(rand)) {
       for (const s of m.SCATTERS) assert.ok(col.filter(x => x.s === s).length <= 1);
-      for (const x of col) assert.strictEqual(x.s === 'fish', values.has(x.v));
+      for (const x of col) {
+        assert.strictEqual(x.s === 'fish', values.has(x.v));
+        assert.ok(!x.by || x.s === 'otter');
+      }
     }
     assert.ok(m.spinGrid(rand, {}, true).flat().every(x => !m.SCATTERS.includes(x.s)));
   }
 });
 
-test('lantern counts give 8, 12 and 16 free spins', () => {
-  assert.deepStrictEqual([2, 3, 4, 5].map(m.freeSpinsFor), [0, 8, 12, 16]);
+test('lantern counts give 10, 15 and 20 free spins', () => {
+  assert.deepStrictEqual([2, 3, 4, 5].map(m.freeSpinsFor), [0, 10, 15, 20]);
 });
 
+const never = () => .999;
 test('every otter catches every fish at the current multiplier', () => {
   const b = m.newBonus(8);
   b.level = 1;
-  const r = m.bonusStep(b, grid('otter jack fish:2 queen king', 'compass fish:1 net lure boat', 'ace jack otter queen net'));
+  const r = m.bonusStep(b, { grid: grid('otter jack fish:2 queen king', 'compass fish:1 net lure boat', 'ace jack otter queen net') }, never);
   close(r.catchWin, 2 * 3 * m.MULT[1]);
   assert.strictEqual(b.left, 7);
   assert.strictEqual(b.otters, 2);
@@ -102,8 +106,8 @@ test('an otter catches the fish on an ordinary spin, at face value', () => {
 test('the fourth otter raises the multiplier and adds spins', () => {
   const b = m.newBonus(8);
   b.otters = 3;
-  const r = m.bonusStep(b, grid('otter jack king queen king', B, A));
-  assert.ok(r.upgraded);
+  const r = m.bonusStep(b, { grid: grid('otter jack king queen king', B, A) }, never);
+  assert.strictEqual(r.gained, m.RETRIGGER);
   assert.strictEqual(b.level, 1);
   assert.strictEqual(b.left, 7 + m.RETRIGGER);
 });
@@ -111,7 +115,7 @@ test('the fourth otter raises the multiplier and adds spins', () => {
 test('the free spins stop at the win cap', () => {
   const b = m.newBonus(8);
   b.won = m.CAP - 1;
-  const r = m.bonusStep(b, grid('otter fish:50 king queen king', B, A));
+  const r = m.bonusStep(b, { grid: grid('otter fish:50 king queen king', B, A) }, never);
   close(r.win, 1);
   close(b.won, m.CAP);
   assert.strictEqual(b.left, 0);
@@ -206,9 +210,80 @@ test('the daily chest opens once a day and keeps its streak over a month end', (
   assert.strictEqual(m.dailyStreak({ day: '2026-12-31', streak: 4 }, day(2027, 1, 2)), 1);
 });
 
-test('every free spins round starts with a boost', () => {
-  assert.deepStrictEqual(Object.values(m.rollBoosts(() => .99)), [true]);
-  assert.strictEqual(Object.keys(m.rollBoosts(() => 0)).length, m.BOOSTS.length);
+test('a card gives its boost once, and the best card gives them all', () => {
+  assert.strictEqual(m.CARDS.length, 12);
+  assert.ok(m.CARDS.every(id => m.BOOSTS[id]));
+  const b = m.newBonus(10, ['spins', 'all']);
+  m.pickCard(b, 0);
+  m.pickCard(b, 1);
+  assert.deepStrictEqual([b.card, b.boost, b.left], [0, { spins: true }, 13]);
+  const every = m.newBonus(10, ['spins', 'all']);
+  m.pickCard(every, 1);
+  assert.deepStrictEqual([every.left, every.otters, m.crewOf(every), m.multsOf(every)], [13, 2, 3, m.HIGH_MULT]);
+  assert.ok(m.spinGrid(Math.random, every.boost, true).every(col => col.length === 4));
+});
+
+test('three bottles hold one lot of free spins and two of coins', () => {
+  for (let i = 0; i < 50; i++) {
+    const { items } = m.newBottles(Math.random);
+    assert.strictEqual(items.filter(x => [10, 15, 20].includes(x.spins)).length, 1);
+    assert.strictEqual(items.filter(x => x.v >= 1).length, 2);
+  }
+});
+
+test('an otter with a number multiplies his own catch only', () => {
+  const g = grid('otter fish:2 king otter queen', B, A);
+  g[0][0].by = 5;
+  close(m.catchFish(g).catchWin, 12);
+});
+
+test('the cannon fires fish at an otter who has none, and spares him', () => {
+  const rolls = [.5, 0, .5];
+  let i = 0;
+  const r = m.surprise(grid('otter jack king queen lantern', B, A), () => rolls[i++] ?? .3);
+  assert.strictEqual(r.type, 'cannon');
+  assert.strictEqual(m.all(r.grid, 'fish').length, r.keys.length);
+  assert.strictEqual(r.grid[0][0].s + r.grid[4][0].s, 'otterlantern');
+});
+
+test('a giant fish covers its block, is worth that many fish, and never lands on an otter', () => {
+  for (let i = 0; i < 500; i++) {
+    const g = grid('otter jack king queen king', B, 'fish:1 jack queen king otter'), r = m.giant(g, Math.random);
+    if (!r) continue;
+    const fish = m.all(r.grid, 'fish').find(f => f.big);
+    assert.strictEqual(m.all(r.grid, 'part').length, fish.big ** 2 - 1);
+    assert.strictEqual(m.all(r.grid, 'otter').length, 2);
+    assert.ok(fish.v >= .5 * fish.big ** 2);
+    assert.ok(m.BETS.every(bet => Number.isInteger(Math.round(fish.v * bet * 1e6) / 1e6)));
+  }
+});
+
+test('the last cast has a golden shell on every spin, and each power does its job', () => {
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) {
+    const s = m.bonusSpin({ last: true, boost: {} }, Math.random), shell = s.first.flat().find(x => x.s === 'shell');
+    if (!shell) continue;
+    const e = s.events.find(x => x.type === 'shell');
+    seen.add(shell.power);
+    assert.strictEqual(e.power, shell.power);
+    assert.strictEqual(s.times, shell.power === 'double' ? 2 : 1);
+    for (const key of e.keys) { const [c, r] = key.split(','); assert.strictEqual(e.grid[c][r].s, shell.power === 'shoal' ? 'fish' : 'otter'); }
+  }
+  assert.strictEqual(seen.size, 3);
+});
+
+test('a green shell doubles lines and catches; the spins can end in a last cast or go round again', () => {
+  const g = grid('otter net net fish:1 queen', B, A), plain = m.bonusStep(m.newBonus(8), { grid: g }, never), twice = m.bonusStep(m.newBonus(8), { grid: g, times: 2 }, never);
+  close(twice.win, plain.win * 2);
+  close(twice.line.wins[0].amount, plain.line.wins[0].amount * 2);
+  const at = luck => { const b = { ...m.newBonus(8), left: 1, level: 2, otters: 9 }; return [m.bonusStep(b, { grid: grid(A, B, A) }, () => luck).more, b]; };
+  let [more, b] = at(0);
+  assert.deepStrictEqual([more, b.left, b.level, b.otters], ['encore', 8, 0, 0]);
+  [more, b] = at(.1);
+  assert.deepStrictEqual([more, b.left, b.last], ['last', 1, true]);
+  b.left = 1;
+  assert.strictEqual(m.bonusStep(b, { grid: grid(A, B, A) }, () => 0).more, null, 'only once');
+  assert.strictEqual(at(.9)[0], null);
 });
 
 test('the extra bet makes lanterns and chests more common and is a whole number of coins', () => {
@@ -259,6 +334,6 @@ test('a dive never pays nothing, and stops once all the treasure is out', () => 
 
 test('every fish value has a species', () => {
   assert.deepStrictEqual(m.FISH.map(f => m.speciesOf(f[0])),
-    ['minnow', 'minnow', 'perch', 'perch', 'koi', 'koi', 'sturgeon', 'legend']);
+    ['minnow', 'minnow', 'perch', 'perch', 'koi', 'koi', 'sturgeon', 'legend', 'leviathan']);
   assert.strictEqual(m.speciesOf(undefined), 'minnow');
 });

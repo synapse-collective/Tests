@@ -33,7 +33,7 @@ function openLog() {
   }).join('');
   $('history').innerHTML = save.history.map(h => {
     const at = new Date(h.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), bought = h.cost > h.bet;
-    const how = [h.how.includes('dive') && 'Treasure dive', h.how.includes('bonus') && 'Free spins'].filter(Boolean).join(' + ');
+    const how = [h.how.includes('dive') && 'Treasure dive', h.how.includes('bonus') && 'Free spins', h.how.includes('bottles') && !h.how.includes('bonus') && 'Bottles'].filter(Boolean).join(' + ');
     return `<li class="${h.won > h.cost ? 'up' : ''}"><time>${at}</time><span>${bought ? 'Bought' : 'Bet'} ${fmt(h.cost)}${how ? `<em>${how}</em>` : ''}</span><b>${h.won ? fmt(h.won) : '–'}</b></li>`;
   }).join('') || '<li class="none">Your spins will show up here.</li>';
   $('records').innerHTML = [['Spins', log.spins], ['Best spin', log.bestWin], ['Best free spins haul', log.bestHaul],

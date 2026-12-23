@@ -161,7 +161,7 @@ body[data-tide="3"] { --reel: #56101a; }
 .reel.tense::after { box-shadow: inset 0 0 0 3px var(--lamp), inset 0 0 26px #ffb33c; animation: tense .28s steps(2) infinite; }
 @keyframes tense { 50% { opacity: .55; } }
 
-.cell { position: relative; width: 100%; height: var(--ch); display: grid; grid-template: 100% / 100%; place-items: center; transition: opacity .2s; }
+.cell { position: relative; width: 100%; display: grid; grid-template: 100% / 100%; place-items: center; transition: opacity .2s; }
 .cell > :is(img, .actor) { position: relative; width: 94%; height: 94%; object-fit: contain; }
 .cell b { position: absolute; left: 0; right: 0; bottom: 3%; text-align: center; font: 700 calc(var(--cw) * .31)/1 Oswald, sans-serif; color: #fff6cf; text-shadow: 0 0 3px #000, 0 2px 0 #3a1200, 1px 1px 0 #3a1200, -1px 1px 0 #3a1200, 1px -1px 0 #3a1200, -1px -1px 0 #3a1200, 0 3px 6px #000; }
 /* fish swim on a lit tile. The rarer the fish, the hotter the light. */
@@ -400,6 +400,8 @@ body[data-tide="3"] { --reel: #56101a; }
 #days .today small { color: inherit; }
 #daily .sheet { text-align: center; }
 @media (max-width: 380px) {
+  #award #picks .turned span { font-size: 12px; }
+  #award[data-look="bottles"] #picks .turned span { font-size: 14px; }
   .orders li { gap: 9px; padding: 8px; font-size: 15px; }
   .orders img { width: 36px; height: 36px; }
   .orders .left { min-width: 56px; }
@@ -471,13 +473,53 @@ body[data-tide="3"] { --reel: #56101a; }
 #award p { font-size: 18px; letter-spacing: .12em; text-transform: uppercase; }
 #awardSpins { display: block; font-size: clamp(76px, 24vmin, 130px); }
 #award h2 { font-size: clamp(30px, 9.500vmin, 52px); padding-bottom: .1em; }
-#boosts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 16px; }
-#boosts li { padding: 6px 3px; border-radius: 10px; background: #ffffff0f; border: 1px solid #ffffff2b; font-size: 13px; line-height: 1.2; transition: opacity .3s; }
-#boosts i { display: block; height: 52px; margin-bottom: 4px; }
-#boosts img { width: 100%; height: 100%; object-fit: contain; filter: brightness(0) opacity(.5); }
-#boosts li.on { background: linear-gradient(#c47b15, #6d3f12); border-color: var(--lamp); box-shadow: 0 0 16px #ffb33c88; animation: flip .45s; }
-#boosts li.on img { filter: drop-shadow(0 2px 4px #000a); }
-#boosts li.off { opacity: .38; }
+#award #awardHint { min-height: 1.3em; margin: 4px 0 10px; font-size: 19px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--lamp); }
+#picks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; perspective: 700px; }
+#picks button { position: relative; aspect-ratio: .7; border-radius: 9px; overflow: hidden; box-shadow: 0 3px 10px #000a; transition: transform .15s, opacity .3s; }
+#picks button:active { transform: scale(.94); }
+[data-look="cards"] #picks button > img { width: 100%; height: 100%; object-fit: cover; }
+#picks .turned { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px; border: 2px solid #8a5a1f; background: linear-gradient(#154a5f, #072330); animation: flip .4s; }
+#picks .turned i { flex: 1; min-height: 0; width: 100%; }
+#picks .turned i img { width: 100%; height: 100%; object-fit: contain; }
+#picks .turned span { font-size: 14px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+#picks .mine { border-color: var(--lamp); background: linear-gradient(#d98a1c, #7a3c06); box-shadow: 0 0 20px #ffb33c; }
+#picks .other { opacity: .5; }
+[data-look="bottles"] #picks { grid-template-columns: repeat(3, minmax(0, 104px)); justify-content: center; gap: 14px; }
+[data-look="bottles"] #picks button:not(.turned) { overflow: visible; box-shadow: none; animation: bob 2.6s ease-in-out infinite alternate; }
+[data-look="bottles"] #picks button:not(.turned):focus-visible { outline: 0; filter: drop-shadow(0 0 10px #ffd873); }
+[data-look="bottles"] #picks button:nth-child(2) { animation-delay: -1.3s; }
+[data-look="bottles"] #picks button > img { width: 100%; height: 100%; object-fit: contain; }
+[data-look="bottles"] #picks .turned { animation: flip .4s; }
+@keyframes bob { from { transform: translateY(3%) rotate(-4deg); } to { transform: translateY(-4%) rotate(5deg); } }
+
+/* ---------- giant fish, shells, the cannon and a fourth row ---------- */
+.cell { height: var(--rh); }
+#reels { --rh: var(--ch); }
+#reels.tall { --rh: calc(var(--ch) * .75); }
+.tall .cell b { font-size: calc(var(--cw) * .27); }
+[data-fish="leviathan"] { --tile: linear-gradient(#fff0a0, #d8590f 45%, #5c0a12); }
+.cell[data-fish="leviathan"]::before { inset: 1%; box-shadow: inset 0 0 0 2px #fff, 0 0 26px #ffb33c; animation: regal .6s ease-in-out infinite alternate; }
+.reel.giant { z-index: 3; overflow: visible; }
+.cell[data-big] { --n: 2; width: calc(100% * var(--n)); height: calc(var(--rh) * var(--n)); margin-bottom: calc(var(--rh) * (1 - var(--n))); z-index: 3; }
+.cell[data-big="3"] { --n: 3; }
+.cell[data-big]::before { inset: 3px; border-radius: 14px; box-shadow: inset 0 0 0 3px var(--lamp), inset 0 0 40px #0008, 0 6px 26px #000c; }
+.cell[data-big] > .actor img { width: 100%; height: 100%; object-fit: contain; animation: sway 1.8s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-3deg) scale(.97); } to { transform: rotate(3deg) scale(1.02); } }
+.cell[data-big] b:not(.tally) { font-size: calc(var(--cw) * .24 * (var(--n) + 1)); }
+.lit .cell[data-big]:not(.win) { opacity: .8; }
+.cell.crash { animation: crash .5s cubic-bezier(.5, 0, .7, 1); }
+@keyframes crash { from { transform: translateY(-160%) scale(1.5) rotate(-12deg); opacity: 0; } 62% { transform: none; opacity: 1; } 74% { transform: scale(1.09, .9); } to { transform: none; } }
+.cell[data-s="shell"]::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(#fff3b0bb, #ffb33c55 45%, #0000 70%); animation: flicker 1.2s ease-in-out infinite alternate; }
+.cell[data-power="double"]::before { background: radial-gradient(#b6ffc6cc, #17c24466 45%, #0000 70%); }
+.cell[data-power="shoal"]::before { background: radial-gradient(#ffc2c2cc, #e0203066 45%, #0000 70%); }
+.cell[data-power="crew"]::before { background: radial-gradient(#c2e2ffcc, #1f80e066 45%, #0000 70%); }
+.cell.wobble > .actor { animation: wobble .13s linear 4 alternate; }
+@keyframes wobble { from { transform: rotate(-11deg) scale(1.1); } to { transform: rotate(11deg) scale(1.2); } }
+.cell b.by { bottom: auto; top: 1%; left: auto; right: 3%; z-index: 2; font-size: calc(var(--cw) * .36); color: #ffe27a; }
+.cannon { position: absolute; left: -2%; bottom: -5%; z-index: 4; width: 40%; animation: roll .55s cubic-bezier(.2, 1.1, .4, 1); }
+.cannon img { width: 100%; filter: drop-shadow(0 6px 10px #000c); }
+@keyframes roll { from { transform: translateX(-120%); } }
+.ball { position: absolute; left: 0; top: 0; z-index: 4; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #bff1ff 30%, #2aa3c9); box-shadow: 0 0 18px #8fe9ff; }
 @keyframes flip { from { transform: rotateY(90deg); } }
 
 /* ---------- loading and title ---------- */
@@ -513,8 +555,13 @@ body[data-tide="3"] { --reel: #56101a; }
   #award .card { padding: 6px 14px 10px; }
   #awardSpins { font-size: 52px; }
   #award h2 { font-size: 24px; }
-  #boosts { margin: 4px 0 8px; }
-  #boosts i { height: 34px; }
+  #award #awardHint { margin: 0 0 5px; font-size: 16px; }
+  #picks { gap: 4px; margin-bottom: 7px; }
+  #awardLead { display: none; }
+  [data-look="cards"] #picks { grid-template-columns: repeat(6, 50px); justify-content: center; }
+  [data-look="cards"] #picks button { aspect-ratio: .8; }
+  [data-look="cards"] #picks .turned span { font-size: 10px; }
+  [data-look="bottles"] #picks { grid-template-columns: repeat(3, 70px); }
   #award .cta { padding: 6px 24px; }
   #celebrate .art:not(:empty) { height: 32vh; }
 }

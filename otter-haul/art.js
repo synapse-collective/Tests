@@ -2,7 +2,7 @@
 const NAMES = {
   jack: 'Jack', queen: 'Queen', king: 'King', ace: 'Ace', compass: 'Compass', lure: 'Lure', net: 'Full net', boat: 'Trawler',
   otter: 'Captain Otter', lantern: 'Lantern', chest: 'Treasure chest',
-  minnow: 'Silver minnow', perch: 'Tiger perch', koi: 'Ember koi', sturgeon: 'Golden pike', legend: 'Lagoon King'
+  minnow: 'Silver minnow', perch: 'Tiger perch', koi: 'Ember koi', sturgeon: 'Golden pike', legend: 'Lagoon King', leviathan: 'The Leviathan', shell: 'Golden shell'
 };
 const pic = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}" draggable="false" decoding="sync">`;
 const smear = name => `<img src="img/blur/${name}.webp" alt="" draggable="false" decoding="sync">`;

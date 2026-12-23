@@ -40,7 +40,7 @@ function noise(c, out, t, dur, { from, to = from, vol, type = 'lowpass' }) {
 // sit clear of the silence that MP3 adds at both edges.
 const TUNES = { day: 50.00519, night: 72.02739 }, LOOP_FROM = .1;
 const TUNE_LEVEL = { day: .9, night: 1.2 };
-const SAMPLES = ['bigwin', 'stop', 'splash', 'scatter', 'coins', 'reel', 'chest', 'win', 'tense', 'level', 'catch', 'king', 'spin', 'horn', 'wave', 'thunder'];
+const SAMPLES = ['bigwin', 'stop', 'splash', 'scatter', 'coins', 'reel', 'chest', 'win', 'tense', 'level', 'catch', 'king', 'spin', 'horn', 'wave', 'thunder', 'giant', 'cannon', 'shell'];
 const MUSIC_LEVEL = .62, FX_LEVEL = 1.1;
 
 const audio = (() => {
@@ -159,6 +159,9 @@ const sfx = (() => {
     horn: () => hear('horn', { vol: .8 }, () => { tone(98, 1.3, { type: 'sawtooth', vol: .09, attack: .08 }); tone(147, 1.3, { type: 'sawtooth', vol: .06, attack: .08 }); }),
     // the first bolt is the loudest
     thunder: n => hear('thunder', { vol: n ? .5 : .95, rate: 1 + n * .07 }, () => { wash(.09, 7000, 2500, .2); wash(1.2, 900, 90, .16, { at: .05 }); }),
+    giant: () => hear('giant', { vol: .95 }, () => { tone(60, .7, { type: 'sine', to: 30, vol: .3 }); wash(1.1, 2500, 200, .16); }),
+    cannon: () => hear('cannon', { vol: .8 }, () => { tone(90, .5, { type: 'sine', to: 35, vol: .3 }); wash(.6, 1800, 100, .2); }),
+    shell: () => hear('shell', { vol: .8 }, () => run([523, 784, 1047, 1568, 2093], .07, { type: 'sine', vol: .08 })),
     wave: () => hear('wave', { vol: .85 }, () => wash(1.5, 300, 3000, .12)),
     splash: () => hear('splash', { vol: .8 }, () => wash(.5, 3200, 400, .1)),
     tide: () => hear('level', { vol: .9 }, () => wash(1.5, 250, 2600, .07)),

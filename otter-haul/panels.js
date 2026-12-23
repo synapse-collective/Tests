@@ -147,7 +147,7 @@ function ask({ title, text, yes, art, onYes }) {
 function buyFeature(kind) {
   if (busy) return;
   const bet = BETS[bi], [cost, title, text, art] = kind === 'bonus'
-    ? [bet * BUY, 'Buy free spins', `${freeSpinsFor(3)} free spins at a bet of ${fmt(bet)}, with a chance of boosts.`, 'lantern']
+    ? [bet * BUY, 'Buy free spins', `${freeSpinsFor(3)} free spins at a bet of ${fmt(bet)}, with a boost card to pick.`, 'lantern']
     : [bet * BUY_DIVE, 'Buy a treasure dive', `One dive at a bet of ${fmt(bet)}. It pays at least ${fmt(bet * MIN_DIVE)}.`, 'chest'];
   if (save.bal < cost) return tooDear(cost);
   sfx.press();
@@ -187,6 +187,9 @@ function fillRules() {
     ['pelican', '<b>The pelican</b> may fly over after any spin and drop otters where they make a winning line.'],
     ['captain', '<b>All hands on deck</b>: the whole Captain may step onto a reel. It turns wild from top to bottom, always makes a winning line, and he reels in every fish three times.'],
     ['perch', `<b>Storm</b>: when an otter and fish land together, lightning may strike. Each fish is then worth ×${STRIKES.map(x => x[0]).join(', ×').replace(/, (×\d+)$/, ' or $1')}.`],
+    ['otter', `<b>A Captain with a number</b> multiplies his own catch by ×${STRIKES.map(x => x[0]).join(', ×').replace(/, (×\d+)$/, ' or $1')}.`],
+    ['cannon', '<b>The cannon</b> may fire fish onto the reels when an otter lands without any.'],
+    ['bottle', '<b>Bottles</b> may wash up when two lanterns land. Pick one of three: one holds free spins, the others coins.'],
     ['hook', '<b>The hook</b> may pull up a third lantern when two have landed.']
   ].map(row).join('');
   $('pays').innerHTML = Object.entries(PAY).reverse().map(([s, pays]) =>
@@ -196,8 +199,11 @@ function fillRules() {
     return `<li data-fish="${id}">${pic(id)}<b>${NAMES[id]}</b><span>${[...new Set([values[0], values.at(-1)])].map(coins).join(' to ')}</span></li>`;
   }).join('');
   $('freeRules').innerHTML = [
-    ['otter', `Every ${OTTERS_PER_LEVEL}th otter raises the tide: ${RETRIGGER} more free spins, and all fish then pay ×2, then ×3, then ×5.`],
-    ['lantern', `Every round starts with at least one boost: ${BOOSTS.map(b => b[1].replace(/^[A-Z]/, x => x.toLowerCase())).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`],
+    ['otter', `Every ${OTTERS_PER_LEVEL}th otter raises the tide: ${RETRIGGER} more free spins, and all fish then pay ×${MULT[1]}, then ×${MULT[2]}, then ×${MULT[3]}.`],
+    ['card', `Pick one of ${CARDS.length} cards before you start. It may hold ${Object.values(BOOSTS).map(b => b.replace(/^[A-Z]/, x => x.toLowerCase())).join('; ').replace(/; ([^;]*)$/, ' or $1')}. A fourth row holds fish and otters but no winning lines.`],
+    ['koi', '<b>Giant fish</b> cover 2 by 2 or 3 by 3 spaces, and are worth 4 or 9 fish.'],
+    ['shell', '<b>Golden shells</b> open on the spin they land: green pays everything double, red brings fish and blue brings otters.'],
+    ['hook', '<b>Last cast</b>: when the spins run out you may get 1 to 5 more, each with a golden shell. Now and then the whole round starts again.'],
     ['perch', 'Fish may leap in when an otter lands alone, and the Captain may swim up when fish land without him.'],
     ['legend', `Free spins can pay up to ${fmt(CAP)}× your bet. The round ends if you get there.`]
   ].map(row).join('');

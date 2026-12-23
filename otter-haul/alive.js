@@ -63,6 +63,8 @@ const RIGS = {
   sturgeon: swimmer({ speed: .8, jaw: [[.08, .63], [.17, .13], .13], hinge: [.2, .58], fins: [[[.45, .82], [.13, .22], [.38, .68], .18], [[.72, .66], [.1, .16], [.67, .58], .12]] }),
   legend: swimmer({ speed: .75, jaw: [[.12, .66], [.24, .16], .2], hinge: [.27, .56], fins: [[[.53, .55], [.16, .15], [.41, .55], .16], [[.52, .82], [.18, .2], [.4, .7], .14], [[.65, .74], [.1, .13], [.62, .68], .14]],
     extra: (t, m) => [{ at: [.28, .18], size: [.14, .16], pivot: [.28, .32], soft: .55, turn: sin(t * 2.3) * .05, move: [0, -Math.abs(sin(t * 6)) * .02 * Math.max(m.win, m.hooked)] }] }),
+  leviathan: swimmer({ speed: .6, tail: .5, jaw: [[.1, .55], [.2, .12], .16], hinge: [.24, .5], fins: [[[.56, .5], [.14, .14], [.45, .48], .16], [[.56, .72], [.12, .12], [.48, .62], .16]],
+    extra: (t, m) => [{ at: [.46, .14], size: [.2, .2], pivot: [.4, .34], soft: .55, turn: sin(t * 2.1) * .04 }] }),
   lantern: (t, m) => {
     const lively = Math.max(m.win, m.tense), glow = .16 + .1 * sin(t * 7.3) * sin(t * 3.1) + lively * (.3 + .15 * sin(t * 11)) + m.land * .6;
     return {

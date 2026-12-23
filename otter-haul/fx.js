@@ -219,45 +219,93 @@ function celebrate({ title, amount, bet, art = '', list = [], hold = 2600 }) {
 }
 $('celebrate').onclick = () => party?.();
 
-// Free spins are won: the count comes up, then the four boosts turn over one at a time.
-function awardFreeSpins(state) {
+/* ---------- picking a card or a bottle ---------- */
+// Shows face-down things and waits for the player to pick one, then for a tap to go on. `choose(i)` settles the pick
+// and returns the heading and hint to show after it. `face(i)` is what each one turns out to hold.
+function pickOne({ look, lead, big, title, hint, back, count, face, choose, go }) {
   return new Promise(resolve => {
-    const box = $('award'), extra = state.boost.spins ? 2 : 0;
-    let left = false;
-    $('awardSpins').textContent = state.left - extra;
-    $('boosts').innerHTML = BOOSTS.map(([id, text]) => `<li><i>${pic(BOOST_ART[id])}</i><span>${text}</span></li>`).join('');
+    const box = $('award');
+    box.dataset.look = look;
+    $('awardLead').textContent = lead;
+    $('awardSpins').textContent = big;
+    $('awardTitle').textContent = title;
+    $('awardHint').textContent = hint;
+    $('awardGo').textContent = go;
+    $('awardGo').style.visibility = 'hidden';
+    $('picks').innerHTML = Array.from({ length: count }, (_, i) => `<button aria-label="${look === 'cards' ? 'Card' : 'Bottle'} ${i + 1}">${back}</button>`).join('');
+    const items = [...$('picks').children];
     box.hidden = false;
-    $('awardGo').focus({ preventScroll: true });
-    sfx.tide();
-    particles.fountain(40);
+    items[0].focus({ preventScroll: true });
+    let chosen = false, ended = false, timer = 0;
     const close = () => {
-      if (left) return;
-      left = true;
+      if (ended) return;
+      ended = true;
       clearTimeout(timer);
       box.hidden = true;
       party = null;
       resolve();
     };
-    const timer = setTimeout(close, 15000); // nobody there: play on
-    const cards = [...$('boosts').children];
-    const turn = i => {
-      const [id] = BOOSTS[i], on = !!state.boost[id];
-      if (cards[i].className) return;
-      cards[i].className = on ? 'on' : 'off';
-      if (!on) return sfx.press();
-      sfx.pearl();
-      sparkle(cards[i], 16);
-      if (id === 'spins') { $('awardSpins').textContent = state.left; restart($('awardSpins'), 'slam'); }
+    const turn = (i, cls) => {
+      items[i].innerHTML = face(i);
+      items[i].classList.add('turned', cls);
     };
-    let shown = false;
-    const showAll = () => { shown = true; BOOSTS.forEach((_, i) => turn(i)); };
-    party = () => { if (shown) close(); else showAll(); };
-    (async () => {
-      await wait(900);
-      for (let i = 0; i < BOOSTS.length && !shown; i++) { turn(i); await wait(520); }
-      shown = true;
-    })();
+    const take = async i => {
+      if (chosen) return;
+      chosen = true;
+      clearTimeout(timer);
+      const after = choose(i);
+      turn(i, 'mine');
+      sfx.pearl();
+      sparkle(items[i], 40);
+      $('awardHint').textContent = after.hint;
+      if (after.big !== undefined) { $('awardSpins').textContent = after.big; restart($('awardSpins'), 'slam'); }
+      if (after.title) $('awardTitle').textContent = after.title;
+      if (after.great) { sfx.fanfare(); shower(50); }
+      $('awardGo').style.visibility = '';
+      $('awardGo').focus({ preventScroll: true });
+      timer = setTimeout(close, 9000);
+      await wait(700);
+      items.forEach((_, k) => { if (k !== i) turn(k, 'other'); });
+    };
+    items.forEach((node, i) => { node.onclick = e => { e.stopPropagation(); if (chosen) close(); else take(i); }; });
+    const any = () => take(Math.floor(Math.random() * count));
+    timer = setTimeout(any, 25000); // nobody there: play on
+    party = () => { if (chosen) close(); else any(); };
   });
 }
-const BOOST_ART = { spins: 'lantern', fish: 'perch', otters: 'otter', head: 'hook' };
+
+// Free spins are won: the player turns over one of twelve cards. The pick is saved at once.
+function awardFreeSpins(state) {
+  sfx.tide();
+  particles.fountain(40);
+  const name = id => BOOSTS[id];
+  return pickOne({ look: 'cards', lead: 'You have won', big: state.left, title: 'Free spins', hint: 'Pick a card', go: 'Start', back: pic('card'), count: state.cards.length,
+    face: i => `<i>${pic(BOOST_ART[state.cards[i]])}</i><span>${BOOST_TAG[state.cards[i]]}</span>`,
+    choose: i => {
+      pickCard(state, i);
+      commit();
+      return { hint: name(state.cards[i]), big: state.left, great: state.cards[i] === 'all' };
+    } });
+}
+const BOOST_ART = { spins: 'lantern', fish: 'perch', otters: 'otter', head: 'hook', row: 'net', crew: 'boat', tide: 'legend', all: 'gold' };
+const BOOST_TAG = { spins: '+3', fish: 'Fish', otters: 'Otters', head: '+2', row: '4 rows', crew: '3 crew', tide: '×20', all: 'All' };
+
+// Two lanterns washed up three bottles: one holds free spins, the others coins.
+async function playBottles(round) {
+  const { items } = round.bottles, { bet } = round;
+  sfx.wave();
+  await pickOne({ look: 'bottles', lead: 'Washed ashore', big: '3', title: 'Bottles', hint: 'Pick one. One of them holds free spins.', go: 'Go on', back: pic('bottle'), count: items.length,
+    face: i => items[i].spins ? `<i>${pic('lantern')}</i><span>${items[i].spins} spins</span>` : `<i>${pic('gold')}</i><span>${fmt(items[i].v * bet)}</span>`,
+    choose: i => {
+      const { spins, v } = items[i];
+      if (spins) {
+        round.bottles = null;
+        round.bonus = deal(spins);
+        round.how.push('bonus');
+        count({ feature: 1 });
+      } else settle(round, v * bet, 'bottles');
+      commit();
+      return spins ? { hint: 'The message says: set sail!', big: spins, title: 'Free spins', great: true } : { hint: 'A purse of coins', big: fmt(v * bet), title: 'Coins' };
+    } });
+}
 $('award').onclick = () => party?.();

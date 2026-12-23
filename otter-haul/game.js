@@ -25,9 +25,13 @@ let grid = spinGrid(Math.random);
 // fish are drawn as the species their value stands for
 function cell(x) {
   if (x.deck) return deckCell(x);
-  const id = x.s === 'fish' ? speciesOf(x.v) : x.s, node = el('div', 'cell', actor(id, NAMES[id]) + (x.v ? `<b>${short(x.v * BETS[bi])}</b>` : ''));
+  if (x.s === 'part') return el('div', 'cell');
+  const id = x.s === 'fish' ? speciesOf(x.v) : x.open ? x.power : x.s;
+  const node = el('div', 'cell', (x.big ? `<span class="actor">${pic(`big/${id}`, NAMES[id])}</span>` : actor(id, NAMES[id])) + (x.v ? `<b>${short(x.v * BETS[bi])}</b>` : x.by ? `<b class="by">×${x.by}</b>` : ''));
   node.dataset.s = x.s;
   if (x.v) node.dataset.fish = id;
+  if (x.big) node.dataset.big = x.big;
+  if (x.open) node.dataset.power = x.power;
   return alive.add(node);
 }
 // The Captain in person fills a whole reel: his picture hangs from the middle cell.
@@ -37,7 +41,10 @@ function deckCell(x) {
   node.dataset.deck = x.deck;
   return x.deck === 2 ? alive.add(node) : node;
 }
-const show = () => reels.forEach((s, c) => s.replaceChildren(...grid[c].map(cell)));
+const show = () => reels.forEach((s, c) => {
+  s.replaceChildren(...grid[c].map(cell));
+  s.parentNode.classList.toggle('giant', grid[c].some(x => x.big));
+});
 const cellAt = key => { const [c, r] = key.split(',').map(Number); return reels[c].children[r]; };
 const allCells = () => reels.flatMap((s, c) => [...s.children].map((node, r) => ({ node, key: c + ',' + r })));
 const mark = (keys, cls = 'win') => keys.forEach(k => cellAt(k).classList.add(cls));
@@ -55,6 +62,11 @@ async function animate(next) {
   });
   const pool = bonus ? SYMBOLS.filter(x => !SCATTERS.includes(x[0])) : SYMBOLS;
   const pace = turbo ? 3 : 1;
+  // a giant fish dives away before its reels can turn
+  const whale = document.querySelector('.cell[data-big]');
+  if (whale && !calm.matches && !turbo) await whale.animate([{ transform: 'none' }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished;
+  grid = grid.map(col => col.map(x => x.big || x.s === 'part' ? { s: pick(pool, Math.random)[0] } : x));
+  show();
   await Promise.all(reels.map(async (strip, c) => {
     if (slow[c]) delay += 1300;
     const hold = delay, reel = strip.parentNode;
@@ -66,7 +78,7 @@ async function animate(next) {
     const landing = next[c].map(cell);
     if (!calm.matches) {
       strip.replaceChildren(...landing, ...filler, ...grid[c].map(cell));
-      const height = strip.firstChild.getBoundingClientRect().height, distance = (filler.length + ROWS) * height;
+      const height = strip.firstChild.getBoundingClientRect().height, distance = (filler.length + next[c].length) * height;
       const duration = (620 + c * 190 + hold) / pace;
       const a = strip.animate([
         { transform: `translateY(${-distance}px)`, easing: 'ease-out' },
@@ -85,9 +97,10 @@ async function animate(next) {
     if (c === COLS - 1) $('reels').classList.remove('waiting');
     sfx.stop(c);
     next[c].forEach((x, r) => {
-      if (SCATTERS.includes(x.s) || x.s === 'otter' || x.s === 'fish') { landing[r].classList.add('land'); alive.act(landing[r], 'land'); }
+      if (SCATTERS.includes(x.s) || ['otter', 'fish', 'shell'].includes(x.s)) { landing[r].classList.add('land'); alive.act(landing[r], 'land'); }
       if (SCATTERS.includes(x.s)) { sfx[x.s](lit[x.s]++); sparkle(landing[r], 18); }
-      if (x.v && speciesOf(x.v) === 'legend') { sfx.legend(); shake(); sparkle(landing[r], 30, '#e77bff'); }
+      if (x.s === 'shell') { sfx.pearl(); sparkle(landing[r], 24); }
+      if (x.v >= 50) { sfx.legend(); shake(); sparkle(landing[r], 30, '#e77bff'); }
     });
   }));
   grid = next;
@@ -148,6 +161,7 @@ function fly(from, to, fish, text) {
   const [x0, y0] = centre(from), [x1, y1] = centre(to), far = Math.hypot(x1 - x0, y1 - y0);
   const prize = el('div', 'fly', `${actor(speciesOf(fish.v))}<b></b>`), line = el('i', 'line');
   prize.lastChild.textContent = text;
+  if (fish.big) prize.style.cssText = `width:${fish.big * 19}%;height:${fish.big * 31}%`;
   $('fx').append(line, prize);
   const at = (x, y, s, r = 0) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s}) rotate(${r}deg)`;
   const tilt = `translate(${x1}px, ${y1}px) rotate(${Math.atan2(y0 - y1, x0 - x1)}rad)`, reach = k => `${tilt} scaleX(${far * k})`;
@@ -167,13 +181,13 @@ function fly(from, to, fish, text) {
 async function playCatch(result, start, most) {
   const bet = BETS[bi], keys = new Set([...result.otters, ...result.fish].map(x => x.key));
   allCells().forEach(({ node, key }) => node.classList.toggle('dim', !keys.has(key)));
-  const king = result.fish.find(f => speciesOf(f.v) === 'legend');
+  const king = result.fish.toSorted((a, b) => b.v - a.v).find(f => f.v >= 50);
   if (king) {
     mark([king.key], 'reeled');
     sfx.king();
     shake();
     particles.fountain(50);
-    await banner(`${king.v}× catch!`, 'You hooked the Lagoon King', 2300, actor('legend'));
+    await banner(king.v >= TOP_FISH ? `${fmt(king.v)}×!` : `${king.v}× catch!`, `You hooked ${king.v >= TOP_FISH ? 'the Leviathan' : 'the Lagoon King'}`, king.v >= TOP_FISH ? 3600 : 2300, actor(speciesOf(king.v)));
   }
   const gap = Math.max(60, Math.min(160, 900 / result.fish.length));
   let total = 0, pops = 0;
@@ -189,7 +203,7 @@ async function playCatch(result, start, most) {
     await wait(240);
     await Promise.all(result.fish.map(async (f, i) => {
       await wait(i * gap);
-      const value = f.v * result.mult * bet * (catcher.deck ? 3 : 1);
+      const value = f.v * result.mult * bet * (catcher.deck ? 3 : catcher.by || 1);
       cellAt(f.key).classList.add('taken');
       await fly(f.key, catcher.key, f, short(value));
       if (catcher !== catchers.at(-1)) cellAt(f.key).classList.remove('taken');
@@ -222,6 +236,83 @@ async function rescue(t) {
   await wait(600);
 }
 
+// Puts the changed cells of t.grid on the reels one at a time.
+async function dropIn(t, sound, gap = 190) {
+  for (const key of t.keys) {
+    const [c, r] = key.split(',').map(Number);
+    grid[c][r] = t.grid[c][r];
+    cellAt(key).replaceWith(cell(grid[c][r]));
+    mark([key], 'drop');
+    sound();
+    sparkle(cellAt(key), 10, '#8fe9ff');
+    await wait(gap);
+  }
+  grid = t.grid;
+}
+
+// A giant fish crashes down over four or nine spaces.
+async function giantFish(t) {
+  const [c, r] = t.keys[0].split(',').map(Number), fish = t.grid[c][r];
+  say('Something huge is coming up!');
+  shake();
+  await wait(500);
+  grid = t.grid;
+  show();
+  const node = cellAt(t.keys[0]);
+  node.classList.add('crash');
+  await wait(300);
+  sfx.giant();
+  shake();
+  sparkle(node, 46, '#8fe9ff');
+  say(`A giant ${NAMES[speciesOf(fish.v)].replace(/^The /, '')} worth ${fmt(fish.v * BETS[bi])}!`);
+  await wait(900);
+}
+
+// A golden shell opens into its power.
+const POWER_TEXT = { double: ['×2', 'Everything pays double on this spin!'], shoal: ['Fish', 'A shoal of fish swims in!'], crew: ['Crew', 'More otters come aboard!'] };
+async function openShell(t) {
+  const [c, r] = t.key.split(',').map(Number), [label, text] = POWER_TEXT[t.power];
+  const node = cellAt(t.key);
+  node.classList.add('wobble');
+  await wait(520);
+  t.grid[c][r].open = grid[c][r].open = true;
+  const open = cell(grid[c][r]);
+  open.append(el('b', '', label));
+  node.replaceWith(open);
+  restart(open, 'land');
+  sfx.shell();
+  sparkle(open, 34, { double: '#7dff9a', shoal: '#ff8f8f', crew: '#8fc7ff' }[t.power]);
+  say(text);
+  await wait(750);
+  await dropIn(t, sfx.plop);
+  if (t.keys.length) await wait(350);
+}
+
+// The Captain is on the reels with nothing to catch, so the cannon fires fish at them.
+async function cannon(t) {
+  say('Load the cannon!');
+  const gun = el('div', 'cannon', pic('cannon'));
+  $('fx').append(gun);
+  await wait(650);
+  for (const key of t.keys) {
+    const [x, y] = centre(key), box = $('board').getBoundingClientRect(), from = [box.width * .3, box.height * .74];
+    sfx.cannon();
+    if (!calm.matches && !hurry) {
+      gun.animate([{ transform: 'none' }, { transform: 'translate(-9%, 6%) rotate(-4deg)', offset: .2 }, { transform: 'none' }], { duration: 330 });
+      const ball = el('i', 'ball'), a = ball.animate([{ transform: `translate(${from[0]}px, ${from[1]}px) scale(.6)` }, { transform: `translate(${(from[0] + x) / 2}px, ${Math.min(from[1], y) - box.height * .18}px) scale(1.2)`, easing: 'ease-in' }, { transform: `translate(${x}px, ${y}px) scale(.9)` }], { duration: turbo ? 120 : 300 });
+      $('fx').append(ball);
+      flights.add(a);
+      await a.finished;
+      flights.delete(a);
+      ball.remove();
+    }
+    await dropIn({ grid: t.grid, keys: [key] }, sfx.plop, 150);
+  }
+  grid = t.grid;
+  gun.remove();
+  await wait(250);
+}
+
 // The pelican flies over the reels and lets go of its otters.
 async function pelican(t) {
   say('The pelican is dropping otters!');
@@ -236,16 +327,7 @@ async function pelican(t) {
     a.finished.then(() => { flights.delete(a); bird.remove(); });
     await wait(700);
   }
-  for (const key of t.keys) {
-    const [c, r] = key.split(',').map(Number);
-    grid[c][r] = t.grid[c][r];
-    cellAt(key).replaceWith(cell(grid[c][r]));
-    mark([key], 'drop');
-    sfx.plop();
-    sparkle(cellAt(key), 10, '#8fe9ff');
-    await wait(230);
-  }
-  grid = t.grid;
+  await dropIn(t, sfx.plop, 230);
   mood('cheer');
   await wait(450);
 }
@@ -352,15 +434,15 @@ function setHud(state) {
   $('plates').hidden = !!state;
   if (!state) return;
   $('left').textContent = state.left;
-  const full = state.level >= MULT.length - 1 ? OTTERS_PER_LEVEL : state.otters - state.level * OTTERS_PER_LEVEL;
-  [...$('floats').children].forEach((li, i) => li.classList.toggle('full', i < full));
-  [...$('mults').children].forEach((li, i) => { li.className = i < state.level ? 'done' : i === state.level ? 'now' : ''; });
+  const crew = crewOf(state), full = state.level >= MULT.length - 1 ? crew : state.otters - state.level * crew;
+  [...$('floats').children].forEach((li, i) => { li.hidden = i >= crew; li.classList.toggle('full', i < full); });
+  [...$('mults').children].forEach((li, i) => { li.textContent = `×${multsOf(state)[i]}`; li.className = i < state.level ? 'done' : i === state.level ? 'now' : ''; });
 }
 async function fillFloats(before, caught) {
   const floats = [...$('floats').children];
   for (let i = 1; i <= caught; i++) {
-    const slot = floats[before.otters + i - 1 - before.level * OTTERS_PER_LEVEL];
-    if (!slot || slot.classList.contains('full')) continue;
+    const slot = floats[before.otters + i - 1 - before.level * crewOf(before)];
+    if (!slot || slot.hidden || slot.classList.contains('full')) continue;
     slot.classList.add('full');
     sfx.gulp();
     sparkle(slot, 8);
@@ -371,14 +453,22 @@ async function fillFloats(before, caught) {
 // Plays the free spins held in `round.bonus`, saving after each one. Picks up part way through too.
 async function playBonus(round, resumed) {
   const { bet } = round, state = bonus = round.bonus, base = round.total, fresh = [];
+  let otters = 0;
   clearWins();
-  const enter = () => { setTide(state.level); setHud(state); setWin(base + Math.round(state.won * bet)); };
-  if (resumed) enter(); else { await awardFreeSpins(state); await wave(enter); }
+  const water = () => {
+    grid = spinGrid(Math.random, state.boost, true);
+    $('reels').classList.toggle('tall', !!state.boost.row);
+    show();
+  };
+  const enter = () => { setTide(state.level); setHud(state); water(); setWin(base + Math.round(state.won * bet)); };
+  // the card may still be waiting to be picked
+  if (resumed && state.card !== null) enter(); else { await awardFreeSpins(state); await wave(enter); }
   while (state.left > 0) {
     hurry = false;
-    const first = spinGrid(Math.random, state.boost, true), t = twist(first, Math.random);
+    const spin = bonusSpin(state, Math.random);
     const before = { ...state }, start = base + Math.round(state.won * bet);
-    const result = bonusStep(state, t.grid), gained = (state.level - before.level) * RETRIGGER;
+    const result = bonusStep(state, spin, Math.random), { gained, more } = result;
+    otters += result.otters.length;
     log.otters += result.otters.length;
     countScreen(result, result.line);
     if (result.catchWin) fresh.push(...logCatch(result.fish));
@@ -387,9 +477,9 @@ async function playBonus(round, resumed) {
     saveLog();
 
     $('left').textContent = before.left - 1; // any new spins appear with the tide
-    say(before.left === 1 ? 'Last free spin' : 'Good fishing!');
-    await animate(first);
-    if (t.type) await rescue(t);
+    say(before.last ? 'The last cast' : before.left === 1 ? 'Last free spin' : 'Good fishing!');
+    await animate(spin.first);
+    for (const t of spin.events) await ({ giant: giantFish, shell: openShell }[t.type] ?? rescue)(t);
     if (result.catchWin) {
       say(result.mult > 1 ? `Every fish pays ×${result.mult}` : 'Reel them in!');
       await playCatch(result, start, base + CAP * bet);
@@ -400,26 +490,35 @@ async function playBonus(round, resumed) {
     const now = base + Math.round(state.won * bet);
     setWin(now, now !== start);
     await fillFloats(before, result.otters.length);
-    if (result.upgraded) {
+    if (gained) {
+      const level = before.level + gained / RETRIGGER;
       await wait(350);
-      setTide(state.level);
-      setHud(state);
+      setTide(level);
+      setHud(more ? { ...state, level, left: 0 } : state);
       sfx.tide();
       shake();
       particles.fountain(20);
-      await banner(`Catch ×${MULT[state.level]}`, `The tide rises: +${gained} spins`, 2100, actor('hero'), 'tide');
+      await banner(`Catch ×${multsOf(state)[level]}`, `The tide rises: +${gained} spins`, 2100, actor('hero'), 'tide');
     }
-    setHud(state);
+    if (!more) setHud(state);
     await wait(result.win ? 850 : 300);
     clearWins();
+    if (more) {
+      sfx.horn();
+      particles.fountain(40);
+      if (more === 'encore') await banner('Once more!', `The Captain sails out again: ${state.left} more spins`, 2800, actor('hero'));
+      else await banner('Last cast!', state.left === 1 ? 'One more spin, with a golden shell' : `${state.left} more spins, each with a golden shell`, 2600, actor('shell'));
+      setTide(state.level);
+      setHud(state);
+    }
   }
-  const paid = Math.round(state.won * bet), otters = state.otters - (state.boost.head ? 1 : 0);
+  const paid = Math.round(state.won * bet);
   if (state.won >= CAP) await banner('Maximum win!', `${fmt(CAP)}× your bet. The lagoon is empty.`, 3500, actor('legend'));
   await wait(400);
   await celebrate({ title: 'Free spins haul', amount: paid, bet, art: 'hero', hold: 4000, list: [
     `${otters} ${otters === 1 ? 'otter' : 'otters'} went fishing`, ...[...new Set(fresh)].map(id => `New in your log: ${NAMES[id]}`)] });
   bonus = null;
-  await wave(() => { setHud(null); setTide(null); }, true);
+  await wave(() => { setHud(null); setTide(null); $('reels').classList.remove('tall'); grid = spinGrid(Math.random); show(); }, true);
   record('bestHaul', paid);
   say(`Free spins paid ${fmt(paid)}`);
 }
@@ -430,7 +529,7 @@ function settle(round, prize, feature) {
   save.bal += prize;
   round.total += prize;
   round[feature] = null;
-  if (!round.dive && !round.bonus) finish(round);
+  if (!round.dive && !round.bonus && !round.bottles) finish(round);
 }
 function finish(round) {
   save.round = null;
@@ -441,6 +540,11 @@ function finish(round) {
 
 // Plays whatever features are left in the round.
 async function playFeatures(round, resumed = false) {
+  if (round.bottles) {
+    await playBottles(round);
+    setWin(round.total);
+    resumed = false;
+  }
   if (round.dive) {
     let prize;
     if (resumed) prize = await playDive(round, true);
@@ -455,6 +559,8 @@ async function playFeatures(round, resumed = false) {
     setWin(round.total);
   }
 }
+
+const deal = spins => newBonus(spins, shuffle([...CARDS], Math.random));
 
 // `buying` is 'bonus' or 'dive' when the player bought that feature.
 async function spin(buying = null) {
@@ -480,12 +586,12 @@ async function spin(buying = null) {
   }
   const t = buying ? { type: null, grid: first } : surprise(first, Math.random), last = t.grid;
   const result = evaluate(last), lanterns = all(last, 'lantern'), chests = all(last, 'chest'), spins = freeSpinsFor(lanterns.length);
-  const scoop = catchFish(last), total = result.total + scoop.catchWin, won = Math.round(total * bet);
-  const how = [chests.length >= 3 && 'dive', spins && 'bonus'].filter(Boolean);
-  const round = { bet, cost, total: won, how, dive: chests.length >= 3 ? newDive(Math.random) : null, bonus: spins ? newBonus(spins, rollBoosts(Math.random)) : null };
+  const scoop = catchFish(last), total = Math.min(CAP, result.total + scoop.catchWin), won = Math.round(total * bet);
+  const how = [t.type === 'bottles' && 'bottles', chests.length >= 3 && 'dive', spins && 'bonus'].filter(Boolean);
+  const round = { bet, cost, total: won, how, dive: chests.length >= 3 ? newDive(Math.random) : null, bonus: spins ? deal(spins) : null, bottles: t.type === 'bottles' ? newBottles(Math.random) : null };
   const fresh = scoop.catchWin ? logCatch(scoop.fish) : [];
   save.bal += won - cost;
-  count({ spin: !buying, feature: how.length });
+  count({ spin: !buying, feature: how.filter(x => x !== 'bottles').length });
   countScreen(scoop, result);
   log.spins++;
   if (how.length) save.round = round; else finish(round);
@@ -499,14 +605,11 @@ async function spin(buying = null) {
   mood('cast');
   sfx.cast();
   await animate(first);
-  if (t.type === 'pelican') await pelican(t);
-  if (t.type === 'deck') await onDeck(t);
-  if (t.type === 'storm') await storm(t);
-  if (t.type === 'hook') await hook(t);
+  await { pelican, deck: onDeck, storm, hook, cannon }[t.type]?.(t);
   if (scoop.catchWin) {
     say('The Captain is reeling them in!');
     mood('cheer');
-    await playCatch(scoop, 0, scoop.catchWin * bet);
+    await playCatch(scoop, 0, Math.min(CAP, scoop.catchWin) * bet);
     say(fresh.length ? `New in your log: ${NAMES[fresh.at(-1)]}` : `The Captain caught ${fmt(scoop.catchWin * bet)}`);
   }
   if (won) {
@@ -529,6 +632,7 @@ async function spin(buying = null) {
     auto = null;
     ui();
     if (round.dive) await trigger(chests, 'Three chests! Time to dive.');
+    if (round.bottles) await trigger(lanterns, 'Bottles are washing up!');
     if (round.bonus && !round.dive) await trigger(lanterns, 'The lanterns are lit!');
     await playFeatures(round);
   }
@@ -545,7 +649,7 @@ async function trigger(cells, text) {
   await wait(1700);
 }
 // Between spins the message bar passes on a few tips.
-const TIPS = ['Spin to win!', 'The whole Captain may step onto a reel', 'Storms make fish worth more', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
+const TIPS = ['Spin to win!', 'The whole Captain may step onto a reel', 'Storms make fish worth more', 'Two lanterns may wash up bottles', 'The Leviathan pays 1,000× your bet', 'Giant fish leap in during free spins', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
 let tipTimer = 0, tip = 0;
 function chat() {
   clearInterval(tipTimer);

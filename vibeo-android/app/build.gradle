@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+// The signing key stays out of the repository. Without keystore.properties the release build uses the debug key.
+def keys = new Properties()
+def keyFile = rootProject.file('keystore.properties')
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'dev.vibeo.player'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'dev.vibeo.player'
+        minSdk 30
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    // The web app is the single source: it is packed straight from ../vibeo.
+    sourceSets.main.assets.srcDirs = ['../../vibeo']
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile rootProject.file(keys['storeFile'])
+            storePassword keys['storePassword']
+            keyAlias keys['keyAlias']
+            keyPassword keys['keyPassword']
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig keyFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.14.0' }

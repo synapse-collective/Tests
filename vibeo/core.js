@@ -4,8 +4,10 @@
   const KEY = 'vibeo:v1';
   const fresh = () => ({
     likes: {}, follows: ['norinook', 'alderandash', 'orbitlab'], later: ['tuesday'], hidden: [], comments: {}, commentLikes: {}, searches: [], myLoops: [],
+    playlists: [], replies: {}, votes: {}, myPosts: [], watched: {},
+    profile: { name: 'You', color: '#ffae1f', about: 'Videos, Loops and posts you add show up here.' },
     history: [{ id: 'sunrise', t: 250, at: Date.now() - 36e5 }, { id: 'vase', t: 421, at: Date.now() - 864e5 }],
-    settings: { mode: 'system', muted: false, autoplay: true, captions: false, speed: 1, quality: 'auto' },
+    settings: { mode: 'system', muted: false, autoplay: true, captions: false, speed: 1, quality: 'auto', history: true },
     notifSeen: false,
   });
   const state = fresh();
@@ -15,7 +17,7 @@
   } catch (e) { /* storage blocked or damaged: start fresh */ }
   V.state = state;
   V.save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* not kept */ } };
-  V.uploads = []; // videos added from this device; they last until the page is closed
+  V.uploads = []; // videos added from this device, see uploads.js
 
   V.you = {
     id: 'you', name: 'You', handle: 'you', followers: 0, color: '#ffae1f', scene: 'balloon',
@@ -47,14 +49,31 @@
     const m = /(\d+)\s+(hour|day|week|month|year)/.exec(age || '');
     return m ? Number(m[1]) * { hour: 1, day: 24, week: 168, month: 730, year: 8760 }[m[2]] : 0;
   };
-  V.stats = v => (v.views ? `${V.count(v.views)} views · ${v.age}` : v.age);
+  V.ago = at => {
+    const minutes = Math.round((Date.now() - at) / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes} min ago`;
+    if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`;
+    const days = Math.round(minutes / 1440);
+    return `${days} day${days === 1 ? '' : 's'} ago`;
+  };
+  V.tint = name => ['#7c5cff', '#d6276f', '#0f8f7e', '#b4610a', '#2563c9'][[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 5];
+  V.stats = v => (v.live ? `${V.count(V.watching(v))} watching` : v.views ? `${V.count(v.views)} views · ${v.age}` : v.age);
 
   // ---- viewer actions ----
   V.historyEntry = id => state.history.find(h => h.id === id);
   V.remember = (id, t) => {
+    if (!state.settings.history) return;
     state.history = [{ id, t, at: Date.now() }, ...state.history.filter(h => h.id !== id)].slice(0, 30);
     V.save();
   };
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  V.addWatched = seconds => {
+    if (!state.settings.history) return;
+    state.watched = { [today()]: (state.watched[today()] || 0) + seconds }; // only today is shown, so only today is kept
+    V.save();
+  };
+  V.watchedToday = () => Math.round((state.watched[today()] || 0) / 60);
   V.followLabel = id => (state.follows.includes(id) ? 'Following' : 'Follow');
   V.followButton = (id, extra = '') =>
     id === 'you' ? '' : `<button class="follow ${extra}" data-act="follow" data-ch="${id}" aria-pressed="${state.follows.includes(id)}">${V.followLabel(id)}</button>`;
@@ -104,6 +123,12 @@
     ban: '<circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/>',
     trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>',
     fill: '<path d="M17 17 7 7M7 15V7h8"/>',
+    shuffle: '<path d="M4 7h3.500L16 17h4M4 17h3.500l2.500-3M13.500 10 16 7h4M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/>',
+    next: '<path d="M6 5.500v13l9.500-6.500z" fill="currentColor"/><path d="M18.500 5.500v13"/>',
+    edit: '<path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13 7.500l3.500 3.500"/>',
+    playnext: '<path d="M4 6.500h16M4 12h8M4 17.500h8M15.500 11.500v8l5.500-4z"/>',
+    heart: '<path d="M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7.500a4.300 4.300 0 0 1 8 2C20 15 12 20 12 20z"/>',
+    post: '<path d="M5 4.500h14v15H5zM8.500 9h7M8.500 12.500h7M8.500 16h4"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>',
   };
   V.icon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -174,6 +199,24 @@
       }
       lastFocus?.focus?.({ preventScroll: true });
     },
+  };
+
+  // A sheet with one text field, for names.
+  V.ask = ({ title, label, value = '', placeholder = '', button, run }) => {
+    const wrap = V.sheet.open({
+      title,
+      body: `<form id="askForm"><label class="label" for="askInput" style="margin-top:0">${label}</label>
+        <input id="askInput" class="field" maxlength="60" value="${V.esc(value)}" placeholder="${V.esc(placeholder)}" autocomplete="off"><button class="primary-btn">${button}</button></form>`,
+    });
+    const input = V.$('#askInput', wrap);
+    input.focus();
+    V.$('#askForm', wrap).addEventListener('submit', e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      V.sheet.close();
+      run(text);
+    });
   };
 
   // ---- one click handler for everything with data-act ----

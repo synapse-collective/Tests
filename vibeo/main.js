@@ -6,7 +6,7 @@
   const app = $('app'), view = $('view'), tabbar = $('tabbar'), watch = $('watch'), search = $('searchPage'), fileInput = $('fileInput');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const scrolls = {};
-  let viewKey = '', depth = 0, lastY = 0, previewTimer = 0, preview = null;
+  let viewKey = '', depth = 0, lastY = 0, previewTimer = 0, preview = null, nextTab = '';
 
   // ---------- routing ----------
   const parse = () => {
@@ -23,6 +23,11 @@
   V.go = hash => { if (location.hash === `#${hash}`) V.route(); else location.hash = hash; };
   V.actions.back = () => { if (depth > 0) history.back(); else V.go('home'); };
 
+  V.openChannel = (id, tab) => {
+    if (viewKey === `channel-${id}`) { V.channelTab = tab; V.render(); } else nextTab = tab;
+    V.go(`channel-${id}`);
+  };
+
   function markTab(name) {
     tabbar.querySelectorAll('a').forEach(a => {
       if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -30,7 +35,7 @@
   }
 
   function show(name, arg) {
-    const key = name === 'channel' ? `channel-${arg}` : name;
+    const key = ['channel', 'playlist'].includes(name) ? `${name}-${arg}` : name;
     if (key === viewKey) {
       if (name === 'loops') { if (arg) V.loopsView.show(view, arg); V.loopsView.resume(); }
       return;
@@ -40,14 +45,14 @@
     stopPreview();
     V.loopsView.unmount();
     app.dataset.view = name;
-    markTab(name);
+    markTab(name === 'playlist' ? 'library' : name);
     if (name === 'loops') {
       V.player.pause();
       view.scrollTop = 0;
       V.loopsView.mount(view, arg);
       return;
     }
-    if (name === 'channel') V.channelTab = 'videos';
+    if (name === 'channel') { V.channelTab = nextTab || 'videos'; nextTab = ''; }
     V.views[name](view, arg);
     view.scrollTop = scrolls[key] || 0;
   }
@@ -68,7 +73,7 @@
         V.search.show();
       } else {
         V.search.hide();
-        show(['home', 'loops', 'following', 'library', 'channel'].includes(name) ? name : 'home', arg);
+        show(['home', 'loops', 'following', 'library', 'channel', 'playlist'].includes(name) ? name : 'home', arg);
       }
     }
     queuePreview();
@@ -168,8 +173,9 @@
 
   V.actions.create = () => V.sheet.open({
     title: 'Add to Vibeo',
-    body: `<button class="line" data-act="upload">${icon('upload')}<span class="grow">Upload a video<small>Plays from your device. Nothing is sent anywhere.</small></span></button>
-      <button class="line" data-act="make-loop">${icon('spark')}<span class="grow">Make a Loop<small>Pick a scene and write a caption.</small></span></button>`,
+    body: `<button class="line" data-act="upload">${icon('upload')}<span class="grow">Upload a video<small>Kept on this device. Nothing is sent anywhere.</small></span></button>
+      <button class="line" data-act="make-loop">${icon('spark')}<span class="grow">Make a Loop<small>Pick a scene and write a caption.</small></span></button>
+      <button class="line" data-act="write-post">${icon('post')}<span class="grow">Write a post<small>Shows on your channel.</small></span></button>`,
   });
   V.actions.upload = () => { V.sheet.close(); fileInput.click(); };
 
@@ -194,10 +200,11 @@
       }
       const video = {
         id: `up-${Date.now().toString(36)}`, ch: 'you', title: chosen.name.replace(/\.[^.]+$/, '') || 'My video',
-        views: 0, age: 'just now', dur: Number.isFinite(probe.duration) ? probe.duration : 0, cat: 'Uploads',
+        views: 0, at: Date.now(), get age() { return V.ago(this.at); }, blob: chosen, dur: Number.isFinite(probe.duration) ? probe.duration : 0, cat: 'Uploads',
         likes: 0, comments: 0, desc: 'Added from this device.', file: true, url, thumbURL: shot.toDataURL('image/jpeg', 0.8),
       };
       V.uploads.unshift(video);
+      V.store.put(video).catch(() => V.toast('There is no room to keep this video. It will be gone when you close Vibeo.'));
       V.render();
       V.toast('Added to your uploads');
       V.go(`watch-${video.id}`);
@@ -269,7 +276,7 @@
       return;
     }
     if (watch.hidden || V.sheet.el || e.target.closest('input, textarea, button, a, [role="slider"]')) return;
-    const act = { ' ': 'toggle', k: 'toggle', j: 'rew', l: 'fwd', m: 'mute', f: 'fullscreen' }[e.key];
+    const act = { ' ': 'toggle', k: 'toggle', j: 'rew', l: 'fwd', m: 'mute', f: 'fullscreen', n: 'next' }[e.key];
     if (act) { e.preventDefault(); V.actions[act](); }
   });
 
@@ -290,5 +297,6 @@
   // Keeps your place when a new version of the page is published while it is open.
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ hash: location.hash, id: V.player.video?.id || null, t: V.player.t, mode: V.player.mode }));
-  if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+  const ready = Promise.race([V.store.load(), new Promise(r => setTimeout(r, 1500))]);
+  ready.then(() => { if (hot?.ready) hot.ready(start); else start(hot?.data ?? {}); });
 })();

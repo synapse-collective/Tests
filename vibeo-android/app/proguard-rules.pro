@@ -1,0 +1,1 @@
+-keepclassmembers class dev.vibeo.player.** { @android.webkit.JavascriptInterface <methods>; }

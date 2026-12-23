@@ -1,15 +1,21 @@
 // Otter Haul rules and maths. No DOM in here, so Node can test and simulate it.
-const ROWS = 3, COLS = 5, LINES = 10, CAP = 5000, BUY = 40;
+const ROWS = 3, COLS = 5, LINES = 10, CAP = 5000;
+// What a feature costs to buy, as a multiple of the bet.
+const BUY = 40, BUY_DIVE = 13.5;
+// What each way of playing pays back in the long run, in percent. Measured with sim.js.
+const RETURNS = { play: 99, bonus: 98, dive: 96 };
 const BETS = [20, 40, 100, 200, 500, 1000];
 const RETRIGGER = 8, OTTERS_PER_LEVEL = 4;
 
 // [id, weight, pays for 3, 4, 5 in line stakes (one line stake = bet / 10)]
 const SYMBOLS = [
-  ['reed', 20, 7, 18, 60], ['shell', 17, 9, 22, 70], ['lily', 13, 11, 28, 100], ['pebble', 10, 15, 40, 125],
-  ['boot', 6, 25, 75, 250], ['lure', 5, 40, 125, 400], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
-  ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.6]];
+  ['jack', 20, 6, 15, 50], ['queen', 17, 8, 20, 60], ['king', 13, 10, 25, 90], ['ace', 10, 13, 35, 110],
+  ['compass', 6, 22, 70, 225], ['lure', 5, 35, 110, 350], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
+  ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.5]];
 // At most one of each of these lands on a reel, and none in free spins.
 const SCATTERS = ['lantern', 'chest'];
+// The extra bet costs half as much again and makes the scatters this much more common.
+const EXTRA_BET = 1.5, EXTRA_SCATTERS = 1.48;
 // Free spins draw from the same weights, except for these.
 const FREE_SPIN_WEIGHTS = { fish: 11, otter: 2.7 };
 const PAY = Object.fromEntries(SYMBOLS.filter(s => s.length > 2).map(s => [s[0], s.slice(2)]));
@@ -28,7 +34,7 @@ const fishValue = rand => pick(FISH, rand)[0];
 // A grid is a list of reels, each a list of {s: symbol, v: fish value}.
 function spinGrid(rand, boost = {}, bonus = false) {
   const pool = SYMBOLS.filter(x => !(bonus && SCATTERS.includes(x[0]))).map(x => [x[0],
-    (bonus && FREE_SPIN_WEIGHTS[x[0]] || x[1]) * (x[0] === 'fish' && boost.fish ? 1.5 : x[0] === 'otter' && boost.otters ? 1.4 : 1)]);
+    (bonus && FREE_SPIN_WEIGHTS[x[0]] || x[1]) * (x[0] === 'fish' && boost.fish ? 1.5 : x[0] === 'otter' && boost.otters ? 1.4 : boost.extra && SCATTERS.includes(x[0]) ? EXTRA_SCATTERS : 1)]);
   return Array.from({ length: COLS }, () => {
     let left = pool;
     return Array.from({ length: ROWS }, () => {
@@ -74,7 +80,12 @@ const freeSpinsFor = n => n >= 5 ? 16 : n === 4 ? 12 : n === 3 ? 8 : 0;
 
 const MULT = [1, 2, 3, 5];
 const BOOSTS = [['spins', '+2 free spins'], ['fish', 'More fish in the water'], ['otters', 'More otters about'], ['head', 'One otter already aboard']];
-const rollBoosts = rand => Object.fromEntries(BOOSTS.filter(() => rand() < .3).map(x => [x[0], true]));
+// Each boost comes up now and then, and every round gets at least one.
+const rollBoosts = rand => {
+  const got = BOOSTS.filter(() => rand() < .3);
+  if (!got.length) got.push(BOOSTS[Math.floor(rand() * BOOSTS.length)]);
+  return Object.fromEntries(got.map(x => [x[0], true]));
+};
 const newBonus = (spins, boost = {}) => ({ left: spins + (boost.spins ? 2 : 0), otters: boost.head ? 1 : 0, level: 0, won: 0, boost });
 
 // Rescues: an otter with nothing to scoop may get fish, and fish with no otter may get one.
@@ -96,8 +107,9 @@ function twist(grid, rand) {
 }
 
 // Surprises on an ordinary spin. The hook can pull up a missing third lantern.
-// The pelican drops otters, always somewhere that makes a line.
-const HOOK_CHANCE = .04, PELICAN_CHANCE = 1 / 120;
+// The pelican drops otters, always somewhere that makes a line. And the whole Captain may step onto
+// a reel: it turns wild from top to bottom, and he counts as three otters.
+const HOOK_CHANCE = .04, PELICAN_CHANCE = 1 / 120, DECK_CHANCE = 1 / 90;
 function surprise(grid, rand) {
   const none = { grid, type: null, keys: [] };
   const copy = () => grid.map(col => col.map(x => ({ ...x })));
@@ -111,8 +123,18 @@ function surprise(grid, rand) {
     next[c][r] = { s: 'lantern', v: 0 };
     return { grid: next, type: 'hook', keys: [c + ',' + r] };
   }
-  if (lanterns.length > 2 || chests.length > 2 || rand() >= PELICAN_CHANCE) return none;
-  const before = evaluate(grid).total;
+  if (lanterns.length > 2 || chests.length > 2) return none;
+  const luck = rand(), before = evaluate(grid).total;
+  if (luck < DECK_CHANCE) {
+    // only onto a reel where he makes a line, and never over a lantern or a chest
+    const spots = grid.map((col, c) => c).filter(c => !grid[c].some(x => SCATTERS.includes(x.s))).map(c => {
+      const next = copy();
+      next[c] = [1, 2, 3].map(deck => ({ s: 'otter', v: 0, deck }));
+      return { grid: next, type: 'deck', keys: [0, 1, 2].map(r => c + ',' + r) };
+    }).filter(t => evaluate(t.grid).total > before);
+    return spots.length ? spots[Math.floor(rand() * spots.length)] : none;
+  }
+  if (luck >= DECK_CHANCE + PELICAN_CHANCE) return none;
   for (let tries = 0; tries < 200; tries++) {
     const next = copy(), keys = [];
     const free = next.flatMap((col, c) => col.map((x, r) => ({ x, key: c + ',' + r }))).filter(f => f.x.s !== 'otter' && !SCATTERS.includes(f.x.s));
@@ -127,33 +149,37 @@ function surprise(grid, rand) {
   return none;
 }
 
-// Pearl dive: three chests lay out twelve clams. The pearls are placed before the
-// first clam is opened, and the first kind to show up three times is the prize.
-// [pearl, how many on the sea floor, prize as a multiple of the bet]
-const PEARLS = [['white', 5, 4], ['pink', 4, 10], ['gold', 3, 40]];
-const MATCH = 3;
+// Treasure dive: three chests on the reels lay out twelve more on the sea floor. What is
+// in them is settled before the first pick. Coins add up, the pearl doubles the haul,
+// and the second crab ends the round.
+// [what is inside, its prize as a multiple of the bet]
+const CHESTS = [['coins', 1], ['coins', 1], ['coins', 1], ['coins', 1], ['coins', 1], ['coins', 1], ['coins', 2], ['coins', 8],
+  ['pearl', 0], ['crab', 0], ['crab', 0], ['crab', 0]];
+const LIVES = 2, MIN_DIVE = 2;
 function newDive(rand) {
-  const clams = PEARLS.flatMap(([id, n]) => Array(n).fill(id));
-  for (let i = clams.length - 1; i > 0; i--) {
+  const chests = CHESTS.map(([id, v]) => ({ id, v }));
+  for (let i = chests.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
-    [clams[i], clams[j]] = [clams[j], clams[i]];
+    [chests[i], chests[j]] = [chests[j], chests[i]];
   }
-  return { clams, opened: [], found: Object.fromEntries(PEARLS.map(p => [p[0], 0])), prize: 0, pearl: null };
+  return { chests, opened: [], coins: 0, pearl: false, crabs: 0, over: false, prize: 0 };
 }
-// Opens one clam. Does nothing if it is open already or the dive is over.
-function openClam(dive, i) {
-  if (dive.pearl || dive.opened.includes(i) || !dive.clams[i]) return null;
-  const id = dive.clams[i];
+// Opens one chest and returns what was in it. Does nothing if it is open already or the dive is over.
+function openChest(dive, i) {
+  if (dive.over || dive.opened.includes(i) || !dive.chests[i]) return null;
+  const item = dive.chests[i];
   dive.opened.push(i);
-  if (++dive.found[id] === MATCH) {
-    dive.pearl = id;
-    dive.prize = PEARLS.find(p => p[0] === id)[2];
-  }
-  return id;
+  if (item.id === 'crab') dive.crabs++;
+  if (item.id === 'pearl') dive.pearl = true;
+  dive.coins += item.v;
+  const treasure = dive.chests.some((x, k) => x.id !== 'crab' && !dive.opened.includes(k));
+  dive.over = dive.crabs === LIVES || !treasure;
+  if (dive.over) dive.prize = Math.max(MIN_DIVE, dive.coins * (dive.pearl ? 2 : 1));
+  return item;
 }
 
 // Which fish a value looks like: the last one whose smallest value it reaches.
-const SPECIES = [['minnow', 0], ['perch', .5], ['koi', 2], ['sturgeon', 10]];
+const SPECIES = [['minnow', 0], ['perch', .5], ['koi', 2], ['sturgeon', 10], ['legend', 50]];
 const speciesOf = v => SPECIES.findLast(x => (v || 0) >= x[1])[0];
 
 // Plays one free spin: mutates the bonus state and returns what happened.
@@ -174,7 +200,7 @@ function bonusStep(b, grid) {
 }
 
 if (typeof module === 'object') {
-  module.exports = { ROWS, COLS, LINES, CAP, BUY, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
+  module.exports = { ROWS, COLS, LINES, CAP, BUY, BUY_DIVE, RETURNS, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
     MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, catchFish, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep,
-    SCATTERS, surprise, PEARLS, MATCH, newDive, openClam, SPECIES, speciesOf };
+    SCATTERS, EXTRA_BET, EXTRA_SCATTERS, surprise, CHESTS, LIVES, MIN_DIVE, newDive, openChest, SPECIES, speciesOf };
 }

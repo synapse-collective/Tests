@@ -5,11 +5,13 @@ function playDive(round, resumed) {
   const haul = () => dive.coins * (dive.pearl ? 2 : 1) * bet, best = Math.max(...CHESTS.map(x => x[1]));
   const count = () => { $('haulCoins').textContent = fmt(haul()); };
   $('crabs').innerHTML = `<li>${pic('crab')}</li>`.repeat(LIVES);
-  $('chests').innerHTML = dive.chests.map((_, i) => `<button class="box" aria-label="Chest ${i + 1}">${pic('shut')}<b></b></button>`).join('');
+  $('chests').innerHTML = dive.chests.map((_, i) => `<button class="box" aria-label="Chest ${i + 1}">${actor('shut')}<b></b></button>`).join('');
+  alive.add($('chests'));
   const chests = [...$('chests').children];
   const reveal = (i, { id, v }) => {
     const [art, tag, name] = id === 'coins' ? ['gold', short(v * bet), `${fmt(v * bet)} coins`] : id === 'pearl' ? ['pearl', '×2', 'pearl'] : ['crab', '', 'crab'];
-    chests[i].firstChild.src = `img/${art}.webp`;
+    chests[i].firstChild.outerHTML = actor(art);
+    alive.add(chests[i]);
     chests[i].lastChild.textContent = tag;
     chests[i].classList.add('open', id);
     if (v === best) chests[i].classList.add('best');

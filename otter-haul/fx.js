@@ -116,13 +116,15 @@ function setWin(value, bump) {
   };
   winFrame = requestAnimationFrame(step);
 }
-function mood(name) { if (!calm.matches) restart($('mascot'), name); }
-$('mascot').addEventListener('animationend', e => $('mascot').classList.remove(e.animationName));
+// The Captain beside the reels: 'cast', 'cheer' or 'gulp'.
+function mood(name) { alive.act($('mascot'), name); }
 
 async function banner(title, sub, ms = 1100, art = '') {
   const b = $('banner');
   b.classList.toggle('royal', !!art);
   b.innerHTML = `${art}<b class="gold">${title}</b><span>${sub}</span>`;
+  alive.add(b);
+  b.querySelectorAll('.actor').forEach(a => { a.dataset.mood = 'win'; });
   b.classList.add('on');
   await wait(ms);
   b.classList.remove('on');
@@ -141,7 +143,9 @@ function celebrate({ title, amount, bet, art = '', list = [], hold = 2600 }) {
     let tier = -1, counting = true, rush = false, timer = 0, ticked = 0;
     box.hidden = false;
     $('cTitle').textContent = title ?? TIERS[0][1];
-    box.querySelector('.art').innerHTML = art && pic(art);
+    box.querySelector('.art').innerHTML = art && actor(art);
+    box.querySelectorAll('.art .actor').forEach(a => { a.dataset.mood = 'win'; });
+    alive.add(box);
     box.querySelector('ul').replaceChildren(...list.map((text, i) => {
       const li = el('li');
       li.textContent = text;

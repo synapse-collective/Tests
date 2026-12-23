@@ -16,6 +16,7 @@ async function load() {
     $('loadSay').textContent = ready < jobs.length ? `Heading out to the lagoon ${Math.round(ready / jobs.length * 100)}%` : 'Ready';
   }));
   Object.keys(TUNES).forEach(audio.load);
+  jobs.push(alive.ready());
   // a slow or broken connection still gets to play after a while
   await Promise.race([Promise.all(jobs), new Promise(go => setTimeout(go, 25000))]);
 }
@@ -35,6 +36,7 @@ async function start(data = {}) {
   bi = BETS[prefs.bi] ? prefs.bi : 1;
   turbo = !!prefs.turbo;
   // older saves only had sound on or off
+  extra = !!prefs.extra;
   soundMode = ['all', 'sfx', 'off'].includes(prefs.soundMode) ? prefs.soundMode : prefs.sound === false ? 'off' : 'all';
   $('skipTitle').checked = !!prefs.skipTitle;
   show();
@@ -47,6 +49,6 @@ async function start(data = {}) {
   setTimeout(() => { $('load').hidden = true; }, 500);
   if (straightIn) play(); else $('go').focus({ preventScroll: true });
 }
-window.claude?.hot?.snapshot?.(() => ({ bi, turbo, soundMode, seen: $('intro').hidden && $('load').hidden }));
+window.claude?.hot?.snapshot?.(() => ({ bi, turbo, extra, soundMode, seen: $('intro').hidden && $('load').hidden }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start);
 else start(window.claude?.hot?.data ?? {});

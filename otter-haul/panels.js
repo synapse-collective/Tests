@@ -5,7 +5,7 @@ const MODES = { spin: 'Spin', stop: 'Stop', skip: 'Skip', refill: 'Get coins' };
 function ui() {
   const bet = BETS[bi], mode = running.length ? 'stop' : busy ? 'skip' : save.bal < BETS[0] ? 'refill' : 'spin';
   $('bal').textContent = fmt(bal);
-  $('bet').textContent = fmt(bet);
+  $('bet').textContent = fmt(spinCost());
   if ($('spin').dataset.mode !== mode) {
     $('spin').dataset.mode = mode;
     $('spin').querySelector('i').innerHTML = ICONS[mode];
@@ -16,6 +16,9 @@ function ui() {
   $('betBox').disabled = busy;
   $('buy').disabled = busy || !!auto;
   $('buyDive').disabled = busy || !!auto;
+  $('extra').disabled = busy || !!auto;
+  $('extra').setAttribute('aria-pressed', extra);
+  $('extraCost').textContent = fmt(bet * EXTRA_BET);
   $('buyCost').textContent = fmt(bet * BUY);
   $('diveCost').textContent = fmt(bet * BUY_DIVE);
   $('auto').classList.toggle('on', !!auto);
@@ -28,7 +31,7 @@ function paintToggles() {
   $('mute').setAttribute('aria-label', { all: 'Sound: music and effects', sfx: 'Sound: effects only', off: 'Sound: off' }[soundMode]);
   $('fast').setAttribute('aria-pressed', turbo);
 }
-const savePrefs = () => write('otterHaulPrefs', { bi, turbo, soundMode, skipTitle: $('skipTitle').checked });
+const savePrefs = () => write('otterHaulPrefs', { bi, turbo, extra, soundMode, skipTitle: $('skipTitle').checked });
 function setBet(i) {
   bi = Math.max(0, Math.min(BETS.length - 1, i));
   clearWins();
@@ -41,7 +44,8 @@ $('mute').innerHTML = ICONS.sound;
 $('book').innerHTML = ICONS.log;
 $('help').innerHTML = ICONS.info;
 $('fast').innerHTML = ICONS.turbo;
-$('mascot').innerHTML = pic('hero') + pic('captain');
+// a close-up of the Captain on tall screens, all of him on wide ones
+document.querySelectorAll('#mascot, .hero').forEach(host => { host.innerHTML = actor('hero') + actor('captain'); alive.add(host); });
 [...$('floats').children].forEach(li => { li.innerHTML = pic('otter'); });
 for (let i = 0; i < 14; i++) {
   const b = el('i'), size = 4 + Math.random() * 12;
@@ -54,6 +58,13 @@ $('cab').onclick = () => { if (busy) spin(); };
 $('less').onclick = () => { sfx.press(); setBet(bi - 1); };
 $('more').onclick = () => { sfx.press(); setBet(bi + 1); };
 $('fast').onclick = () => { turbo = !turbo; sfx.press(); say(turbo ? 'Turbo on' : 'Turbo off'); paintToggles(); savePrefs(); };
+$('extra').onclick = () => {
+  extra = !extra;
+  sfx[extra ? 'lantern' : 'press'](0);
+  say(extra ? `Extra bet on: ${fmt(spinCost())} a spin` : 'Extra bet off');
+  ui();
+  savePrefs();
+};
 $('mute').onclick = () => {
   soundMode = { all: 'sfx', sfx: 'off', off: 'all' }[soundMode];
   audio.levels();
@@ -84,7 +95,7 @@ function chips(host, options, chosen, choose) {
 }
 
 $('betBox').onclick = () => {
-  chips($('bets'), BETS.map((b, i) => [i, fmt(b)]), bi, i => { setBet(i); $('betPick').close(); });
+  chips($('bets'), BETS.map((b, i) => [i, fmt(spinCost(i))]), bi, i => { setBet(i); $('betPick').close(); });
   $('betPick').showModal();
 };
 
@@ -130,9 +141,10 @@ $('buy').onclick = () => buyFeature('bonus');
 $('buyDive').onclick = () => buyFeature('dive');
 
 function tooDear(cost) {
-  const fits = BETS.findLastIndex(b => b <= save.bal);
-  if (cost > BETS[bi]) return ask({ title: 'Not enough coins', text: `That costs ${fmt(cost)} and you have ${fmt(save.bal)}. Try it at a lower bet.`, yes: 'Back to the reels', art: 'coin', onYes: () => {} });
-  ask({ title: 'Lower your bet?', text: `You have ${fmt(save.bal)} coins left, less than your bet of ${fmt(BETS[bi])}.`, yes: `Bet ${fmt(BETS[fits])}`, art: 'coin', onYes: () => setBet(fits) });
+  const fits = BETS.findLastIndex((b, i) => spinCost(i) <= save.bal);
+  if (fits < 0) return ask({ title: 'Turn off the extra bet?', text: `You have ${fmt(save.bal)} coins left, too few for a spin with the extra bet.`, yes: 'Turn it off', art: 'coin', onYes: () => $('extra').click() });
+  if (cost > spinCost()) return ask({ title: 'Not enough coins', text: `That costs ${fmt(cost)} and you have ${fmt(save.bal)}. Try it at a lower bet.`, yes: 'Back to the reels', art: 'coin', onYes: () => {} });
+  ask({ title: 'Lower your bet?', text: `You have ${fmt(save.bal)} coins left, less than your bet of ${fmt(cost)}.`, yes: `Bet ${fmt(spinCost(fits))}`, art: 'coin', onYes: () => setBet(fits) });
 }
 function outOfCoins() {
   ask({ title: 'Out of coins', text: `Every captain has a bad day. Take ${fmt(START_COINS)} play coins and get back out there.`, yes: `Take ${fmt(START_COINS)} coins`, art: 'hero', onYes: () => {
@@ -155,6 +167,7 @@ function fillRules() {
     ['otter', '<b>Captain Otter</b> is wild for every paying symbol. On any spin, each otter also reels in the value of every fish on screen.'],
     ['lantern', `<b>Lanterns</b>: 3, 4 or 5 start ${[3, 4, 5].map(freeSpinsFor).join(', ').replace(/, (\d+)$/, ' or $1')} free spins.`],
     ['chest', `<b>Chests</b>: 3 or more start a treasure dive. Pick from ${CHESTS.length} chests. ${CHESTS.filter(x => x[0] === 'coins').length} hold ${coins(CHESTS[0][1])} to ${coins(Math.max(...CHESTS.map(x => x[1])))} coins, one holds a pearl that doubles your haul, and ${CHESTS.filter(x => x[0] === 'crab').length} hide crabs. The second crab ends the dive. A dive always pays at least ${coins(MIN_DIVE)}.`],
+    ['lantern', `<b>Extra bet</b>: a spin costs ${fmt(bet * EXTRA_BET)} instead of ${fmt(bet)}, and free spins and dives come more than twice as often. Wins are still counted on ${fmt(bet)}.`],
     ['pelican', '<b>The pelican</b> may fly over after any spin and drop otters where they make a winning line.'],
     ['hook', '<b>The hook</b> may pull up a third lantern when two have landed.']
   ].map(row).join('');
@@ -177,7 +190,7 @@ function fillRules() {
     }).join('') + `</svg><span>${i + 1}</span></li>`).join('');
   $('notes').innerHTML = [
     'Line wins, fish and features are added together.',
-    `Over a very long time the game pays back about ${RETURNS.play}% of what is bet. Bought free spins pay back about ${RETURNS.bonus}%, and bought dives about ${RETURNS.dive}%.`,
+    `Over a very long time the game pays back about ${RETURNS.play}% of what is bet, with or without the extra bet. Bought free spins pay back about ${RETURNS.bonus}%, and bought dives about ${RETURNS.dive}%.`,
     'Tap the reels or press Space to stop them early or to skip ahead.',
     'If you close the game in the middle of free spins or a dive, it carries on from there next time.',
     'Play coins only. They cannot be bought, sold or cashed in.'

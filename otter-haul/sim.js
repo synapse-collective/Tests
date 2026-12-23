@@ -1,4 +1,4 @@
-// Payout simulation. Usage: node sim.js [spins] [seed]
+// Payout simulation. Usage: node sim.js [spins] [seed] [extra]. With 'extra' every spin has the extra bet on.
 const m = require('./math.js');
 let seed = +process.argv[3] || 1;
 const rand = () => {
@@ -7,7 +7,7 @@ const rand = () => {
   t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 };
-const N = +process.argv[2] || 1e6;
+const N = +process.argv[2] || 1e6, extra = process.argv[4] === 'extra', cost = extra ? m.EXTRA_BET : 1;
 function play(spins) {
   const boost = m.rollBoosts(rand), b = m.newBonus(spins, boost);
   let n = 0;
@@ -22,7 +22,7 @@ function dive() {
 }
 let base = 0, caught = 0, catches = 0, pelican = 0, dives = 0, bonus = 0, hits = 0, triggers = 0, hooks = 0, dived = 0, pelicans = 0, bought = 0;
 for (let i = 0; i < N; i++) {
-  const t = m.surprise(m.spinGrid(rand), rand), line = m.evaluate(t.grid).total, scoop = m.catchFish(t.grid).catchWin, w = line + scoop;
+  const t = m.surprise(m.spinGrid(rand, { extra }), rand), line = m.evaluate(t.grid).total, scoop = m.catchFish(t.grid).catchWin, w = line + scoop;
   if (t.type === 'pelican') { pelican += w; pelicans++; } else { base += line; caught += scoop; }
   if (scoop) catches++;
   if (t.type === 'hook') hooks++;
@@ -33,7 +33,7 @@ for (let i = 0; i < N; i++) {
 }
 const B = Math.round(N / 20);
 for (let i = 0; i < B; i++) bought += play(8);
-const share = x => +(x / N).toFixed(4), oneIn = n => Math.round(N / n);
-console.log(JSON.stringify({ rtp: share(base + caught + pelican + dives + bonus), base: share(base), catch: share(caught), pelican: share(pelican), dive: share(dives), bonus: share(bonus),
+const share = x => +(x / N).toFixed(4), paid = x => share(x / cost), oneIn = n => Math.round(N / n);
+console.log(JSON.stringify({ rtp: paid(base + caught + pelican + dives + bonus), base: paid(base), catch: paid(caught), pelican: paid(pelican), dive: paid(dives), bonus: paid(bonus),
   hitRate: share(hits), catchRate: share(catches), bonusOneIn: oneIn(triggers), hookOneIn: oneIn(hooks), diveOneIn: oneIn(dived), diveAvg: +(dives / dived).toFixed(2),
   pelicanOneIn: oneIn(pelicans), pelicanAvg: +(pelican / pelicans).toFixed(2), boughtRtp: +(bought / B / m.BUY).toFixed(4), boughtDiveRtp: +(dives / dived / m.BUY_DIVE).toFixed(4) }, null, 1));

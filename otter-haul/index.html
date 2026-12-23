@@ -32,6 +32,7 @@
    <div id="plates">
     <button id="buy" class="plate"><small>Buy free spins</small><b id="buyCost">0</b></button>
     <button id="buyDive" class="plate sea"><small>Buy treasure dive</small><b id="diveCost">0</b></button>
+    <button id="extra" class="plate slim" aria-pressed="false"><small>Extra bet <b id="extraCost">0</b></small><i></i><span>Bonuses 2× as often</span></button>
    </div>
    <div id="hud" hidden>
     <div class="spins"><small>Free spins</small><b id="left">8</b></div>
@@ -78,7 +79,7 @@
 
 <div id="award" role="dialog" aria-modal="true" aria-labelledby="awardTitle" tabindex="-1" hidden>
  <div class="burst"></div>
- <picture class="hero"><source media="(min-aspect-ratio: 1/1)" srcset="img/captain.webp"><img src="img/hero.webp" alt=""></picture>
+ <div class="hero" aria-hidden="true"></div>
  <div class="card">
   <p>You have won</p>
   <b id="awardSpins" class="gold">8</b>
@@ -100,7 +101,7 @@
 
 <div id="intro" hidden>
  <img class="logo" src="img/logo.webp" alt="Otter Haul">
- <picture class="hero"><source media="(min-aspect-ratio: 1/1)" srcset="img/captain.webp"><img src="img/hero.webp" alt=""></picture>
+ <div class="hero" aria-hidden="true"></div>
  <ul id="features">
   <li><img src="img/lantern.webp" alt=""><b>Free spins</b><span>3 lanterns. Every catch pays up to ×5.</span></li>
   <li><img src="img/legend.webp" alt=""><b>Lagoon King</b><span>Reel him in for 50× your bet.</span></li>
@@ -146,7 +147,7 @@
 
 <dialog id="betPick" class="small" aria-labelledby="betTitle">
  <header><h2 id="betTitle">Your bet</h2><form method="dialog"><button aria-label="Close">×</button></form></header>
- <div class="sheet"><div class="chips" id="bets"></div><p>Every spin plays all 10 lines.</p></div>
+ <div class="sheet"><div class="chips" id="bets"></div><p>What one spin costs. Every spin plays all 10 lines.</p></div>
 </dialog>
 
 <dialog id="autoPick" class="small" aria-labelledby="autoTitle">
@@ -172,6 +173,7 @@
 <script src="art.js"></script>
 <script src="sound.js"></script>
 <script src="fx.js"></script>
+<script src="alive.js"></script>
 <script src="game.js"></script>
 <script src="log.js"></script>
 <script src="dive.js"></script>

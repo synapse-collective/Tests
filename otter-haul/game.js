@@ -11,6 +11,8 @@ let bal = save.bal; // what the credit meter shows
 let bi = 1, busy = false, bonus = null;
 let auto = null, autoTimer = 0;
 let running = [];   // reel animations in flight
+let extra = false;  // the extra bet: a dearer spin with more lanterns and chests
+const spinCost = (i = bi) => BETS[i] * (extra ? EXTRA_BET : 1);
 
 /* ---------- reels ---------- */
 const reels = Array.from({ length: COLS }, () => {
@@ -22,16 +24,16 @@ const reels = Array.from({ length: COLS }, () => {
 let grid = spinGrid(Math.random);
 // fish are drawn as the species their value stands for
 function cell(x) {
-  const id = x.s === 'fish' ? speciesOf(x.v) : x.s, node = el('div', 'cell', pic(id, NAMES[id]) + (x.v ? `<b>${short(x.v * BETS[bi])}</b>` : ''));
+  const id = x.s === 'fish' ? speciesOf(x.v) : x.s, node = el('div', 'cell', actor(id, NAMES[id]) + (x.v ? `<b>${short(x.v * BETS[bi])}</b>` : ''));
   node.dataset.s = x.s;
   if (x.v) node.dataset.fish = id;
-  return node;
+  return alive.add(node);
 }
 const show = () => reels.forEach((s, c) => s.replaceChildren(...grid[c].map(cell)));
 const cellAt = key => { const [c, r] = key.split(',').map(Number); return reels[c].children[r]; };
 const allCells = () => reels.flatMap((s, c) => [...s.children].map((node, r) => ({ node, key: c + ',' + r })));
 const mark = (keys, cls = 'win') => keys.forEach(k => cellAt(k).classList.add(cls));
-const unmark = () => { $('reels').classList.remove('lit'); allCells().forEach(({ node }) => { node.classList.remove('win', 'dim', 'collect'); node.querySelector('.tally')?.remove(); }); };
+const unmark = () => { $('reels').classList.remove('lit'); allCells().forEach(({ node }) => { node.classList.remove('win', 'dim', 'collect', 'taken'); node.querySelector('.tally')?.remove(); }); };
 
 async function animate(next) {
   clearWins();
@@ -65,16 +67,17 @@ async function animate(next) {
         { transform: 'translateY(0)' }], { duration });
       running.push(a);
       ui();
-      const flash = slow[c] && setTimeout(() => { if (a.playState === 'running') { reel.classList.add('tense'); sfx.tense(); } }, Math.max(0, duration - 1300 / pace));
+      const flash = slow[c] && setTimeout(() => { if (a.playState === 'running') { reel.classList.add('tense'); $('reels').classList.add('waiting'); sfx.tense(); } }, Math.max(0, duration - 1300 / pace));
       await a.finished;
       clearTimeout(flash);
       reel.classList.remove('tense');
     }
     strip.replaceChildren(...landing);
     reel.classList.remove('rolling');
+    if (c === COLS - 1) $('reels').classList.remove('waiting');
     sfx.stop(c);
     next[c].forEach((x, r) => {
-      if (SCATTERS.includes(x.s) || x.s === 'otter' || x.s === 'fish') landing[r].classList.add('land');
+      if (SCATTERS.includes(x.s) || x.s === 'otter' || x.s === 'fish') { landing[r].classList.add('land'); alive.act(landing[r], 'land'); }
       if (SCATTERS.includes(x.s)) { sfx[x.s](lit[x.s]++); sparkle(landing[r], 18); }
       if (x.v && speciesOf(x.v) === 'legend') { sfx.legend(); shake(); sparkle(landing[r], 30, '#e77bff'); }
     });
@@ -132,16 +135,24 @@ function clearWins() {
 }
 
 /* ---------- otters reeling in fish ---------- */
-// a value floating from a fish to the otter
-function fly(from, to, text) {
-  const [x0, y0] = centre(from), [x1, y1] = centre(to), prize = el('span', 'fly');
-  prize.textContent = text;
-  $('fx').append(prize);
-  const at = (x, y, s) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s})`;
-  const a = prize.animate([{ transform: at(x0, y0, .8) }, { transform: at((x0 + x1) / 2, (y0 + y1) / 2 - 34, 1.35), offset: .5 }, { transform: at(x1, y1, .7) }],
-    { duration: calm.matches || hurry ? 0 : 480 / (turbo ? 2.2 : 1), easing: 'ease-in', fill: 'forwards' });
-  flights.add(a);
-  return a.finished.then(() => { flights.delete(a); prize.remove(); });
+// The otter casts a line to a fish and pulls it in, value and all.
+function fly(from, to, fish, text) {
+  const [x0, y0] = centre(from), [x1, y1] = centre(to), far = Math.hypot(x1 - x0, y1 - y0);
+  const prize = el('div', 'fly', `${actor(speciesOf(fish.v))}<b></b>`), line = el('i', 'line');
+  prize.lastChild.textContent = text;
+  $('fx').append(line, prize);
+  const at = (x, y, s, r = 0) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s}) rotate(${r}deg)`;
+  const tilt = `translate(${x1}px, ${y1}px) rotate(${Math.atan2(y0 - y1, x0 - x1)}rad)`, reach = k => `${tilt} scaleX(${far * k})`;
+  const back = [x0 - (x1 - x0) * .08, y0 - (y1 - y0) * .08];
+  const time = { duration: calm.matches || hurry ? 0 : 620 / (turbo ? 2.2 : 1), fill: 'both' };
+  const moves = [
+    // the fish takes the hook, tugs back, then comes in
+    prize.animate([{ transform: at(x0, y0, 1) }, { transform: at(x0, y0, 1.08, 4), offset: .25, easing: 'ease-out' }, { transform: at(...back, 1.18, -7), offset: .45, easing: 'ease-in' }, { transform: at(x1, y1, .45, 8) }], time),
+    line.animate([{ transform: reach(0), easing: 'ease-out' }, { transform: reach(1), offset: .25, easing: 'ease-out' }, { transform: reach(1.08), offset: .45, easing: 'ease-in' }, { transform: reach(0) }], time)];
+  moves.forEach(a => flights.add(a));
+  alive.add(prize);
+  alive.hook(prize, true);
+  return Promise.all(moves.map(a => a.finished)).then(() => { moves.forEach(a => flights.delete(a)); prize.remove(); line.remove(); });
 }
 
 // each otter in turn pulls in every fish on screen
@@ -154,10 +165,11 @@ async function playCatch(result, start, most) {
     sfx.king();
     shake();
     particles.fountain(50);
-    await banner(`${king.v}× catch!`, 'You hooked the Lagoon King', 2300, pic('legend'));
+    await banner(`${king.v}× catch!`, 'You hooked the Lagoon King', 2300, actor('legend'));
   }
   const gap = Math.max(60, Math.min(160, 900 / result.fish.length));
   let total = 0, pops = 0;
+  result.fish.forEach(f => alive.hook(cellAt(f.key), true));
   for (const catcher of result.otters) {
     const home = cellAt(catcher.key), tally = el('b', 'tally');
     tally.hidden = true;
@@ -168,13 +180,16 @@ async function playCatch(result, start, most) {
     await Promise.all(result.fish.map(async (f, i) => {
       await wait(i * gap);
       const value = f.v * result.mult * bet;
-      restart(cellAt(f.key), 'land');
-      await fly(f.key, catcher.key, short(value));
+      cellAt(f.key).classList.add('taken');
+      await fly(f.key, catcher.key, f, short(value));
+      if (catcher !== result.otters.at(-1)) cellAt(f.key).classList.remove('taken');
       mine += value;
       total += value;
       tally.hidden = false;
       tally.textContent = short(mine);
       restart(home, 'gulp');
+      alive.act(home, 'gulp');
+      mood('gulp');
       if (!hurry) sparkle(home, 8);
       setWin(Math.min(start + total, most));
       restart($('winBox'), 'bump');
@@ -183,7 +198,7 @@ async function playCatch(result, start, most) {
     home.classList.remove('collect');
     await wait(220);
   }
-  allCells().forEach(({ node }) => node.classList.remove('dim'));
+  allCells().forEach(({ node }) => node.classList.remove('dim', 'taken'));
 }
 
 /* ---------- helping hands ---------- */
@@ -202,7 +217,7 @@ async function pelican(t) {
   say('The pelican is dropping otters!');
   sfx.pelican();
   if (!calm.matches && !hurry) {
-    const bird = el('div', 'pelican', pic('pelican')), w = $('board').clientWidth;
+    const bird = alive.add(el('div', 'pelican', actor('pelican'))), w = $('board').clientWidth;
     $('fx').append(bird);
     const a = bird.animate([{ transform: `translate(${-w * .55}px, ${w * .06}px) rotate(4deg)` }, { transform: `translate(${w * .12}px, ${w * .02}px) rotate(-3deg)`, offset: .35 },
       { transform: `translate(${w * .5}px, ${w * .07}px) rotate(3deg)`, offset: .62 }, { transform: `translate(${w * 1.2}px, ${-w * .1}px) rotate(-10deg)` }],
@@ -325,7 +340,7 @@ async function playBonus(round, resumed) {
     clearWins();
   }
   const paid = Math.round(state.won * bet), otters = state.otters - (state.boost.head ? 1 : 0);
-  if (state.won >= CAP) await banner('Maximum win!', `${fmt(CAP)}× your bet. The lagoon is empty.`, 3500, pic('legend'));
+  if (state.won >= CAP) await banner('Maximum win!', `${fmt(CAP)}× your bet. The lagoon is empty.`, 3500, actor('legend'));
   await wait(400);
   await celebrate({ title: 'Free spins haul', amount: paid, bet, art: 'hero', hold: 4000, list: [
     `${otters} ${otters === 1 ? 'otter' : 'otters'} went fishing`, ...[...new Set(fresh)].map(id => `New in your log: ${NAMES[id]}`)] });
@@ -372,7 +387,7 @@ async function spin(buying = null) {
   clearTimeout(autoTimer);
   clearInterval(tipTimer);
   if (save.bal < BETS[0]) return outOfCoins();
-  const bet = BETS[bi], cost = Math.round(bet * (buying === 'bonus' ? BUY : buying === 'dive' ? BUY_DIVE : 1));
+  const bet = BETS[bi], cost = Math.round(buying === 'bonus' ? bet * BUY : buying === 'dive' ? bet * BUY_DIVE : spinCost());
   if (save.bal < cost) {
     auto = null;
     ui();
@@ -382,7 +397,7 @@ async function spin(buying = null) {
   hurry = false;
 
   // settle the whole spin first, then show it
-  const first = spinGrid(Math.random);
+  const first = spinGrid(Math.random, { extra });
   if (buying) {
     first.forEach(col => col.forEach(x => { if (SCATTERS.includes(x.s)) x.s = 'jack'; }));
     [0, 2, 4].forEach(c => { first[c][1] = { s: buying === 'bonus' ? 'lantern' : 'chest', v: 0 }; });
@@ -450,7 +465,7 @@ async function trigger(cells, text) {
   await wait(1700);
 }
 // Between spins the message bar passes on a few tips.
-const TIPS = ['Spin to win!', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it'];
+const TIPS = ['Spin to win!', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
 let tipTimer = 0, tip = 0;
 function chat() {
   clearInterval(tipTimer);
@@ -462,7 +477,7 @@ function done(total) {
   busy = false;
   if (auto) {
     auto.left--;
-    if (!auto.left || (auto.win && total >= auto.win) || bal < Math.max(auto.floor, BETS[bi])) {
+    if (!auto.left || (auto.win && total >= auto.win) || bal < Math.max(auto.floor, spinCost())) {
       auto = null;
       say('Autoplay finished');
     } else autoTimer = setTimeout(() => spin(), turbo ? 300 : shownWins.length ? 1300 : 650);

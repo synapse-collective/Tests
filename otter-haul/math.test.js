@@ -156,6 +156,18 @@ test('the pelican drops 2 or 3 otters that always win, and spares lanterns and c
   }
 });
 
+test('the extra bet makes lanterns and chests more common and is a whole number of coins', () => {
+  const count = extra => {
+    let seed = 5, n = 0;
+    const rand = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+    for (let i = 0; i < 20000; i++) n += m.spinGrid(rand, { extra }).flat().filter(x => m.SCATTERS.includes(x.s)).length;
+    return n;
+  };
+  const more = count(true) / count(false);
+  assert.ok(more > 1.3 && more < m.EXTRA_SCATTERS, `${more}`);
+  for (const bet of m.BETS) assert.strictEqual(bet * m.EXTRA_BET % 1, 0);
+});
+
 test('no surprise when a bonus has already landed', () => {
   assert.strictEqual(m.surprise(grid('lantern lantern lantern queen king', B, A), () => 0).type, null);
   assert.strictEqual(m.surprise(grid('chest chest chest queen king', B, A), () => 0).type, null);

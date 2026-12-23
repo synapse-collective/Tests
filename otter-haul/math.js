@@ -14,6 +14,8 @@ const SYMBOLS = [
   ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.5]];
 // At most one of each of these lands on a reel, and none in free spins.
 const SCATTERS = ['lantern', 'chest'];
+// The extra bet costs half as much again and makes the scatters this much more common.
+const EXTRA_BET = 1.5, EXTRA_SCATTERS = 1.485;
 // Free spins draw from the same weights, except for these.
 const FREE_SPIN_WEIGHTS = { fish: 11, otter: 2.7 };
 const PAY = Object.fromEntries(SYMBOLS.filter(s => s.length > 2).map(s => [s[0], s.slice(2)]));
@@ -32,7 +34,7 @@ const fishValue = rand => pick(FISH, rand)[0];
 // A grid is a list of reels, each a list of {s: symbol, v: fish value}.
 function spinGrid(rand, boost = {}, bonus = false) {
   const pool = SYMBOLS.filter(x => !(bonus && SCATTERS.includes(x[0]))).map(x => [x[0],
-    (bonus && FREE_SPIN_WEIGHTS[x[0]] || x[1]) * (x[0] === 'fish' && boost.fish ? 1.5 : x[0] === 'otter' && boost.otters ? 1.4 : 1)]);
+    (bonus && FREE_SPIN_WEIGHTS[x[0]] || x[1]) * (x[0] === 'fish' && boost.fish ? 1.5 : x[0] === 'otter' && boost.otters ? 1.4 : boost.extra && SCATTERS.includes(x[0]) ? EXTRA_SCATTERS : 1)]);
   return Array.from({ length: COLS }, () => {
     let left = pool;
     return Array.from({ length: ROWS }, () => {
@@ -184,5 +186,5 @@ function bonusStep(b, grid) {
 if (typeof module === 'object') {
   module.exports = { ROWS, COLS, LINES, CAP, BUY, BUY_DIVE, RETURNS, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
     MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, catchFish, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep,
-    SCATTERS, surprise, CHESTS, LIVES, MIN_DIVE, newDive, openChest, SPECIES, speciesOf };
+    SCATTERS, EXTRA_BET, EXTRA_SCATTERS, surprise, CHESTS, LIVES, MIN_DIVE, newDive, openChest, SPECIES, speciesOf };
 }

@@ -13,13 +13,14 @@
   };
 
   // White status bar icons over the player, Loops and the dark theme; dark icons otherwise.
+  // The navigation buttons always sit on the page colour, so they only follow the theme.
   const night = window.matchMedia('(prefers-color-scheme: dark)');
   let sent = null;
   const syncBars = () => {
     const mode = V.state.settings.mode, dark = mode === 'dark' || (mode === 'system' && night.matches);
     const loops = $('app').dataset.view === 'loops' && $('searchPage').hidden;
     const white = dark || loops || !$('watch').hidden;
-    if (white !== sent) { sent = white; phone.bars(white); }
+    if (`${white} ${dark}` !== sent) { sent = `${white} ${dark}`; phone.bars(white, dark); }
   };
   const watcher = new MutationObserver(syncBars);
   [$('app'), $('watch'), $('searchPage'), root].forEach(el => watcher.observe(el, { attributes: true, attributeFilter: ['hidden', 'data-view', 'data-mode'] }));

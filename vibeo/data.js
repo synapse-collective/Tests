@@ -38,10 +38,13 @@
       '<path d="M8 31V18h7v13zm9 0V9h7v22zm9 0V15h6v16z" fill="#ffd6ec"/>'),
   ].map(c => [c.id, c]));
 
-  V.categories = ['All', 'Food', 'Outdoors', 'Music', 'Science', 'Tech', 'Sport', 'Travel', 'Calm', 'Craft'];
+  V.categories = ['All', 'Live', 'Food', 'Outdoors', 'Music', 'Science', 'Tech', 'Sport', 'Travel', 'Calm', 'Craft'];
 
   const video = (id, ch, title, views, age, dur, scene, seed, cat, likes, comments, desc, extra) =>
     Object.assign({ id, ch, title, views, age, dur, scene, seed, cat, likes, comments, desc }, extra);
+
+  const live = (id, ch, title, watching, scene, seed, cat, likes, desc) =>
+    ({ id, ch, title, watching, scene, seed, cat, likes, desc, live: true, views: 0, age: 'live now', dur: 0, comments: 0, thumbAt: 40 });
 
   V.videos = [
     video('broth', 'norinook', 'I made ramen broth for 12 hours so you can do it in 3', 2400000, '2 days ago', 754, 'ramen', 7, 'Food', 96000, 4210,
@@ -86,6 +89,13 @@
     video('ollie', 'kickflipclub', 'How to ollie higher: the part everyone skips', 1500000, '9 months ago', 351, 'skate', 14, 'Sport', 64000, 2100,
       'It is the front foot. It is nearly always the front foot.'),
   ];
+
+  V.videos.splice(4, 0, live('rainlive', 'lowtideradio', 'Rain on the window, all day and all night', 12400, 'rain', 17, 'Calm', 88000,
+    'Always on. Leave it open while you work, read or fall asleep.'));
+  V.videos.splice(9, 0, live('firelive', 'alderandash', 'Campfire until it burns out', 3100, 'campfire', 27, 'Outdoors', 9400,
+    'We lit it at sunset and we are not going to bed first. Come and sit down.'));
+  V.videos.splice(14, 0, live('citylive', 'neonpostcards', 'City skyline cam, tonight', 1850, 'city', 31, 'Travel', 6200,
+    'One camera on one rooftop. Nothing happens, beautifully.'));
 
   const loop = (id, ch, caption, scene, seed, dur, likes, comments) =>
     ({ id, ch, title: caption, caption, scene, seed, dur, likes, comments, loop: true, thumbAt: dur * 0.4 });
@@ -134,11 +144,34 @@
     c('rowan', 'No shouting, no jump cuts. Bless you.', 910, '3 weeks ago'),
   ];
   V.videoComments = {
-    broth: [c('Hana', 'Did the 3-hour version tonight. My flat smells like a ramen shop and I regret nothing.', 3100, '1 day ago'), c('Dev P.', '“Season the bowl, not the pot” just changed how I cook.', 986, '1 day ago')],
+    broth: [c('Hana', 'Did the 3-hour version tonight. My flat smells like a ramen shop and I regret nothing.', 3100, '1 day ago'), c('Marta', 'The part at 6:50 about the tare is what I was missing.', 1450, '1 day ago'), c('Dev P.', '“Season the bowl, not the pot” just changed how I cook.', 986, '1 day ago')],
     tuesday: [c('ops_oli', 'It is always the date format. Always.', 5400, '3 weeks ago'), c('Nadia', 'I have a bug that only happens when my manager is watching.', 2100, '2 weeks ago')],
     sunrise: [c('Elin', 'The moment the light hits the far ridge. Wow.', 640, '4 days ago')],
     mars: [c('Kofi', 'So I would be 14 on Mars. Great news.', 830, '2 weeks ago')],
     rainy: [c('exam_week', 'Hour three of looping this. The cat is my study partner now.', 4200, '1 month ago')],
+    firstsong: [c('Beth', 'Learned it on my lunch break. My colleagues clapped.', 2700, '3 months ago')],
     dropin: [c('old_knees', 'Starting at 34 next week. This helped more than you know.', 512, '3 days ago')],
+  };
+
+  const post = (id, ch, text, age, likes, poll) => ({ id: `post-${id}`, ch, text, age, likes, poll });
+  V.posts = [
+    post('nori1', 'norinook', 'Filming on Thursday. What should go in the pot?', '5 hours ago', 8200, [['Miso with corn', 6100], ['Spicy sesame', 9400], ['Clear chicken', 3300]]),
+    post('orbit1', 'orbitlab', 'Next explainer: pick the question you have always wanted answered.', '1 day ago', 15000, [['Why is space dark?', 21000], ['Do planets have a sound?', 12800], ['How big is a galaxy?', 9900]]),
+    post('alder1', 'alderandash', 'The van passed its inspection. We are as surprised as you are.', '2 days ago', 6400),
+    post('kick1', 'kickflipclub', 'Meet-up on Saturday morning. Beginners first, pads on, no filming unless you ask.', '3 days ago', 2100),
+    post('clay1', 'clayday', 'The kiln is open and one bowl did not make it. Which glaze next?', '4 days ago', 1700, [['Sea green', 880], ['Speckled cream', 1240]]),
+    post('commit1', 'midnightcommit', 'Be honest. When do you test?', '6 days ago', 11000, [['Before I push', 4200], ['After I push', 9800], ['When someone calls me', 13100]]),
+    post('court1', 'halfcourt', 'Day 31. Still counting the misses.', '1 week ago', 3900),
+    post('piano1', 'paperharbor', 'A reminder that ten slow minutes beat an hour of rushing.', '1 week ago', 7300),
+    post('tide1', 'lowtideradio', 'The cat has been fed. The stream continues.', '1 week ago', 24000),
+    post('neon1', 'neonpostcards', 'New rooftop, new camera, same quiet.', '2 weeks ago', 1200),
+  ];
+
+  V.chatNames = ['Ines', 'pocket_lint', 'Tomasz', 'slow_sunday', 'Amara', 'kettle_on', 'Yuki', 'Ben H.', 'moth.club', 'Carla', 'number_nine', 'Olu', 'fernweh', 'Dina', 'softbackpack'];
+  V.chatLines = {
+    any: ['hello from a very late lunch', 'just joined, what did I miss?', 'this is my whole evening now', 'hi everyone', 'first time here, staying', 'volume up, lights off', 'good night from here', 'who else has this on a second screen?', 'back again', 'so calm'],
+    rain: ['the cat moved!!', 'it is raining here too, double rain', 'finished my essay to this', 'which window is this, I want to live there', 'cat update: asleep', 'this fixed my headache'],
+    campfire: ['put another log on', 'I can almost smell it', 'who brought the marshmallows', 'that pop made me jump', 'stars look great tonight', 'someone save me a seat'],
+    city: ['someone is still up on the ninth floor', 'spotted the tram', 'that window has been on for hours', 'the lights look like a tiny circuit board', 'I used to live near here', 'waiting for the last tram'],
   };
 })();

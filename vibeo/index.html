@@ -4,12 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vibeo video app</title>
-<meta name="claude:search" content="Vibeo is a phone video app demo, similar to YouTube's mobile app, with its own name and look. Browse a feed, swipe through short vertical Loops, watch in a working player with a mini player, search, follow channels, comment, and add a video from your device. All channels and videos are made up.">
+<meta name="claude:search" content="Vibeo is a phone video app demo, similar to YouTube's mobile app, with its own name and look. Browse a feed, swipe through short vertical Loops, watch in a working player with a mini player, join live streams with chat, build playlists, vote in channel polls, search, follow channels, comment, and add a video from your device. All channels, videos and chat are made up.">
 <meta name="theme-color" content="#17122B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8.04' y='2' width='9' height='26' rx='4.5' transform='rotate(-24 12.54 15)' fill='%23FFAE1F'/%3E%3Crect x='14.96' y='2' width='9' height='26' rx='4.5' transform='rotate(24 19.46 15)' fill='%23E8408A'/%3E%3Ccircle cx='16' cy='22.8' r='4.5' fill='%23FF7659'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,12 +22,13 @@
         <video id="fileVideo" playsinline hidden></video>
       </div>
       <div id="captions" class="captions"></div>
+      <div class="boost-tag" aria-hidden="true">2× speed</div>
       <div id="dbl" class="dbl" aria-hidden="true"></div>
       <div id="controls" class="controls"></div>
       <div id="upnext" class="upnext" hidden></div>
       <div id="scrub" class="scrub" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
-        <div id="track" class="track"><i id="fill"></i><b id="knob"></b></div>
-        <span id="bubble" class="bubble" hidden></span>
+        <div id="track" class="track"><i id="fill"></i><span id="ticks"></span><b id="knob"></b></div>
+        <span id="bubble" class="bubble" hidden><canvas id="bubbleCanvas" width="240" height="135" aria-hidden="true"></canvas><span id="bubbleText"></span></span>
       </div>
     </div>
     <div id="watchBody" class="watch-body"></div>
@@ -46,9 +44,15 @@
 <script src="scenes.js"></script>
 <script src="sound.js"></script>
 <script src="core.js"></script>
+<script src="uploads.js"></script>
 <script src="views.js"></script>
+<script src="playlists.js"></script>
+<script src="posts.js"></script>
+<script src="live.js"></script>
+<script src="comments.js"></script>
 <script src="player.js"></script>
 <script src="loops.js"></script>
+<script src="native.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

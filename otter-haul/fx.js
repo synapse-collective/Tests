@@ -119,15 +119,38 @@ function setWin(value, bump) {
 // The Captain beside the reels: 'cast', 'cheer' or 'gulp'.
 function mood(name) { alive.act($('mascot'), name); }
 
-async function banner(title, sub, ms = 1100, art = '') {
+async function banner(title, sub, ms = 1100, art = '', look = art ? 'royal' : '') {
   const b = $('banner');
-  b.classList.toggle('royal', !!art);
+  b.className = look;
   b.innerHTML = `${art}<b class="gold">${title}</b><span>${sub}</span>`;
   alive.add(b);
   b.querySelectorAll('.actor').forEach(a => { a.dataset.mood = 'win'; });
   b.classList.add('on');
   await wait(ms);
   b.classList.remove('on');
+}
+
+// A wave rises over the whole screen and `change` runs while it hides everything. Then the water
+// clears, to be under it from now on, or drops away again when the scene is above it.
+async function wave(change, drop = false) {
+  const sea = $('wave');
+  hurry = false;
+  sfx.wave();
+  if (calm.matches) return change();
+  sea.hidden = false;
+  const pace = turbo ? 2.5 : 1, move = (frames, duration, easing) => {
+    const a = sea.animate(frames, { duration: duration / pace, easing, fill: 'both' });
+    flights.add(a);
+    return a.finished.then(() => { flights.delete(a); return a; });
+  };
+  const low = 'translateY(108vh)', high = 'translateY(0)';
+  const up = await move([{ transform: low }, { transform: high }], 900, 'cubic-bezier(.5, .05, .4, 1)');
+  await change();
+  await wait(160);
+  const out = move(drop ? [{ transform: high }, { transform: low }] : [{ opacity: 1 }, { opacity: 0 }], 800, drop ? 'cubic-bezier(.6, 0, .8, .6)' : 'ease-in');
+  up.cancel();
+  // play goes on while the last of the water clears
+  out.then(a => { a.cancel(); sea.hidden = true; });
 }
 
 /* ---------- big moments ---------- */

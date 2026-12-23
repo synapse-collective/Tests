@@ -40,7 +40,7 @@ function noise(c, out, t, dur, { from, to = from, vol, type = 'lowpass' }) {
 // sit clear of the silence that MP3 adds at both edges.
 const TUNES = { day: 50.00519, night: 72.02739 }, LOOP_FROM = .1;
 const TUNE_LEVEL = { day: .9, night: 1.2 };
-const SAMPLES = ['bigwin', 'stop', 'splash', 'scatter', 'coins', 'reel', 'chest', 'win', 'tense', 'level', 'catch', 'king', 'spin'];
+const SAMPLES = ['bigwin', 'stop', 'splash', 'scatter', 'coins', 'reel', 'chest', 'win', 'tense', 'level', 'catch', 'king', 'spin', 'horn', 'wave'];
 const MUSIC_LEVEL = .62, FX_LEVEL = 1.1;
 
 const audio = (() => {
@@ -156,6 +156,8 @@ const sfx = (() => {
     pop: n => hear('catch', { vol: .55, rate: semi(.9, Math.min(n, 12)) }, () => tone(semi(480, n), .1, { type: 'sine', vol: .11, to: semi(960, n) })),
     trophy: () => { hear('catch', { vol: .65, rate: .8 }); hear('coins', { vol: .4 }); tone(130, .3, { type: 'sine', to: 70, vol: .2 }); },
     gulp: () => tone(320, .14, { type: 'sine', to: 160, vol: .09 }),
+    horn: () => hear('horn', { vol: .8 }, () => { tone(98, 1.3, { type: 'sawtooth', vol: .09, attack: .08 }); tone(147, 1.3, { type: 'sawtooth', vol: .06, attack: .08 }); }),
+    wave: () => hear('wave', { vol: .85 }, () => wash(1.5, 300, 3000, .12)),
     splash: () => hear('splash', { vol: .8 }, () => wash(.5, 3200, 400, .1)),
     tide: () => hear('level', { vol: .9 }, () => wash(1.5, 250, 2600, .07)),
     trigger: () => { hear('level', { vol: .65, rate: 1.12 }); run([523, 659, 784, 1047, 1319, 1568], .09, { vol: .05 }); },
@@ -170,7 +172,7 @@ const sfx = (() => {
     },
     plop: () => hear('catch', { vol: .7, rate: .75 }, () => { tone(620, .12, { type: 'sine', to: 170, vol: .14 }); wash(.18, 2400, 600, .06); }),
     reel: () => hear('reel', { vol: .4 }, () => { for (let i = 0; i < 12; i++) tone(1100 + i * 45, .02, { type: 'square', vol: .022, at: i * .055 }); }),
-    dive: () => { hear('splash', { vol: .9, rate: .85 }, () => wash(1.1, 2600, 180, .14)); bubbles(9); },
+    dive: () => bubbles(9),
     creak: () => hear('chest', { vol: .5 }, () => tone(130, .18, { type: 'sawtooth', to: 230, vol: .035 })),
     loot: v => { hear('coins', { vol: .55, at: .12, rate: v >= 5 ? .9 : 1.05 }); for (let i = 0; i < Math.min(v, 8); i++) tone(1400 + Math.random() * 1400, .07, { vol: .04, at: .1 + i * .05 }); },
     pearl: () => { hear('scatter', { vol: .9 }); run([784, 1175, 1568, 2349], .08, { type: 'sine', vol: .09 }); },

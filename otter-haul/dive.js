@@ -64,9 +64,7 @@ function playDive(round, resumed) {
       chests.forEach((c, k) => { if (!dive.opened.includes(k)) { reveal(k, dive.chests[k]); c.classList.add('missed'); } });
       await wait(1700);
       await celebrate({ title: 'Treasure haul', amount: prize, bet, art: 'chest', list: [`${dive.opened.length} chests opened`, ...(dive.pearl && dive.coins ? ['Doubled by the pearl'] : [])] });
-      box.hidden = true;
-      $('game').inert = false;
-      audio.under(false);
+      await wave(() => { box.hidden = true; $('game').inert = false; audio.under(false); }, true);
       hurry = false;
       $('spin').focus({ preventScroll: true });
       resolve(prize);

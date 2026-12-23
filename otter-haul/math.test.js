@@ -146,7 +146,7 @@ test('the pelican drops 2 or 3 otters that always win, and spares lanterns and c
   for (let i = 0; i < 300; i++) {
     let first = true;
     const g = grid('chest jack king queen lantern', B, A);
-    const r = m.surprise(g, () => first ? (first = false, 0) : rand());
+    const r = m.surprise(g, () => first ? (first = false, .015) : rand());
     assert.strictEqual(r.type, 'pelican');
     assert.ok(r.keys.length >= 2 && r.keys.length <= 3);
     assert.strictEqual(m.all(r.grid, 'otter').length, r.keys.length);
@@ -154,6 +154,26 @@ test('the pelican drops 2 or 3 otters that always win, and spares lanterns and c
     assert.strictEqual(r.grid[0][0].s, 'chest');
     assert.strictEqual(r.grid[4][0].s, 'lantern');
   }
+});
+
+test('the whole Captain fills a reel, always wins, and spares lanterns and chests', () => {
+  let seed = 7;
+  const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < 100; i++) {
+    let first = true;
+    const g = grid('chest queen king queen lantern', 'jack fish:2 jack king ace', B);
+    const r = m.surprise(g, () => first ? (first = false, 0) : rand());
+    assert.strictEqual(r.type, 'deck');
+    const c = +r.keys[0][0];
+    assert.ok(c > 0 && c < 4);
+    assert.deepStrictEqual(r.grid[c].map(x => x.s), ['otter', 'otter', 'otter']);
+    assert.ok(m.evaluate(r.grid).total > m.evaluate(g).total);
+  }
+});
+
+test('every free spins round starts with a boost', () => {
+  assert.deepStrictEqual(Object.values(m.rollBoosts(() => .99)), [true]);
+  assert.strictEqual(Object.keys(m.rollBoosts(() => 0)).length, m.BOOSTS.length);
 });
 
 test('the extra bet makes lanterns and chests more common and is a whole number of coins', () => {

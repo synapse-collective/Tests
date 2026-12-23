@@ -3,19 +3,19 @@ const ROWS = 3, COLS = 5, LINES = 10, CAP = 5000;
 // What a feature costs to buy, as a multiple of the bet.
 const BUY = 40, BUY_DIVE = 13.5;
 // What each way of playing pays back in the long run, in percent. Measured with sim.js.
-const RETURNS = { play: 99, bonus: 95, dive: 96 };
+const RETURNS = { play: 99, bonus: 98, dive: 96 };
 const BETS = [20, 40, 100, 200, 500, 1000];
 const RETRIGGER = 8, OTTERS_PER_LEVEL = 4;
 
 // [id, weight, pays for 3, 4, 5 in line stakes (one line stake = bet / 10)]
 const SYMBOLS = [
-  ['jack', 20, 7, 18, 60], ['queen', 17, 9, 22, 70], ['king', 13, 11, 28, 100], ['ace', 10, 15, 40, 125],
-  ['compass', 6, 25, 75, 250], ['lure', 5, 40, 125, 400], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
+  ['jack', 20, 6, 15, 50], ['queen', 17, 8, 20, 60], ['king', 13, 10, 25, 90], ['ace', 10, 13, 35, 110],
+  ['compass', 6, 22, 70, 225], ['lure', 5, 35, 110, 350], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
   ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.5]];
 // At most one of each of these lands on a reel, and none in free spins.
 const SCATTERS = ['lantern', 'chest'];
 // The extra bet costs half as much again and makes the scatters this much more common.
-const EXTRA_BET = 1.5, EXTRA_SCATTERS = 1.485;
+const EXTRA_BET = 1.5, EXTRA_SCATTERS = 1.48;
 // Free spins draw from the same weights, except for these.
 const FREE_SPIN_WEIGHTS = { fish: 11, otter: 2.7 };
 const PAY = Object.fromEntries(SYMBOLS.filter(s => s.length > 2).map(s => [s[0], s.slice(2)]));
@@ -80,7 +80,12 @@ const freeSpinsFor = n => n >= 5 ? 16 : n === 4 ? 12 : n === 3 ? 8 : 0;
 
 const MULT = [1, 2, 3, 5];
 const BOOSTS = [['spins', '+2 free spins'], ['fish', 'More fish in the water'], ['otters', 'More otters about'], ['head', 'One otter already aboard']];
-const rollBoosts = rand => Object.fromEntries(BOOSTS.filter(() => rand() < .3).map(x => [x[0], true]));
+// Each boost comes up now and then, and every round gets at least one.
+const rollBoosts = rand => {
+  const got = BOOSTS.filter(() => rand() < .3);
+  if (!got.length) got.push(BOOSTS[Math.floor(rand() * BOOSTS.length)]);
+  return Object.fromEntries(got.map(x => [x[0], true]));
+};
 const newBonus = (spins, boost = {}) => ({ left: spins + (boost.spins ? 2 : 0), otters: boost.head ? 1 : 0, level: 0, won: 0, boost });
 
 // Rescues: an otter with nothing to scoop may get fish, and fish with no otter may get one.
@@ -102,8 +107,9 @@ function twist(grid, rand) {
 }
 
 // Surprises on an ordinary spin. The hook can pull up a missing third lantern.
-// The pelican drops otters, always somewhere that makes a line.
-const HOOK_CHANCE = .04, PELICAN_CHANCE = 1 / 120;
+// The pelican drops otters, always somewhere that makes a line. And the whole Captain may step onto
+// a reel: it turns wild from top to bottom, and he counts as three otters.
+const HOOK_CHANCE = .04, PELICAN_CHANCE = 1 / 120, DECK_CHANCE = 1 / 90;
 function surprise(grid, rand) {
   const none = { grid, type: null, keys: [] };
   const copy = () => grid.map(col => col.map(x => ({ ...x })));
@@ -117,8 +123,18 @@ function surprise(grid, rand) {
     next[c][r] = { s: 'lantern', v: 0 };
     return { grid: next, type: 'hook', keys: [c + ',' + r] };
   }
-  if (lanterns.length > 2 || chests.length > 2 || rand() >= PELICAN_CHANCE) return none;
-  const before = evaluate(grid).total;
+  if (lanterns.length > 2 || chests.length > 2) return none;
+  const luck = rand(), before = evaluate(grid).total;
+  if (luck < DECK_CHANCE) {
+    // only onto a reel where he makes a line, and never over a lantern or a chest
+    const spots = grid.map((col, c) => c).filter(c => !grid[c].some(x => SCATTERS.includes(x.s))).map(c => {
+      const next = copy();
+      next[c] = [1, 2, 3].map(deck => ({ s: 'otter', v: 0, deck }));
+      return { grid: next, type: 'deck', keys: [0, 1, 2].map(r => c + ',' + r) };
+    }).filter(t => evaluate(t.grid).total > before);
+    return spots.length ? spots[Math.floor(rand() * spots.length)] : none;
+  }
+  if (luck >= DECK_CHANCE + PELICAN_CHANCE) return none;
   for (let tries = 0; tries < 200; tries++) {
     const next = copy(), keys = [];
     const free = next.flatMap((col, c) => col.map((x, r) => ({ x, key: c + ',' + r }))).filter(f => f.x.s !== 'otter' && !SCATTERS.includes(f.x.s));

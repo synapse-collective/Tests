@@ -181,6 +181,17 @@ body[data-tide="3"] { --reel: #56101a; }
 .cell[data-s="boat"] > .actor { width: 108%; }
 .lit .cell:not(.win) { opacity: .42; }
 .cell.dim { opacity: .3; }
+/* the whole Captain standing on a reel */
+.cell[data-deck], .lit .cell[data-deck]:not(.win) { opacity: 1; }
+.cell[data-deck="2"] { z-index: 2; }
+.cell[data-deck="2"]::before { inset: calc(-100% + 3px) 3px; border-radius: 10px; background: radial-gradient(#fff3 , #0000 70%), linear-gradient(#ffcf6b, #c0500f 45%, #0b4a63); box-shadow: inset 0 0 0 2px var(--lamp), 0 0 18px #ffb33c; }
+/* he is broader than the reel, so his elbows go behind its edges */
+.cell[data-deck="2"] > .actor { width: 180%; height: 290%; left: 13%; }
+.cell[data-deck]:not([data-deck="2"])::before, .cell[data-deck].win::after, .cell[data-deck].collect::after { display: none; }
+.cell[data-deck].win > .actor, .cell[data-deck].collect > .actor { animation: none; transform: none; }
+.cell[data-deck] .tally { bottom: -94%; }
+.cell.aboard::before, .cell.aboard > .actor { animation: aboard .55s cubic-bezier(.3, .1, .4, 1) !important; }
+@keyframes aboard { from { transform: translateY(-105%); } 62% { transform: translateY(0) scaleY(1); } 74% { transform: translateY(1.5%) scaleY(.96); } to { transform: none; } }
 .cell.win { z-index: 1; }
 .cell.win::after, .cell.collect::after { content: ""; position: absolute; inset: 1px; border: 2px solid var(--lamp); border-radius: 9px; box-shadow: 0 0 12px #ffb33c, inset 0 0 16px #ffb33c99; animation: glow .6s ease-in-out infinite alternate; }
 @keyframes glow { from { opacity: .55; } }
@@ -218,6 +229,8 @@ body[data-tide="3"] { --reel: #56101a; }
 #banner.on { display: grid; animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
 #banner b { font-size: calc(var(--cw) * .62); padding-bottom: .06em; }
 #banner span { font: 600 calc(var(--cw) * .27)/1.25 Oswald, sans-serif; text-shadow: 0 2px 4px #000; }
+#banner.tide { background: radial-gradient(#ffffff26, #0000 70%), linear-gradient(#0a1030f2, var(--glow)); }
+#banner.tide .actor { animation-name: enter; }
 #banner.royal { background: radial-gradient(#8c1650f2, #22062cfa); }
 #banner .actor { height: calc(var(--ch) * 1.75); animation: swim 2.2s cubic-bezier(.2, .8, .3, 1); filter: drop-shadow(0 0 22px #ff6fd8aa); }
 @keyframes swim { from { transform: translateX(90%) scale(.7); opacity: 0; } 45% { transform: translateX(-4%) scale(1.08); opacity: 1; } }
@@ -338,10 +351,16 @@ body[data-tide="3"] { --reel: #56101a; }
 
 @media (max-width: 350px) { .plate:not(.slim) { padding: 3px 7px; } .plate small { letter-spacing: 0; white-space: nowrap; } }
 
+/* ---------- the wave between scenes ---------- */
+#wave { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: 9; pointer-events: none; background: linear-gradient(#0a5a70b0, #031b2ad0), url(img/night_l.jpg) center / cover; will-change: transform; }
+@media (max-aspect-ratio: 1/1) { #wave { background-image: linear-gradient(#0a5a70b0, #031b2ad0), url(img/night_p.jpg); } }
+/* the crest stands above the edge, so it has left the screen once the water covers everything */
+#wave i { position: absolute; bottom: calc(100% - 10vh); height: max(42vh, 50vw); aspect-ratio: 1152 / 490; left: 50%; transform: translateX(-50%); background: url(img/wave.webp) center / 100% 100%; animation: roll .9s ease-in-out infinite alternate; }
+@keyframes roll { from { translate: -1.5vw 0; } to { translate: 1.5vw 1vh; } }
+
 /* ---------- treasure dive ---------- */
-#dive { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(5px, 1.700vh, 16px); padding: 10px; text-align: center; overflow: hidden; background: linear-gradient(#020b12a6, #020b1240 30%, #020b1240 70%, #020b12b0), url(img/wreck_l.jpg) center / cover; animation: sink .7s ease-out; --box: min(23vw, 14.500vh, 150px); }
+#dive { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(5px, 1.700vh, 16px); padding: 10px; text-align: center; overflow: hidden; background: linear-gradient(#020b12a6, #020b1240 30%, #020b1240 70%, #020b12b0), url(img/wreck_l.jpg) center / cover; --box: min(23vw, 14.500vh, 150px); }
 @media (max-aspect-ratio: 1/1) { #dive { background-image: linear-gradient(#020b12a6, #020b1240 30%, #020b1240 70%, #020b12b0), url(img/wreck_p.jpg); } }
-@keyframes sink { from { opacity: 0; transform: translateY(-6%); } }
 #dive h2 { font-size: clamp(26px, 8.500vmin, 60px); }
 #haul { display: flex; align-items: center; gap: 14px; padding: 6px 16px; border: 2px solid transparent; border-radius: 12px; background: linear-gradient(#06202df2, #031019f2) padding-box, var(--metal) border-box; }
 #haul p { min-width: 118px; }

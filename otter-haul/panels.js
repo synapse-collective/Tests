@@ -4,7 +4,7 @@
 const MODES = { spin: 'Spin', stop: 'Stop', skip: 'Skip', refill: 'Get coins' };
 function ui() {
   const bet = BETS[bi], mode = running.length ? 'stop' : busy ? 'skip' : save.bal < BETS[0] ? 'refill' : 'spin';
-  $('bal').textContent = fmt(bal);
+  setCredit(bal);
   $('bet').textContent = fmt(spinCost());
   if ($('spin').dataset.mode !== mode) {
     $('spin').dataset.mode = mode;
@@ -25,6 +25,21 @@ function ui() {
   $('auto').innerHTML = auto ? `<b>${auto.left}</b>` : ICONS.auto;
   $('auto').setAttribute('aria-label', auto ? `Stop autoplay, ${auto.left} spins left` : 'Autoplay');
   $('auto').disabled = !!bonus || (busy && !auto);
+}
+// Winnings run up on the credit meter; a bet comes off at once.
+let shownCredit = 0, creditFrame = 0;
+function setCredit(to) {
+  if (to === shownCredit) return;
+  cancelAnimationFrame(creditFrame);
+  const from = shownCredit, t0 = performance.now(), put = n => { $('bal').textContent = fmt(n); };
+  shownCredit = to;
+  if (to < from || turbo || calm.matches || $('game').inert) return put(to);
+  const step = now => {
+    const k = Math.min(1, Math.max(0, (now - t0) / 700));
+    put(from + (to - from) * (1 - (1 - k) ** 3));
+    if (k < 1) creditFrame = requestAnimationFrame(step);
+  };
+  step(t0);
 }
 function paintToggles() {
   $('mute').dataset.mode = soundMode;
@@ -169,6 +184,7 @@ function fillRules() {
     ['chest', `<b>Chests</b>: 3 or more start a treasure dive. Pick from ${CHESTS.length} chests. ${CHESTS.filter(x => x[0] === 'coins').length} hold ${coins(CHESTS[0][1])} to ${coins(Math.max(...CHESTS.map(x => x[1])))} coins, one holds a pearl that doubles your haul, and ${CHESTS.filter(x => x[0] === 'crab').length} hide crabs. The second crab ends the dive. A dive always pays at least ${coins(MIN_DIVE)}.`],
     ['lantern', `<b>Extra bet</b>: a spin costs ${fmt(bet * EXTRA_BET)} instead of ${fmt(bet)}, and free spins and dives come more than twice as often. Wins are still counted on ${fmt(bet)}.`],
     ['pelican', '<b>The pelican</b> may fly over after any spin and drop otters where they make a winning line.'],
+    ['captain', '<b>All hands on deck</b>: the whole Captain may step onto a reel. It turns wild from top to bottom, always makes a winning line, and he reels in every fish three times.'],
     ['hook', '<b>The hook</b> may pull up a third lantern when two have landed.']
   ].map(row).join('');
   $('pays').innerHTML = Object.entries(PAY).reverse().map(([s, pays]) =>
@@ -179,7 +195,7 @@ function fillRules() {
   }).join('');
   $('freeRules').innerHTML = [
     ['otter', `Every ${OTTERS_PER_LEVEL}th otter raises the tide: ${RETRIGGER} more free spins, and all fish then pay ×2, then ×3, then ×5.`],
-    ['lantern', `A round can start with boosts: ${BOOSTS.map(b => b[1].replace(/^[A-Z]/, x => x.toLowerCase())).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`],
+    ['lantern', `Every round starts with at least one boost: ${BOOSTS.map(b => b[1].replace(/^[A-Z]/, x => x.toLowerCase())).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`],
     ['perch', 'Fish may leap in when an otter lands alone, and the Captain may swim up when fish land without him.'],
     ['legend', `Free spins can pay up to ${fmt(CAP)}× your bet. The round ends if you get there.`]
   ].map(row).join('');

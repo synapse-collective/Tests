@@ -24,10 +24,18 @@ const reels = Array.from({ length: COLS }, () => {
 let grid = spinGrid(Math.random);
 // fish are drawn as the species their value stands for
 function cell(x) {
+  if (x.deck) return deckCell(x);
   const id = x.s === 'fish' ? speciesOf(x.v) : x.s, node = el('div', 'cell', actor(id, NAMES[id]) + (x.v ? `<b>${short(x.v * BETS[bi])}</b>` : ''));
   node.dataset.s = x.s;
   if (x.v) node.dataset.fish = id;
   return alive.add(node);
+}
+// The Captain in person fills a whole reel: his picture hangs from the middle cell.
+function deckCell(x) {
+  const node = el('div', 'cell', x.deck === 2 ? actor('captain', NAMES.otter) : '');
+  node.dataset.s = 'otter';
+  node.dataset.deck = x.deck;
+  return x.deck === 2 ? alive.add(node) : node;
 }
 const show = () => reels.forEach((s, c) => s.replaceChildren(...grid[c].map(cell)));
 const cellAt = key => { const [c, r] = key.split(',').map(Number); return reels[c].children[r]; };
@@ -170,7 +178,9 @@ async function playCatch(result, start, most) {
   const gap = Math.max(60, Math.min(160, 900 / result.fish.length));
   let total = 0, pops = 0;
   result.fish.forEach(f => alive.hook(cellAt(f.key), true));
-  for (const catcher of result.otters) {
+  // the whole Captain on a reel reels each fish in once, for three times the value
+  const catchers = result.otters.filter(o => (o.deck ?? 2) === 2);
+  for (const catcher of catchers) {
     const home = cellAt(catcher.key), tally = el('b', 'tally');
     tally.hidden = true;
     home.classList.add('collect');
@@ -179,10 +189,10 @@ async function playCatch(result, start, most) {
     await wait(240);
     await Promise.all(result.fish.map(async (f, i) => {
       await wait(i * gap);
-      const value = f.v * result.mult * bet;
+      const value = f.v * result.mult * bet * (catcher.deck ? 3 : 1);
       cellAt(f.key).classList.add('taken');
       await fly(f.key, catcher.key, f, short(value));
-      if (catcher !== result.otters.at(-1)) cellAt(f.key).classList.remove('taken');
+      if (catcher !== catchers.at(-1)) cellAt(f.key).classList.remove('taken');
       mine += value;
       total += value;
       tally.hidden = false;
@@ -238,6 +248,29 @@ async function pelican(t) {
   grid = t.grid;
   mood('cheer');
   await wait(450);
+}
+
+// All hands on deck: the whole Captain drops onto a reel and turns it wild.
+async function onDeck(t) {
+  const c = +t.keys[0][0], reel = reels[c].parentNode;
+  say('All hands on deck!');
+  reel.classList.add('tense');
+  sfx.horn();
+  await wait(1000);
+  reel.classList.remove('tense');
+  grid = t.grid;
+  reels[c].replaceChildren(...grid[c].map(cell));
+  const man = cellAt(t.keys[1]);
+  man.classList.add('aboard');
+  await wait(300);
+  sfx.plop();
+  shake();
+  alive.act(man, 'land');
+  sparkle(cellAt(t.keys[2]), 30);
+  sparkle(cellAt(t.keys[0]), 14);
+  await wait(500);
+  alive.act(man, 'cheer');
+  await wait(500);
 }
 
 // A hook comes down on one reel and pulls up the third lantern.
@@ -297,10 +330,8 @@ async function fillFloats(before, caught) {
 async function playBonus(round, resumed) {
   const { bet } = round, state = bonus = round.bonus, base = round.total, fresh = [];
   clearWins();
-  setTide(state.level);
-  if (!resumed) await awardFreeSpins(state);
-  setHud(state);
-  setWin(base + Math.round(state.won * bet));
+  const enter = () => { setTide(state.level); setHud(state); setWin(base + Math.round(state.won * bet)); };
+  if (resumed) enter(); else { await awardFreeSpins(state); await wave(enter); }
   while (state.left > 0) {
     hurry = false;
     const first = spinGrid(Math.random, state.boost, true), t = twist(first, Math.random);
@@ -333,7 +364,7 @@ async function playBonus(round, resumed) {
       sfx.tide();
       shake();
       particles.fountain(20);
-      await banner(`Catch ×${MULT[state.level]}`, `The tide rises: +${gained} spins`, 1900);
+      await banner(`Catch ×${MULT[state.level]}`, `The tide rises: +${gained} spins`, 2100, actor('hero'), 'tide');
     }
     setHud(state);
     await wait(result.win ? 850 : 300);
@@ -345,8 +376,7 @@ async function playBonus(round, resumed) {
   await celebrate({ title: 'Free spins haul', amount: paid, bet, art: 'hero', hold: 4000, list: [
     `${otters} ${otters === 1 ? 'otter' : 'otters'} went fishing`, ...[...new Set(fresh)].map(id => `New in your log: ${NAMES[id]}`)] });
   bonus = null;
-  setHud(null);
-  setTide(null);
+  await wave(() => { setHud(null); setTide(null); }, true);
   record('bestHaul', paid);
   say(`Free spins paid ${fmt(paid)}`);
 }
@@ -368,7 +398,9 @@ function finish(round) {
 // Plays whatever features are left in the round.
 async function playFeatures(round, resumed = false) {
   if (round.dive) {
-    const prize = await playDive(round, resumed);
+    let prize;
+    if (resumed) prize = await playDive(round, true);
+    else { let dive; await wave(() => { dive = playDive(round, false); }); prize = await dive; }
     clearWins();
     setWin(round.total, true);
     say(`The dive paid ${fmt(prize)}`);
@@ -422,6 +454,7 @@ async function spin(buying = null) {
   sfx.cast();
   await animate(first);
   if (t.type === 'pelican') await pelican(t);
+  if (t.type === 'deck') await onDeck(t);
   if (t.type === 'hook') await hook(t);
   if (scoop.catchWin) {
     say('The Captain is reeling them in!');
@@ -465,7 +498,7 @@ async function trigger(cells, text) {
   await wait(1700);
 }
 // Between spins the message bar passes on a few tips.
-const TIPS = ['Spin to win!', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
+const TIPS = ['Spin to win!', 'The whole Captain may step onto a reel', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
 let tipTimer = 0, tip = 0;
 function chat() {
   clearInterval(tipTimer);

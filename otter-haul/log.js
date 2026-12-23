@@ -39,7 +39,8 @@ function openLog() {
   $('records').innerHTML = [['Spins', log.spins], ['Best spin', log.bestWin], ['Best free spins haul', log.bestHaul],
     ['Otters in free spins', log.otters], ['Treasure dives', log.dives], ['Best dive', log.bestDive]]
     .map(([name, value]) => `<div><dt>${name}</dt><dd>${fmt(value)}</dd></div>`).join('');
-  $('log').showModal();
+  fillOrders();
+  if (!$('log').open) $('log').showModal();
 }
 const tabs = [...document.querySelectorAll('#log [role=tab]')];
 function openTab(tab) {

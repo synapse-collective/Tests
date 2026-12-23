@@ -16,6 +16,7 @@ function ui() {
   $('betBox').disabled = busy;
   $('buy').disabled = busy || !!auto;
   $('buyDive').disabled = busy || !!auto;
+  $('book').classList.toggle('ready', ordersReady());
   $('extra').disabled = busy || !!auto;
   $('extra').setAttribute('aria-pressed', extra);
   $('extraCost').textContent = fmt(bet * EXTRA_BET);
@@ -185,6 +186,7 @@ function fillRules() {
     ['lantern', `<b>Extra bet</b>: a spin costs ${fmt(bet * EXTRA_BET)} instead of ${fmt(bet)}, and free spins and dives come more than twice as often. Wins are still counted on ${fmt(bet)}.`],
     ['pelican', '<b>The pelican</b> may fly over after any spin and drop otters where they make a winning line.'],
     ['captain', '<b>All hands on deck</b>: the whole Captain may step onto a reel. It turns wild from top to bottom, always makes a winning line, and he reels in every fish three times.'],
+    ['perch', `<b>Storm</b>: when an otter and fish land together, lightning may strike. Each fish is then worth ×${STRIKES.map(x => x[0]).join(', ×').replace(/, (×\d+)$/, ' or $1')}.`],
     ['hook', '<b>The hook</b> may pull up a third lantern when two have landed.']
   ].map(row).join('');
   $('pays').innerHTML = Object.entries(PAY).reverse().map(([s, pays]) =>
@@ -209,6 +211,7 @@ function fillRules() {
     `Over a very long time the game pays back about ${RETURNS.play}% of what is bet, with or without the extra bet. Bought free spins pay back about ${RETURNS.bonus}%, and bought dives about ${RETURNS.dive}%.`,
     'Tap the reels or press Space to stop them early or to skip ahead.',
     'If you close the game in the middle of free spins or a dive, it carries on from there next time.',
+    'Captain\'s orders and the daily chest pay extra coins on top of that.',
     'Play coins only. They cannot be bought, sold or cashed in.'
   ].map(x => `<li>${x}</li>`).join('');
 }

@@ -273,6 +273,48 @@ async function onDeck(t) {
   await wait(500);
 }
 
+// A storm rolls in and strikes each fish in turn. What it hits is worth more, and may turn into a rarer fish.
+async function storm(t) {
+  const sky = $('storm'), bolts = $('bolts');
+  say('A storm is rolling in!');
+  sky.hidden = false;
+  await wait(700);
+  for (const [i, key] of t.keys.entries()) {
+    const [c, r] = key.split(',').map(Number);
+    sfx.thunder(i);
+    if (!calm.matches && !hurry) strike(cellAt(key), bolts);
+    await wait(110);
+    grid[c][r] = t.grid[c][r];
+    cellAt(key).replaceWith(cell(grid[c][r]));
+    const node = cellAt(key), by = el('b', 'struck', `×${t.strikes[i]}`);
+    node.append(by);
+    node.classList.add('land');
+    alive.act(node, 'land');
+    sparkle(node, 12 + t.strikes[i] * 3, '#bfe6ff');
+    if (t.strikes[i] >= 5) shake();
+    await wait(480);
+  }
+  grid = t.grid;
+  await wait(350);
+  document.querySelectorAll('.struck').forEach(n => n.remove());
+  sky.classList.add('over');
+  await wait(300);
+  sky.hidden = true;
+  sky.classList.remove('over');
+}
+// one jagged bolt from the clouds to a fish
+function strike(node, bolts) {
+  const box = node.getBoundingClientRect(), x1 = box.left + box.width / 2, y1 = box.top + box.height / 2;
+  const x0 = Math.min(innerWidth - 20, Math.max(20, x1 + (Math.random() - .5) * innerWidth * .5)), y0 = innerHeight * .06, n = 9;
+  const points = Array.from({ length: n + 1 }, (_, i) => {
+    const k = i / n, off = i % n ? (Math.random() - .5) * 46 : 0;
+    return `${Math.round(x0 + (x1 - x0) * k + off)},${Math.round(y0 + (y1 - y0) * k)}`;
+  }).join(' ');
+  bolts.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
+  bolts.innerHTML = `<polyline points="${points}" stroke="#7fc4ff" stroke-opacity=".5" stroke-width="14"/><polyline points="${points}" stroke="#d6efff" stroke-width="5"/><polyline points="${points}" stroke="#fff" stroke-width="2"/>`;
+  bolts.animate([{ opacity: 1 }, { opacity: .35, offset: .25 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: 420, fill: 'forwards' });
+}
+
 // A hook comes down on one reel and pulls up the third lantern.
 async function hook(t) {
   const [key] = t.keys, [c, r] = key.split(',').map(Number);
@@ -338,6 +380,7 @@ async function playBonus(round, resumed) {
     const before = { ...state }, start = base + Math.round(state.won * bet);
     const result = bonusStep(state, t.grid), gained = (state.level - before.level) * RETRIGGER;
     log.otters += result.otters.length;
+    countScreen(result, result.line);
     if (result.catchWin) fresh.push(...logCatch(result.fish));
     if (!state.left) settle(round, Math.round(state.won * bet), 'bonus');
     commit();
@@ -391,6 +434,7 @@ function settle(round, prize, feature) {
 }
 function finish(round) {
   save.round = null;
+  count({ win: round.total > 0, big: round.total >= 10 * round.bet });
   save.history = [{ at: Date.now(), bet: round.bet, cost: round.cost, won: round.total, how: round.how }, ...save.history].slice(0, HISTORY);
   record('bestWin', round.total);
 }
@@ -441,6 +485,8 @@ async function spin(buying = null) {
   const round = { bet, cost, total: won, how, dive: chests.length >= 3 ? newDive(Math.random) : null, bonus: spins ? newBonus(spins, rollBoosts(Math.random)) : null };
   const fresh = scoop.catchWin ? logCatch(scoop.fish) : [];
   save.bal += won - cost;
+  count({ spin: !buying, feature: how.length });
+  countScreen(scoop, result);
   log.spins++;
   if (how.length) save.round = round; else finish(round);
   commit();
@@ -455,6 +501,7 @@ async function spin(buying = null) {
   await animate(first);
   if (t.type === 'pelican') await pelican(t);
   if (t.type === 'deck') await onDeck(t);
+  if (t.type === 'storm') await storm(t);
   if (t.type === 'hook') await hook(t);
   if (scoop.catchWin) {
     say('The Captain is reeling them in!');
@@ -498,11 +545,11 @@ async function trigger(cells, text) {
   await wait(1700);
 }
 // Between spins the message bar passes on a few tips.
-const TIPS = ['Spin to win!', 'The whole Captain may step onto a reel', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
+const TIPS = ['Spin to win!', 'The whole Captain may step onto a reel', 'Storms make fish worth more', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
 let tipTimer = 0, tip = 0;
 function chat() {
   clearInterval(tipTimer);
-  tipTimer = setInterval(() => { if (busy) return clearInterval(tipTimer); say(TIPS[tip = (tip + 1) % TIPS.length]); }, 6500);
+  tipTimer = setInterval(() => { if (busy) return clearInterval(tipTimer); say(++tip % 3 ? TIPS[tip % TIPS.length] : nextOrder()); }, 6500);
 }
 // The round is over: show the saved balance and hand the controls back.
 function done(total) {
@@ -516,6 +563,7 @@ function done(total) {
     } else autoTimer = setTimeout(() => spin(), turbo ? 300 : shownWins.length ? 1300 : 650);
   }
   ui();
+  announce();
   if (!auto) { cycleWins(); if (!total) chat(); }
   if (save.bal < BETS[0]) outOfCoins();
 }

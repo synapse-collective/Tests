@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Rational;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -37,13 +38,13 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> picking;
     private boolean playing;
+    private boolean ready;
     private int safeTop, safeBottom;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().setDecorFitsSystemWindows(false);
-        getWindow().setNavigationBarContrastEnforced(false);
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
 
         FrameLayout root = new FrameLayout(this);
@@ -52,6 +53,15 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         root.addView(web);
         setContentView(root);
+        // Keep the logo up until the page has its first screen in place, but never for long.
+        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (ready) root.getViewTreeObserver().removeOnPreDrawListener(this);
+                return ready;
+            }
+        });
+        root.postDelayed(this::showPage, 3000);
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -120,6 +130,11 @@ public class MainActivity extends Activity {
         web.evaluateJavascript(script, null);
     }
 
+    private void showPage() {
+        ready = true;
+        web.invalidate();
+    }
+
     private void sendInsets() {
         float density = getResources().getDisplayMetrics().density;
         run(String.format(Locale.US, "window.V && V.setInsets && V.setInsets(%.2f, %.2f)", safeTop / density, safeBottom / density));
@@ -128,11 +143,20 @@ public class MainActivity extends Activity {
     /** What the page can ask the phone to do. Calls arrive on another thread. */
     private class Bridge {
         @JavascriptInterface
-        public void bars(boolean whiteIcons) {
+        public void ready() {
+            runOnUiThread(() -> {
+                sendInsets();
+                web.evaluateJavascript("0", done -> showPage()); // runs after the insets are applied
+            });
+        }
+
+        @JavascriptInterface
+        public void bars(boolean whiteStatus, boolean whiteNavigation) {
             runOnUiThread(() -> {
                 WindowInsetsController bars = getWindow().getInsetsController();
-                int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                if (bars != null) bars.setSystemBarsAppearance(whiteIcons ? 0 : dark, dark);
+                int status = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                int navigation = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                if (bars != null) bars.setSystemBarsAppearance((whiteStatus ? 0 : status) | (whiteNavigation ? 0 : navigation), status | navigation);
             });
         }
 

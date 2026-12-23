@@ -290,6 +290,7 @@
       if (saved.mode === 'mini') { V.player.open(saved.id); V.player.minimize(); }
       if (saved.mode !== 'closed') V.player.seek(saved.t || 0);
     }
+    V.native?.ready();
     // Thumbnails with lettering are drawn again once the display font has arrived.
     document.fonts?.load('700 24px Unbounded').then(found => { if (found.length) { V.thumbCache.clear(); V.render(); } }).catch(() => {});
   }

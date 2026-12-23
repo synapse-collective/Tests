@@ -171,6 +171,41 @@ test('the whole Captain fills a reel, always wins, and spares lanterns and chest
   }
 });
 
+test('a storm strikes every fish when an otter is there, and only then', () => {
+  const rolls = [.5, 0]; // no Captain or pelican, then a storm
+  const with_ = list => { let i = 0; return () => list[i++] ?? .99; };
+  const g = grid('fish:0.5 otter king queen ace', B, 'lure net boat fish:5 queen'), r = m.surprise(g, with_(rolls));
+  assert.strictEqual(r.type, 'storm');
+  assert.deepStrictEqual(r.keys, ['0,0', '3,2']);
+  assert.strictEqual(r.grid[0][0].v, .5 * r.strikes[0]);
+  assert.strictEqual(r.grid[3][2].v, 5 * r.strikes[1]);
+  assert.strictEqual(g[0][0].v, .5);
+  assert.strictEqual(m.surprise(grid('fish:0.5 jack king queen ace', B, A), with_(rolls)).type, null);
+});
+
+test('orders count up to their goal, finish once, and come in three different kinds', () => {
+  const list = [{ id: 'fish', need: 10, have: 0, prize: 300 }, { id: 'spin', need: 1, have: 0, prize: 5 }];
+  assert.deepStrictEqual(m.countOrders(list, { fish: 6 }), []);
+  assert.deepStrictEqual(m.countOrders(list, { fish: 6, spin: true }).map(o => o.id), ['fish', 'spin']);
+  assert.strictEqual(list[0].have, 10);
+  assert.deepStrictEqual(m.countOrders(list, { fish: 6 }), []);
+  for (let done = 0; done < 80; done++) {
+    const o = m.newOrder(Math.random, ['fish', 'spin'], done);
+    assert.ok(!['fish', 'spin'].includes(o.id) && o.need > 0 && o.prize > 0);
+  }
+  assert.strictEqual(m.rankOf(0), 0);
+  assert.strictEqual(m.rankOf(7), 2);
+  assert.strictEqual(m.rankOf(500), m.RANKS.length - 1);
+});
+
+test('the daily chest opens once a day and keeps its streak over a month end', () => {
+  const day = (y, mo, d) => new Date(y, mo - 1, d, 13);
+  assert.strictEqual(m.dailyStreak(undefined, day(2026, 12, 31)), 1);
+  assert.strictEqual(m.dailyStreak({ day: '2026-12-31', streak: 4 }, day(2026, 12, 31)), 0);
+  assert.strictEqual(m.dailyStreak({ day: '2026-12-31', streak: 4 }, day(2027, 1, 1)), 5);
+  assert.strictEqual(m.dailyStreak({ day: '2026-12-31', streak: 4 }, day(2027, 1, 2)), 1);
+});
+
 test('every free spins round starts with a boost', () => {
   assert.deepStrictEqual(Object.values(m.rollBoosts(() => .99)), [true]);
   assert.strictEqual(Object.keys(m.rollBoosts(() => 0)).length, m.BOOSTS.length);

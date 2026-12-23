@@ -89,6 +89,8 @@
  </div>
 </div>
 
+<div id="storm" aria-hidden="true" hidden><i></i><svg id="bolts"></svg></div>
+<button id="toast" hidden></button>
 <div id="wave" aria-hidden="true" hidden><i></i></div>
 
 <div id="celebrate" role="dialog" aria-modal="true" aria-labelledby="cTitle" tabindex="-1" hidden>
@@ -136,11 +138,17 @@
 <dialog id="log" aria-labelledby="logTitle">
  <header><h2 id="logTitle">Captain's log</h2><form method="dialog"><button aria-label="Close">×</button></form></header>
  <div class="tabs" role="tablist" aria-label="Log pages">
-  <button role="tab" id="tabFish" aria-controls="pageFish" aria-selected="true">Fish</button>
+  <button role="tab" id="tabOrders" aria-controls="pageOrders" aria-selected="true">Orders</button>
+  <button role="tab" id="tabFish" aria-controls="pageFish" aria-selected="false">Fish</button>
   <button role="tab" id="tabSpins" aria-controls="pageSpins" aria-selected="false">Last spins</button>
   <button role="tab" id="tabBest" aria-controls="pageBest" aria-selected="false">Records</button>
  </div>
  <div class="sheet">
+  <div role="tabpanel" id="pageOrders" aria-labelledby="tabOrders">
+   <div id="rank"></div>
+   <ul class="orders" id="orders"></ul>
+   <button id="dailyRow"></button>
+  </div>
   <div role="tabpanel" id="pageFish" aria-labelledby="tabFish"><ul class="species" id="species"></ul></div>
   <div role="tabpanel" id="pageSpins" aria-labelledby="tabSpins" hidden><ol class="history" id="history"></ol></div>
   <div role="tabpanel" id="pageBest" aria-labelledby="tabBest" hidden><dl id="records"></dl></div>
@@ -166,6 +174,11 @@
  </div>
 </dialog>
 
+<dialog id="daily" class="small" aria-labelledby="dailyTitle">
+ <header><h2 id="dailyTitle">Daily chest</h2><form method="dialog"><button aria-label="Close">×</button></form></header>
+ <div class="sheet"><div id="dailyArt"></div><ol id="days"></ol><p id="dailyText"></p><button id="dailyGo" class="cta" autofocus></button></div>
+</dialog>
+
 <dialog id="ask" class="small" aria-labelledby="askTitle">
  <header><h2 id="askTitle"></h2><form method="dialog"><button aria-label="Close">×</button></form></header>
  <div class="sheet"><div id="askArt"></div><p id="askText"></p><button id="askYes" class="cta" autofocus></button></div>
@@ -178,6 +191,7 @@
 <script src="alive.js"></script>
 <script src="game.js"></script>
 <script src="log.js"></script>
+<script src="orders.js"></script>
 <script src="dive.js"></script>
 <script src="panels.js"></script>
 <script src="boot.js"></script>

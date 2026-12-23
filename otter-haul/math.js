@@ -9,8 +9,8 @@ const RETRIGGER = 8, OTTERS_PER_LEVEL = 4;
 
 // [id, weight, pays for 3, 4, 5 in line stakes (one line stake = bet / 10)]
 const SYMBOLS = [
-  ['jack', 20, 6, 15, 50], ['queen', 17, 8, 20, 60], ['king', 13, 10, 25, 90], ['ace', 10, 13, 35, 110],
-  ['compass', 6, 22, 70, 225], ['lure', 5, 35, 110, 350], ['net', 4, 50, 200, 600], ['boat', 3, 75, 250, 1200],
+  ['jack', 20, 6, 15, 50], ['queen', 17, 8, 20, 60], ['king', 13, 10, 25, 90], ['ace', 10, 12, 33, 105],
+  ['compass', 6, 20, 65, 200], ['lure', 5, 32, 100, 325], ['net', 4, 45, 180, 550], ['boat', 3, 70, 240, 1100],
   ['fish', 9], ['otter', 2], ['lantern', 2.75], ['chest', 2.5]];
 // At most one of each of these lands on a reel, and none in free spins.
 const SCATTERS = ['lantern', 'chest'];
@@ -110,6 +110,8 @@ function twist(grid, rand) {
 // The pelican drops otters, always somewhere that makes a line. And the whole Captain may step onto
 // a reel: it turns wild from top to bottom, and he counts as three otters.
 const HOOK_CHANCE = .04, PELICAN_CHANCE = 1 / 120, DECK_CHANCE = 1 / 90;
+// When an otter and fish have landed together, a storm may strike each fish and multiply its value. [multiplier, weight]
+const STORM_CHANCE = .042, STRIKES = [[2, 50], [3, 30], [5, 15], [10, 5]];
 function surprise(grid, rand) {
   const none = { grid, type: null, keys: [] };
   const copy = () => grid.map(col => col.map(x => ({ ...x })));
@@ -134,7 +136,16 @@ function surprise(grid, rand) {
     }).filter(t => evaluate(t.grid).total > before);
     return spots.length ? spots[Math.floor(rand() * spots.length)] : none;
   }
-  if (luck >= DECK_CHANCE + PELICAN_CHANCE) return none;
+  if (luck >= DECK_CHANCE + PELICAN_CHANCE) {
+    const fish = all(grid, 'fish');
+    if (!fish.length || !all(grid, 'otter').length || rand() >= STORM_CHANCE) return none;
+    const next = copy(), strikes = fish.map(({ key }) => {
+      const [c, r] = key.split(',').map(Number), by = pick(STRIKES, rand)[0];
+      next[c][r].v = Math.round(next[c][r].v * by * 10) / 10;
+      return by;
+    });
+    return { grid: next, type: 'storm', keys: fish.map(f => f.key), strikes };
+  }
   for (let tries = 0; tries < 200; tries++) {
     const next = copy(), keys = [];
     const free = next.flatMap((col, c) => col.map((x, r) => ({ x, key: c + ',' + r }))).filter(f => f.x.s !== 'otter' && !SCATTERS.includes(f.x.s));
@@ -199,8 +210,49 @@ function bonusStep(b, grid) {
   return { win, catchWin, mult, otters, fish, line, upgraded };
 }
 
+// Captain's orders: three goals at a time, each with a prize in coins. They are extras and not part
+// of what a spin pays back. [what is counted, icon, text, how many at each level, prizes]
+const ORDERS = [
+  ['spin', 'compass', n => `Play ${n} spins`, [20, 40, 80], [300, 600, 1200]],
+  ['win', 'net', n => `Win on ${n} spins`, [8, 15, 30], [300, 600, 1200]],
+  ['fish', 'minnow', n => `Catch ${n} fish`, [10, 25, 60], [300, 700, 1500]],
+  ['otter', 'otter', n => `Land ${n} otters`, [4, 8, 20], [300, 600, 1400]],
+  ['line', 'boat', n => `Get 4 or more in a row, ${n === 1 ? 'once' : `${n} times`}`, [1, 3, 6], [300, 800, 1500]],
+  ['koi', 'koi', n => `Catch ${n} Ember koi or better`, [1, 2, 4], [400, 800, 1600]],
+  ['big', 'gold', n => `Win 10× your bet or more, ${n === 1 ? 'once' : `${n} times`}`, [1, 2, 3], [600, 1200, 2000]],
+  ['feature', 'lantern', n => `Start ${n === 1 ? 'free spins or a dive' : `${n} free spins or dives`}`, [1, 2, 3], [600, 1200, 2000]]];
+// [rank, orders finished to reach it]. A promotion pays RANK_PRIZE coins for each step climbed so far.
+const RANKS = [['Deckhand', 0], ['Angler', 3], ['Bosun', 7], ['First mate', 12], ['Skipper', 18], ['Captain', 26], ['Commodore', 36], ['Admiral', 48], ['Legend of the lagoon', 64]];
+const RANK_PRIZE = 1000;
+const rankOf = done => RANKS.findLastIndex(r => done >= r[1]);
+// A new order of a kind that isn't in `taken`. Orders get longer as the rank rises.
+function newOrder(rand, taken, done) {
+  const open = ORDERS.filter(o => !taken.includes(o[0])), [id, , , needs, prizes] = open[Math.floor(rand() * open.length)];
+  const level = Math.min(2, Math.floor(rankOf(done) / 3) + (rand() < .3 ? 1 : 0));
+  return { id, need: needs[level], have: 0, prize: prizes[level] };
+}
+// Counts what happened towards the orders and returns those it finished.
+function countOrders(list, happened) {
+  return list.filter(o => {
+    const open = o.have < o.need;
+    o.have = Math.min(o.need, o.have + (Number(happened[o.id]) || 0));
+    return open && o.have === o.need;
+  });
+}
+
+// The daily chest grows for seven days in a row, then starts again. Days are 'YYYY-MM-DD'.
+const DAILY = [500, 750, 1000, 1500, 2000, 3000, 5000];
+const dayName = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// The streak a chest opened now would make, or 0 when today's is already open.
+function dailyStreak(last, now) {
+  if (last?.day === dayName(now)) return 0;
+  const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return last?.day === dayName(before) ? last.streak + 1 : 1;
+}
+
 if (typeof module === 'object') {
   module.exports = { ROWS, COLS, LINES, CAP, BUY, BUY_DIVE, RETURNS, BETS, RETRIGGER, OTTERS_PER_LEVEL, SYMBOLS, FREE_SPIN_WEIGHTS, PAY, FISH, PATHS,
     MULT, BOOSTS, pick, spinGrid, lineWin, evaluate, all, catchFish, freeSpinsFor, rollBoosts, newBonus, twist, bonusStep,
-    SCATTERS, EXTRA_BET, EXTRA_SCATTERS, surprise, CHESTS, LIVES, MIN_DIVE, newDive, openChest, SPECIES, speciesOf };
+    SCATTERS, EXTRA_BET, EXTRA_SCATTERS, surprise, CHESTS, LIVES, MIN_DIVE, newDive, openChest, SPECIES, speciesOf,
+    STRIKES, ORDERS, RANKS, rankOf, newOrder, countOrders, DAILY, dayName, dailyStreak };
 }

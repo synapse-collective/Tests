@@ -351,11 +351,68 @@ body[data-tide="3"] { --reel: #56101a; }
 
 @media (max-width: 350px) { .plate:not(.slim) { padding: 3px 7px; } .plate small { letter-spacing: 0; white-space: nowrap; } }
 
+/* ---------- the storm ---------- */
+#storm { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(#0a0c26e0, #0a0c2680 32%, #0a0c2638 50%); animation: fade .6s; transition: opacity .3s; }
+#storm.over { opacity: 0; }
+#storm i { position: absolute; left: 50%; top: 0; height: max(38vh, 50vw); aspect-ratio: 1152 / 380; transform: translateX(-50%); background: url(img/storm.webp) center / 100% 100%; animation: clouds .7s cubic-bezier(.2, .9, .3, 1); }
+@keyframes clouds { from { transform: translate(-50%, -100%); } }
+/* on wide screens the reels reach the top, so the clouds stay thin */
+@media (min-aspect-ratio: 1) { #storm i { width: 100%; height: 30vh; aspect-ratio: auto; opacity: .85; } #storm { background: linear-gradient(#0a0c2690, #0a0c2640 40%); } }
+#bolts { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.cell b.struck { bottom: auto; top: 2%; left: auto; right: 4%; z-index: 3; font-size: calc(var(--cw) * .4); color: #ffe27a; animation: slam .42s cubic-bezier(.2, 1.5, .4, 1); }
+
+/* ---------- orders, ranks and the daily chest ---------- */
+#book { position: relative; }
+#book.ready::after { content: ""; position: absolute; right: -1px; top: -1px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--abyss); background: #ff4a3d; }
+#toast { position: fixed; z-index: 12; left: 50%; top: calc(52px + env(safe-area-inset-top)); width: min(100% - 16px, 400px); display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 9px; border: 2px solid transparent; border-radius: 14px; text-align: left; font-size: 17px; font-weight: 600; line-height: 1.2; background: linear-gradient(#134156, #061c28) padding-box, var(--metal) border-box; box-shadow: 0 10px 30px #000c; transform: translateX(-50%); }
+@media (min-aspect-ratio: 1) { #toast { top: 8px; } }
+#toast.in { animation: toast .45s cubic-bezier(.2, 1.2, .4, 1); }
+@keyframes toast { from { transform: translate(-50%, -230%); } }
+#toast img { width: 44px; height: 44px; object-fit: contain; }
+#toast span { flex: 1; }
+#toast small { display: block; color: var(--lamp); }
+#toast b { font-size: 22px; color: var(--lamp); }
+.sheet .track { display: block; width: 100%; height: 8px; margin: 5px 0 2px; border: 0; border-radius: 4px; overflow: hidden; background: #0009; box-shadow: none; }
+.sheet .track i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #f0a828, #fff2b8); }
+#rank { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+#rank img { width: 84px; height: 96px; object-fit: contain; }
+#rank div { flex: 1; }
+#rank small { color: var(--mute); }
+#rank h3 { margin: 0; font: 400 25px/1.15 var(--slab); }
+#rank p { font-size: 15px; line-height: 1.3; }
+.orders { display: grid; gap: 8px; }
+.orders li, #dailyRow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 8px 12px; border: 1px solid #ffffff1f; border-radius: 12px; background: #ffffff0d; }
+.orders img, #dailyRow img { flex: none; width: 48px; height: 48px; object-fit: contain; }
+.orders div { flex: 1; min-width: 0; line-height: 1.25; }
+.orders b { font-weight: 600; }
+.orders .left { min-width: 70px; text-align: right; font-size: 18px; font-weight: 700; line-height: 1.2; }
+.orders .left small { display: block; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--lamp); }
+.orders .ready, #dailyRow:not(:disabled) { border-color: var(--lamp); background: linear-gradient(90deg, #ffb33c14, #ffb33c40); }
+.claim { padding: 7px 12px; border-radius: 10px; font-weight: 700; line-height: 1.2; color: #3b1503; background: linear-gradient(#fff2b8, #f0a828); }
+#dailyRow { margin-top: 14px; text-align: left; line-height: 1.3; }
+#dailyRow b { display: block; font-size: 17px; color: var(--lamp); }
+#dailyArt { width: 170px; height: 170px; margin: -4px auto 10px; }
+#days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 12px; }
+#days li { padding: 5px 0; border-radius: 8px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.25; background: #ffffff12; }
+#days small { display: block; font-size: 10px; letter-spacing: 0; color: var(--mute); }
+#days .past { opacity: .45; }
+#days .today { color: #3b1503; background: linear-gradient(#fff2b8, #f0a828); }
+#days .today small { color: inherit; }
+#daily .sheet { text-align: center; }
+@media (max-width: 380px) {
+  .orders li { gap: 9px; padding: 8px; font-size: 15px; }
+  .orders img { width: 36px; height: 36px; }
+  .orders .left { min-width: 56px; }
+  #days li { font-size: 13px; }
+  #days small { font-size: 9px; }
+  #log [role=tab] { font-size: 15px; white-space: nowrap; }
+}
+
 /* ---------- the wave between scenes ---------- */
 #wave { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: 9; pointer-events: none; background: linear-gradient(#0a5a70b0, #031b2ad0), url(img/night_l.jpg) center / cover; will-change: transform; }
 @media (max-aspect-ratio: 1/1) { #wave { background-image: linear-gradient(#0a5a70b0, #031b2ad0), url(img/night_p.jpg); } }
 /* the crest stands above the edge, so it has left the screen once the water covers everything */
-#wave i { position: absolute; bottom: calc(100% - 10vh); height: max(42vh, 50vw); aspect-ratio: 1152 / 490; left: 50%; transform: translateX(-50%); background: url(img/wave.webp) center / 100% 100%; animation: roll .9s ease-in-out infinite alternate; }
+#wave i { position: absolute; bottom: calc(100% - 10vh); height: max(42vh, 50vw); aspect-ratio: 1152 / 380; left: 50%; transform: translateX(-50%); background: url(img/wave.webp) center / 100% 100%; animation: roll .9s ease-in-out infinite alternate; }
 @keyframes roll { from { translate: -1.5vw 0; } to { translate: 1.5vw 1vh; } }
 
 /* ---------- treasure dive ---------- */

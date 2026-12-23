@@ -1,5 +1,5 @@
 // Loading, the title screen, and picking up where the player left off.
-const PICTURES = [...Object.keys(NAMES), 'logo', 'hero', 'captain', 'coin', 'hook', 'pelican', 'shut', 'gold', 'pearl', 'crab', 'wave'].map(x => `img/${x}.webp`);
+const PICTURES = [...Object.keys(NAMES), 'logo', 'hero', 'captain', 'coin', 'hook', 'pelican', 'shut', 'gold', 'pearl', 'crab', 'wave', 'storm', 'medal'].map(x => `img/${x}.webp`);
 const BLURS = [...SYMBOLS.map(x => x[0]).filter(x => x !== 'fish'), 'minnow'].map(x => `img/blur/${x}.webp`);
 const tall = matchMedia('(max-aspect-ratio: 1/1)');
 const SCENES = ['day', 'night', 'wreck'].map(x => `img/${x}_${tall.matches ? 'p' : 'l'}.jpg`);
@@ -26,6 +26,7 @@ function play() {
   $('spin').focus({ preventScroll: true });
   chat();
   if (save.round) resume();
+  else if (dailyStreak(save.daily, new Date())) openDaily();
   else if (save.bal < BETS[0]) outOfCoins();
 }
 $('go').onclick = () => { savePrefs(); sfx.tide(); play(); };

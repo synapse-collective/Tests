@@ -20,10 +20,10 @@ function dive() {
   for (let i = 0; !d.over; i++) m.openChest(d, i);
   return d.prize;
 }
-let base = 0, caught = 0, catches = 0, pelican = 0, deck = 0, decks = 0, dives = 0, bonus = 0, hits = 0, triggers = 0, hooks = 0, dived = 0, pelicans = 0, bought = 0;
+let base = 0, caught = 0, catches = 0, pelican = 0, deck = 0, decks = 0, storm = 0, storms = 0, dives = 0, bonus = 0, hits = 0, triggers = 0, hooks = 0, dived = 0, pelicans = 0, bought = 0;
 for (let i = 0; i < N; i++) {
   const t = m.surprise(m.spinGrid(rand, { extra }), rand), line = m.evaluate(t.grid).total, scoop = m.catchFish(t.grid).catchWin, w = line + scoop;
-  if (t.type === 'deck') { deck += w; decks++; } else if (t.type === 'pelican') { pelican += w; pelicans++; } else { base += line; caught += scoop; }
+  if (t.type === 'deck') { deck += w; decks++; } else if (t.type === 'storm') { storm += w; storms++; } else if (t.type === 'pelican') { pelican += w; pelicans++; } else { base += line; caught += scoop; }
   if (scoop) catches++;
   if (t.type === 'hook') hooks++;
   if (w) hits++;
@@ -34,6 +34,6 @@ for (let i = 0; i < N; i++) {
 const B = Math.round(N / 20);
 for (let i = 0; i < B; i++) bought += play(8);
 const share = x => +(x / N).toFixed(4), paid = x => share(x / cost), oneIn = n => Math.round(N / n);
-console.log(JSON.stringify({ rtp: paid(base + caught + pelican + deck + dives + bonus), base: paid(base), catch: paid(caught), pelican: paid(pelican), deck: paid(deck), dive: paid(dives), bonus: paid(bonus),
+console.log(JSON.stringify({ rtp: paid(base + caught + pelican + deck + storm + dives + bonus), base: paid(base), catch: paid(caught), pelican: paid(pelican), deck: paid(deck), storm: paid(storm), dive: paid(dives), bonus: paid(bonus),
   hitRate: share(hits), catchRate: share(catches), bonusOneIn: oneIn(triggers), hookOneIn: oneIn(hooks), diveOneIn: oneIn(dived), diveAvg: +(dives / dived).toFixed(2),
-  pelicanOneIn: oneIn(pelicans), pelicanAvg: +(pelican / pelicans).toFixed(2), deckOneIn: oneIn(decks), deckAvg: +(deck / decks).toFixed(2), boughtRtp: +(bought / B / m.BUY).toFixed(4), boughtDiveRtp: +(dives / dived / m.BUY_DIVE).toFixed(4) }, null, 1));
+  pelicanOneIn: oneIn(pelicans), pelicanAvg: +(pelican / pelicans).toFixed(2), deckOneIn: oneIn(decks), deckAvg: +(deck / decks).toFixed(2), stormOneIn: oneIn(storms), stormAvg: +(storm / storms).toFixed(2), boughtRtp: +(bought / B / m.BUY).toFixed(4), boughtDiveRtp: +(dives / dived / m.BUY_DIVE).toFixed(4) }, null, 1));

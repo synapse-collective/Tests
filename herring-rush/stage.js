@@ -1,0 +1,676 @@
+// Herring Rush picture: everything drawn with PixiJS. The scene, Mags, the frame, the grid and all the effects.
+// The page's own layout decides where the grid sits (#well) and where Mags stands (#hero).
+PIXI.extensions; // fails early if the library didn't load
+const UNIT = 100; // one space on the grid, before scaling
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- time: one clock for tweens and waits, so turbo and tapping can speed everything up together
+const clock = { rate: 1, now: 0, jobs: new Set() };
+function tick(ms) {
+  const dt = Math.min(ms, 60) * clock.rate;
+  clock.now += dt;
+  for (const job of [...clock.jobs]) job(dt);
+}
+const ease = {
+  linear: t => t, in: t => t * t, out: t => 1 - (1 - t) ** 3, inOut: t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2,
+  back: t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2,
+  drop: t => t < .72 ? (t / .72) ** 2 : 1 - .06 * Math.sin((t - .72) / .28 * Math.PI)
+};
+// Moves numbers on an object: tween(sprite, { x: 5, 'scale.x': 2 }, 300)
+function tween(o, to, ms, how = ease.out, delay = 0) {
+  return new Promise(done => {
+    let t = -delay, from = null;
+    const parts = Object.entries(to).map(([k, v]) => { const p = k.split('.'); return [p.length > 1 ? o[p[0]] : o, p[p.length - 1], v]; });
+    const job = dt => {
+      if (o.destroyed) { clock.jobs.delete(job); return done(); }
+      t += dt;
+      if (t < 0) return;
+      from ??= parts.map(([x, k]) => x[k]);
+      const f = Math.min(1, t / ms), e = how(f);
+      parts.forEach(([x, k, v], i) => { x[k] = from[i] + (v - from[i]) * e; });
+      if (f === 1) { clock.jobs.delete(job); done(); }
+    };
+    clock.jobs.add(job);
+  });
+}
+const wait = ms => tween({}, {}, ms, ease.linear);
+// Calls fn(0..1) for a while.
+const run = (ms, fn, how = ease.linear) => { const o = { get t() { return 0; }, set t(v) { fn(v); } }; let v = 0; Object.defineProperty(o, 't', { get: () => v, set: x => { v = x; fn(x); } }); return tween(o, { t: 1 }, ms, how); };
+
+// ---- pictures
+const TILE = 224, SHEET = { puffin: [0, 0], lobster: [1, 0], reel: [2, 0], ring: [3, 0], ace: [4, 0], king: [5, 0], queen: [0, 1], light: [1, 1], skipper: [2, 1], gold: [3, 1],
+  bait: [4, 1], sprat: [5, 1], herring: [0, 2], mackerel: [1, 2], bass: [2, 2], cod: [3, 2], salmon: [4, 2], tuna: [5, 2], kingfish: [0, 3], coin: [1, 3], barrel: [2, 3], bell: [3, 3] };
+// Acted-out symbols: columns, frames, size against the still picture, and how far off centre.
+const PLAYS = { puffin: { cols: 6, n: 30, k: 1.242, x: 1.8, y: -1.6 }, lobster: { cols: 6, n: 30, k: 1.165, x: -1, y: .5 }, skipper: { cols: 6, n: 30, k: 1.135, x: 2.5, y: -3.1 } };
+const tex = {}, plays = {};
+const fishPic = kind => FISH[kind][0] === 'king' ? 'kingfish' : FISH[kind][0];
+const picOf = x => x.s === 'fish' ? fishPic(x.kind) : x.s === 'skipper' && x.gold ? 'gold' : x.s;
+
+function picture(src) {
+  const img = new Image();
+  img.src = src;
+  return img.decode().then(() => PIXI.Texture.from(img));
+}
+// Small soft shapes, painted once.
+function paint(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  return PIXI.Texture.from(c);
+}
+function paintShapes() {
+  const soft = (stops, size = 128) => paint(size, size, (g, w) => {
+    const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    stops.forEach(([at, c]) => r.addColorStop(at, c));
+    g.fillStyle = r;
+    g.fillRect(0, 0, w, w);
+  });
+  tex.glow = soft([[0, 'rgba(255,255,255,1)'], [.3, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,0)']]);
+  tex.drop = soft([[0, 'rgba(255,255,255,1)'], [.55, 'rgba(200,245,255,.9)'], [.8, 'rgba(120,220,240,.5)'], [1, 'rgba(120,220,240,0)']], 32);
+  tex.ripple = paint(128, 128, (g, w) => { g.strokeStyle = '#fff'; g.lineWidth = 7; g.globalAlpha = .9; g.beginPath(); g.arc(w / 2, w / 2, 56, 0, 7); g.stroke(); });
+  tex.star = paint(96, 96, (g, w) => {
+    g.translate(w / 2, w / 2);
+    g.fillStyle = '#fff';
+    g.beginPath();
+    for (let i = 0; i < 8; i++) { const r = i % 2 ? 5 : 46, a = i * Math.PI / 4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    g.fill();
+  });
+  tex.rays = paint(512, 512, (g, w) => {
+    g.translate(w / 2, w / 2);
+    for (let i = 0; i < 14; i++) {
+      const r = g.createRadialGradient(0, 0, 20, 0, 0, 256);
+      r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r;
+      g.beginPath(); g.moveTo(0, 0);
+      const a = i * Math.PI / 7;
+      g.arc(0, 0, 256, a, a + .22); g.fill();
+    }
+  });
+  tex.beam = paint(512, 256, (g, w, h) => {
+    const r = g.createLinearGradient(0, 0, w, 0);
+    r.addColorStop(0, 'rgba(255,244,190,.95)'); r.addColorStop(1, 'rgba(255,230,140,0)');
+    g.fillStyle = r;
+    g.filter = 'blur(6px)';
+    g.beginPath(); g.moveTo(0, h / 2 - 8); g.lineTo(w, 14); g.lineTo(w, h - 14); g.lineTo(0, h / 2 + 8); g.fill();
+  });
+  tex.glint = paint(64, 12, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.scale(1, h / w); g.fillStyle = r; g.fillRect(0, 0, w, w);
+  });
+  tex.rain = paint(4, 64, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(190,220,255,0)'); r.addColorStop(1, 'rgba(210,235,255,.8)'); g.fillStyle = r; g.fillRect(1, 0, 2, h); });
+}
+
+// ---- the stage
+const app = new PIXI.Application();
+const L = {}; // layers, from back to front
+const grid = { x: 0, y: 0, size: 60, w: 360, h: 300 };
+let mags, magsRest = { x: 0, y: 0, s: 1 }, scenes = {}, sceneName = 'day', gridBack, frame, gridMask;
+
+async function openStage() {
+  await app.init({ resizeTo: window, antialias: false, autoDensity: true, resolution: Math.min(devicePixelRatio || 1, 2), preference: 'webgl', background: '#0b2540', powerPreference: 'high-performance' });
+  $('stage').append(app.canvas);
+  app.canvas.setAttribute('aria-hidden', 'true');
+  for (const k of ['scene', 'air', 'mags', 'board', 'fx', 'over']) app.stage.addChild(L[k] = new PIXI.Container());
+  app.stage.eventMode = 'none';
+  app.ticker.maxFPS = 60;
+  app.ticker.add(t => { tick(t.elapsedMS); live(t.elapsedMS); });
+}
+function buildStage() {
+  for (const n of ['day', 'sea']) {
+    const s = scenes[n] = new PIXI.Container();
+    s.pic = s.addChild(new PIXI.Sprite(tex[n]));
+    s.alpha = n === 'day' ? 1 : 0;
+    s.visible = n === 'day';
+    L.scene.addChild(s);
+  }
+  buildAir();
+  mags = new PIXI.AnimatedSprite(plays.mags);
+  mags.anchor.set(.5, 1);
+  mags.animationSpeed = 12 / 60;
+  mags.play();
+  L.mags.addChild(mags);
+  gridBack = L.board.addChild(new PIXI.Graphics());
+  L.cells = L.board.addChild(new PIXI.Container());
+  gridMask = L.board.addChild(new PIXI.Graphics());
+  L.marks = L.board.addChild(new PIXI.Container());
+  L.cells.mask = gridMask;
+  frame = L.board.addChild(new PIXI.NineSliceSprite({ texture: tex.frame, leftWidth: 170, topHeight: 170, rightWidth: 170, bottomHeight: 170 }));
+  L.top = L.fx.addChild(new PIXI.Container()); // effects in grid units, over the frame
+  layout();
+}
+
+// Puts everything where the page says.
+function layout() {
+  if (!frame) return;
+  const W = app.screen.width, H = app.screen.height, well = $('well').getBoundingClientRect(), hero = $('hero').getBoundingClientRect();
+  const tall = H > W;
+  for (const [n, s] of Object.entries(scenes)) {
+    const t = tex[tall ? n : n + '_l'] || tex[n], k = Math.max(W / t.width, H / t.height);
+    s.pic.texture = t;
+    s.pic.scale.set(k);
+    s.pic.position.set((W - t.width * k) / 2, tall ? 0 : (H - t.height * k) / 2);
+  }
+  Object.assign(grid, { x: well.left, y: well.top, w: well.width, h: well.height, size: well.width / COLS });
+  const k = grid.size / UNIT;
+  for (const o of [L.cells, L.marks, L.top, gridMask]) { o.position.set(grid.x, grid.y); o.scale.set(k); }
+  gridMask.clear().rect(0, 0, COLS * UNIT, ROWS * UNIT).fill('#fff');
+  gridBack.clear().rect(grid.x - 3, grid.y - 3, grid.w + 6, grid.h + 6).fill({ color: '#06263c', alpha: .86 });
+  for (let c = 0; c < COLS; c++) gridBack.rect(grid.x + c * grid.size, grid.y, grid.size, grid.h).fill({ color: c % 2 ? '#0f4a63' : '#0a3a54', alpha: .55 });
+  for (let c = 1; c < COLS; c++) gridBack.rect(grid.x + c * grid.size - .5, grid.y, 1, grid.h).fill({ color: '#7fd6e0', alpha: .22 });
+  // the painted border is 95 of the picture's 1000 px wide
+  const fk = Math.max(.13, Math.min(.24, grid.w / 1900)), b = 88 * fk;
+  frame.scale.set(fk);
+  frame.position.set(grid.x - b, grid.y - b);
+  frame.width = (grid.w + 2 * b) / fk;
+  frame.height = (grid.h + 2 * b) / fk;
+  document.documentElement.style.setProperty('--border', b + 'px');
+  const mh = Math.min(hero.height + b + 6, hero.width * .62 * 329 / 300);
+  magsRest = { s: mh / 329, x: hero.left + mh * .455, y: hero.bottom + 4 };
+  mags.scale.set(magsRest.s);
+  mags.position.set(magsRest.x, magsRest.y);
+  layoutAir(W, H, tall);
+}
+addEventListener('resize', () => { app.renderer && (app.resize(), layout()); });
+
+// ---- the air: glints on the water, gulls, rain and the lighthouse beam
+const air = { glints: [], gulls: [], rain: [] };
+function buildAir() {
+  air.box = L.air.addChild(new PIXI.Container());
+  for (let i = 0; i < 26; i++) {
+    const s = new PIXI.Sprite(tex.glint);
+    s.anchor.set(.5); s.blendMode = 'add'; s.seed = Math.random() * 9; s.u = Math.random(); s.v = Math.random();
+    air.glints.push(air.box.addChild(s));
+  }
+  for (let i = 0; i < 2; i++) {
+    const g = new PIXI.Sprite(tex.gull);
+    g.anchor.set(.5); g.at = -.4 - i * .7; g.lane = .08 + i * .06;
+    air.gulls.push(air.box.addChild(g));
+  }
+  for (let i = 0; i < 46; i++) {
+    const r = new PIXI.Sprite(tex.rain);
+    r.u = Math.random(); r.v = Math.random(); r.k = .6 + Math.random() * .8; r.rotation = .18; r.visible = false;
+    air.rain.push(air.box.addChild(r));
+  }
+}
+function layoutAir(W, H, tall) { Object.assign(air, { W, H, top: tall ? .46 : .55 }); }
+let time = 0;
+function live(ms) {
+  if (!frame) return;
+  time += ms / 1000;
+  const sea = sceneName === 'sea', { W, H } = air;
+  for (const s of air.glints) {
+    const p = Math.sin(time * 1.4 + s.seed * 7);
+    s.alpha = Math.max(0, p) * (sea ? .35 : .7);
+    s.tint = sea ? 0xffb27a : 0xfff0c0;
+    s.position.set(s.u * W + Math.sin(time * .3 + s.seed) * 14, (air.top + s.v * (.98 - air.top)) * H);
+    s.scale.set(.4 + s.v * .8, .7 + s.v * .5);
+  }
+  for (const g of air.gulls) {
+    g.visible = !sea && !calm;
+    g.at += ms / 26000;
+    if (g.at > 1.3) { g.at = -.5 - Math.random(); g.lane = .06 + Math.random() * .16; }
+    const flap = Math.sin(time * 5 + g.lane * 40) * Math.max(0, Math.sin(time * .9 + g.lane * 90));
+    g.position.set(g.at * W, (g.lane + Math.sin(time * .7 + g.lane * 50) * .012) * H);
+    g.scale.set(.17, .17 * (1 - flap * .35));
+    g.rotation = -.05 + Math.sin(time * .6) * .06;
+  }
+  for (const r of air.rain) {
+    r.visible = sea && !calm;
+    if (!r.visible) continue;
+    r.v += ms / 1000 * 1.5 * r.k;
+    if (r.v > 1.05) { r.v = -.1; r.u = Math.random() * 1.2; }
+    r.position.set(r.u * W - r.v * 50, r.v * H);
+    r.alpha = .35 * r.k; r.scale.set(1, r.k);
+  }
+  for (const s of L.cells.children) s.idle?.(time);
+  particles(ms * Math.min(2, clock.rate));
+}
+async function setScene(name, quick) {
+  if (sceneName === name) return;
+  const a = scenes[sceneName], b = scenes[name];
+  sceneName = name;
+  b.visible = true;
+  L.scene.addChild(b);
+  b.alpha = 0;
+  await tween(b, { alpha: 1 }, quick ? 1 : 500, ease.linear);
+  a.visible = false;
+}
+
+// ---- symbols
+const label = (text, size, fill = '#fff', edge = '#7a1206') => new PIXI.BitmapText({ text, style: { fontFamily: 'Passion One', fontWeight: '700', fontSize: size, fill, stroke: { color: edge, width: size * .17, join: 'round' } } });
+let fishLabel = v => v + '×'; // the game replaces this with coins
+
+function makeSym(x) {
+  const s = new PIXI.Container(), pic = new PIXI.Sprite(tex.sym[picOf(x)]);
+  s.cell = x;
+  s.pic = pic;
+  pic.anchor.set(.5);
+  s.base = x.s === 'water' ? .1 : (x.s === 'light' ? 1.1 : 1) * 96 / TILE;
+  pic.scale.set(s.base);
+  if (x.s === 'water') {
+    pic.texture = tex.ripple; pic.scale.set(.32); pic.alpha = .13; s.base = .32;
+  } else if (x.s === 'light' || x.s === 'skipper') {
+    const g = s.halo = new PIXI.Sprite(tex.rays);
+    g.anchor.set(.5); g.scale.set(.27); g.blendMode = 'add'; g.tint = x.s === 'light' ? 0xffd25e : x.gold ? 0xffc21a : 0x59d8ff; g.alpha = .75;
+    s.addChild(g);
+    s.idle = t => { g.rotation = t * .5; g.alpha = .55 + .2 * Math.sin(t * 3); };
+  }
+  s.addChild(pic);
+  if (x.s === 'fish') {
+    pic.y = -8;
+    if (x.kind >= 6) {
+      const g = s.halo = new PIXI.Sprite(tex.rays);
+      g.anchor.set(.5); g.scale.set(.27); g.blendMode = 'add'; g.tint = x.kind > 6 ? 0xffc21a : 0x59b8ff; s.addChildAt(g, 0);
+    }
+    s.tag = label(fishLabel(x.v), x.kind >= 5 ? 33 : 29, x.kind > 6 ? '#fff3a0' : x.kind >= 4 ? '#ffd83a' : '#fff', x.kind >= 4 ? '#7a1206' : '#0a2f52');
+    s.tag.anchor.set(.5);
+    s.tag.y = 30;
+    if (s.tag.width > 94) s.tag.scale.set(94 / s.tag.width);
+    s.addChild(s.tag);
+    const seed = x.id % 7;
+    s.idle = t => { pic.rotation = Math.sin(t * 2 + seed) * .06; pic.y = -8 + Math.sin(t * 1.7 + seed) * 2; if (s.halo) s.halo.rotation = t * .4; };
+  }
+  if (x.s === 'bait') s.idle = t => { pic.rotation = Math.sin(t * 9) * .03; };
+  return s;
+}
+const syms = new Map(); // cell id -> symbol
+const at = (c, r) => ({ x: (c + .5) * UNIT, y: (r + .5) * UNIT });
+const symAt = (g, c, r) => syms.get(g[c][r].id);
+function clearGrid() { syms.forEach(s => s.destroy({ children: true })); syms.clear(); }
+function place(x, c, r) {
+  const s = makeSym(x), p = at(c, r);
+  s.position.set(p.x, p.y);
+  syms.set(x.id, s);
+  L.cells.addChild(s);
+  return s;
+}
+function showGrid(g) { clearGrid(); g.forEach((col, c) => col.forEach((x, r) => place(x, c, r))); }
+
+// Lets go of the old symbols, then drops a new grid in. `hold` lists the columns that make the player wait.
+async function dropGrid(g, { hold = [], onLand } = {}) {
+  const old = [...syms.values()];
+  syms.clear();
+  old.forEach(s => { const c = Math.floor(s.x / UNIT); tween(s, { y: s.y + (ROWS + 1) * UNIT }, 300, ease.in, c * 35 + (ROWS - s.y / UNIT) * 14).then(() => s.destroyed || s.destroy({ children: true })); });
+  await wait(190);
+  let delay = 0;
+  await Promise.all(g.map(async (col, c) => {
+    if (hold.includes(c)) delay += 620;
+    const start = delay + c * 75;
+    if (hold.includes(c)) wait(start - 600).then(() => suspense(c, 700));
+    await Promise.all(col.map((x, r) => {
+      const s = place(x, c, r), y = s.y;
+      s.y = y - (ROWS + 1.2) * UNIT;
+      return tween(s, { y }, hold.includes(c) ? 520 : 400, ease.drop, start + (ROWS - 1 - r) * 32);
+    }));
+    onLand?.(c, col);
+  }));
+}
+function suspense(c, ms) {
+  const g = new PIXI.Graphics().rect(c * UNIT, 0, UNIT, ROWS * UNIT).fill({ color: '#ffd25e', alpha: .3 }).rect(c * UNIT + 3, 3, UNIT - 6, ROWS * UNIT - 6).stroke({ color: '#ffe58a', width: 6 });
+  g.blendMode = 'add';
+  L.marks.addChild(g);
+  onSuspense?.();
+  return run(ms, t => { g.alpha = .5 + .5 * Math.sin(t * 20); }).then(() => g.destroy());
+}
+let onSuspense = null;
+// Closes the gaps: what stays falls to its new space and the rest drops in from above.
+async function fallTo(g) {
+  await Promise.all(g.map((col, c) => {
+    const fresh = col.filter(x => !syms.has(x.id)).length;
+    return Promise.all(col.map((x, r) => {
+      const y = at(c, r).y;
+      let s = syms.get(x.id);
+      if (!s) { s = place(x, c, r); s.y = y - (fresh + .6) * UNIT; }
+      return s.y === y ? null : tween(s, { y }, 270 + Math.abs(y - s.y) * .32, ease.drop, c * 28 + (ROWS - r) * 16);
+    }));
+  }));
+}
+
+// Acts a symbol out, or gives the plainer ones a hop.
+function perform(s, ms = 900) {
+  if (s.acting || s.destroyed) return Promise.resolve();
+  const name = s.cell.s === 'skipper' && s.cell.gold ? null : plays[s.cell.s] && s.cell.s, k = s.base;
+  s.acting = true;
+  if (name) {
+    const p = PLAYS[name], a = new PIXI.Sprite(plays[name][0]);
+    a.anchor.set(.5);
+    a.scale.set(k * p.k);
+    a.position.set(p.x * k, p.y * k);
+    s.addChild(a);
+    s.pic.visible = false;
+    return run(ms, t => { if (!a.destroyed) a.texture = plays[name][Math.min(p.n - 1, Math.floor(t * p.n))]; })
+      .then(() => { if (!s.destroyed) { a.destroy(); s.pic.visible = true; s.acting = false; } });
+  }
+  return run(ms * .8, t => {
+    if (s.destroyed) return;
+    s.pic.scale.set(k * (1 + .16 * Math.sin(t * Math.PI)));
+    s.pic.rotation = Math.sin(t * Math.PI * 4) * .12 * (1 - t);
+  }).then(() => { s.acting = false; });
+}
+// Draws the outline of a block of spaces.
+function outline(cells, color) {
+  const g = new PIXI.Graphics(), has = new Set(cells.map(String));
+  for (const [c, r] of cells) {
+    const x = c * UNIT, y = r * UNIT, i = 3;
+    const side = (dc, dr, a, b) => { if (!has.has(`${c + dc},${r + dr}`)) g.moveTo(...a).lineTo(...b); };
+    side(0, -1, [x, y + i], [x + UNIT, y + i]);
+    side(0, 1, [x, y + UNIT - i], [x + UNIT, y + UNIT - i]);
+    side(-1, 0, [x + i, y], [x + i, y + UNIT]);
+    side(1, 0, [x + UNIT - i, y], [x + UNIT - i, y + UNIT]);
+  }
+  g.stroke({ color, width: 6, cap: 'round' });
+  const back = new PIXI.Graphics();
+  for (const [c, r] of cells) back.rect(c * UNIT, r * UNIT, UNIT, UNIT);
+  back.fill({ color, alpha: .24 });
+  const box = new PIXI.Container();
+  box.addChild(back, g);
+  return box;
+}
+const GLOW = { puffin: '#ff9a3a', lobster: '#ff5a3a', reel: '#ffd25e', ring: '#ffffff', ace: '#ff6a5a', king: '#6aa8ff', queen: '#ffb14a', fish: '#7ff0ff' };
+
+const middle = cells => ({ x: cells.reduce((a, [c]) => a + c + .5, 0) / cells.length * UNIT, y: cells.reduce((a, [, r]) => a + r + .5, 0) / cells.length * UNIT });
+// A number that pops up, hangs and drifts away.
+function pop(text, x, y, size = 46, fill = '#ffe24a', edge = '#8a1408', stay = 520) {
+  const t = label(text, size, fill, edge);
+  t.anchor.set(.5);
+  t.position.set(Math.max(t.width / 2, Math.min(COLS * UNIT - t.width / 2, x)), y);
+  t.scale.set(.2);
+  L.top.addChild(t);
+  return tween(t, { 'scale.x': 1, 'scale.y': 1 }, 240, ease.back).then(() => wait(stay)).then(() => tween(t, { y: t.y - 46, alpha: 0 }, 260, ease.in)).then(() => t.destroy());
+}
+
+// ---- particles: one pool for splashes, coins and sparks. Positions are on screen, not on the grid.
+const bits = [];
+function bit(texture, x, y, o) {
+  if (bits.length > (calm ? 60 : 280)) return;
+  const s = new PIXI.Sprite(texture);
+  s.anchor.set(.5);
+  s.position.set(x, y);
+  s.scale.set(o.size || 1);
+  Object.assign(s, { vx: 0, vy: 0, g: 0, life: 900, age: 0, spin: 0, fade: true, k: o.size || 1 }, o);
+  if (o.add) s.blendMode = 'add';
+  if (o.color) s.tint = o.color;
+  (o.layer || L.fx).addChild(s);
+  bits.push(s);
+}
+function particles(ms) {
+  const dt = ms / 1000;
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const s = bits[i];
+    s.age += ms;
+    if (s.age > s.life || s.y > air.H + 80) { s.destroy(); bits.splice(i, 1); continue; }
+    s.vy += s.g * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.rotation += s.spin * dt;
+    if (s.flip) s.scale.x = s.k * Math.cos(s.age / 1000 * s.flip);
+    if (s.fade) s.alpha = Math.min(1, (1 - s.age / s.life) * 2);
+  }
+}
+const screenOf = p => ({ x: grid.x + p.x * grid.size / UNIT, y: grid.y + p.y * grid.size / UNIT });
+function splash(p, n = 9, power = 1) {
+  const { x, y } = screenOf(p), z = grid.size / 60;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.6, v = (90 + Math.random() * 190) * power * z;
+    bit(tex.drop, x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 620 * z, size: (.14 + Math.random() * .3) * z, life: 480 + Math.random() * 320 });
+  }
+}
+function sparkle(p, n = 6, color = 0xffe58a) {
+  const { x, y } = screenOf(p), z = grid.size / 60;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 7, v = (30 + Math.random() * 110) * z;
+    bit(tex.star, x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: (.12 + Math.random() * .25) * z, life: 420 + Math.random() * 380, add: true, color, spin: 3 });
+  }
+}
+function coinBurst(x, y, n, layer) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * 1.7, v = 380 + Math.random() * 620;
+    bit(tex.sym.coin, x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1150, size: (.12 + Math.random() * .13) * Math.max(1, air.W / 600), life: 2600, spin: (Math.random() - .5) * 5, flip: 5 + Math.random() * 7, fade: false, layer });
+  }
+}
+
+// ---- what happens on the grid, one function for each kind of step
+// Winning blocks: glow, act, burst; stray copies are swept off or turn into fish.
+async function actWins(step, before, coins, note) {
+  const marks = step.wins.map(w => L.marks.addChild(outline(w.cells, GLOW[w.s])));
+  const hit = new Set(step.wins.flatMap(w => w.cells.map(String)));
+  syms.forEach(s => { const c = Math.floor(s.x / UNIT), r = Math.floor(s.y / UNIT); if (!hit.has(`${c},${r}`)) s.alpha = .38; });
+  step.wins.forEach((w, i) => {
+    note?.(i);
+    w.cells.forEach(([c, r]) => { const s = symAt(before, c, r); L.cells.addChild(s); perform(s); });
+    const m = middle(w.cells);
+    pop(coins(w.amount), m.x, m.y, w.amount >= 10 ? 74 : w.amount >= 2 ? 60 : 48, '#ffe24a', '#8a1408', 420);
+  });
+  run(700, t => marks.forEach(m => { m.alpha = .6 + .4 * Math.sin(t * 18); }));
+  await wait(780);
+  marks.forEach(m => m.destroy({ children: true }));
+  const goes = step.gone.map(([c, r]) => {
+    const s = symAt(before, c, r), p = at(c, r);
+    syms.delete(s.cell.id);
+    if (hit.has(`${c},${r}`)) splash(p, 5);
+    s.alpha = 1;
+    return tween(s, hit.has(`${c},${r}`) ? { 'scale.x': 1.35, 'scale.y': 1.35, alpha: 0 } : { x: s.x + 70, alpha: 0, rotation: .6 }, 210, ease.in).then(() => s.destroy({ children: true }));
+  });
+  const turns = step.turned.map(([c, r]) => become(before, step.after, c, r));
+  await Promise.all([...goes, ...turns]);
+  syms.forEach(s => { s.alpha = 1; });
+}
+// One symbol leaves a space and another takes it.
+async function become(before, after, c, r) {
+  const old = syms.get(before[c][r].id), x = after[c][r];
+  if (old) { syms.delete(before[c][r].id); tween(old, { 'scale.x': 0, 'scale.y': 0 }, 150, ease.in).then(() => old.destroy({ children: true })); }
+  const s = place(x, c, r);
+  s.scale.set(0);
+  splash(at(c, r), 8);
+  await tween(s, { 'scale.x': 1, 'scale.y': 1 }, 300, ease.back, 120);
+  return s;
+}
+// A wave rolls over the grid and leaves something behind.
+async function rollWave(cells, before, after, over) {
+  const w = new PIXI.Sprite(tex.wave), k = COLS * UNIT * 1.7 / tex.wave.width;
+  w.scale.set(k);
+  w.y = ROWS * UNIT * 1.05;
+  w.x = -COLS * UNIT * .7;
+  w.alpha = .94;
+  L.cells.addChild(w);
+  tween(w, { x: 0 }, 1150, ease.linear);
+  await tween(w, { y: ROWS * UNIT * .04 }, 520, ease.out);
+  cells.forEach(([c, r]) => { const old = syms.get(before[c][r].id); if (old) { syms.delete(before[c][r].id); old.destroy({ children: true }); } const s = place(after[c][r], c, r); L.cells.addChild(w); s.scale.set(0); tween(s, { 'scale.x': 1, 'scale.y': 1 }, 380, ease.back, 260); });
+  over?.();
+  await tween(w, { y: ROWS * UNIT * 1.1 }, 560, ease.in);
+  w.destroy();
+  cells.forEach(([c, r]) => splash(at(c, r), 6));
+}
+// The lighthouse beam swings across and lights more lighthouses.
+async function sweepBeam(before, after, cells) {
+  const from = [...syms.values()].find(s => s.cell.s === 'light') || { x: 0, y: 0 };
+  const dim = L.marks.addChild(new PIXI.Graphics().rect(0, 0, COLS * UNIT, ROWS * UNIT).fill({ color: '#020a1c', alpha: .55 }));
+  const b = new PIXI.Sprite(tex.beam);
+  b.anchor.set(0, .5); b.scale.set(1.6, 1.2); b.blendMode = 'add'; b.position.set(from.x, from.y - 26);
+  L.marks.addChild(b);
+  await run(1100, t => { b.rotation = -Math.PI * .8 + t * Math.PI * 2; b.alpha = Math.min(1, t * 5); });
+  for (const [c, r] of cells) {
+    const p = at(c, r), a = Math.atan2(p.y - b.y, p.x - b.x);
+    while (b.rotation > a + Math.PI) b.rotation -= Math.PI * 2;
+    await tween(b, { rotation: a }, 340, ease.inOut);
+    onHit?.();
+    sparkle(p, 14);
+    await become(before, after, c, r);
+  }
+  await tween(b, { alpha: 0 }, 220);
+  b.destroy(); dim.destroy();
+}
+let onHit = null;
+// A skipper swings aboard on a rope.
+async function climbAboard(before, after, [c, r]) {
+  const old = symAt(before, c, r), p = at(c, r);
+  syms.delete(before[c][r].id);
+  const s = place(after[c][r], c, r), rope = new PIXI.Graphics();
+  L.cells.addChildAt(rope, L.cells.children.length - 1);
+  s.y = -UNIT;
+  const draw = () => rope.clear().moveTo(p.x, -20).lineTo(s.x, s.y - 30).stroke({ color: '#d8b377', width: 7 });
+  const swing = run(720, t => { s.y = -UNIT + (p.y + UNIT) * ease.out(t); s.x = p.x + Math.sin(t * 8) * 22 * (1 - t); draw(); });
+  await wait(430);
+  tween(old, { alpha: 0, 'scale.x': .3, 'scale.y': .3 }, 200).then(() => old.destroy({ children: true }));
+  await swing;
+  splash(p, 14, 1.2);
+  tween(rope, { alpha: 0 }, 200).then(() => rope.destroy());
+  await perform(s, 700);
+}
+// A net drops, bursts and spills fish.
+async function castNet(before, after, cells) {
+  const n = new PIXI.Sprite(tex.net);
+  n.anchor.set(.5, .1); n.scale.set(.72); n.position.set(COLS * UNIT / 2, -330);
+  L.top.addChild(n);
+  await tween(n, { y: 60 }, 460, ease.back);
+  await run(360, t => { n.rotation = Math.sin(t * 22) * .09; });
+  splash({ x: n.x, y: 230 }, 26, 1.5);
+  n.destroy();
+  await Promise.all(cells.map(async ([c, r], i) => {
+    const p = at(c, r), fly = new PIXI.Sprite(tex.sym[picOf(after[c][r])]);
+    fly.anchor.set(.5); fly.scale.set(.42); fly.position.set(COLS * UNIT / 2, 220);
+    L.top.addChild(fly);
+    const x0 = fly.x, y0 = fly.y;
+    await run(380 + i * 50, t => { fly.x = x0 + (p.x - x0) * t; fly.y = y0 + (p.y - y0) * t - Math.sin(t * Math.PI) * 120; fly.rotation = t * 6; });
+    fly.destroy();
+    await become(before, after, c, r);
+  }));
+}
+// Worms fly from the buckets and every fish grows.
+async function feedFish(step, before) {
+  step.buckets.forEach(([c, r]) => perform(symAt(before, c, r), 700));
+  await wait(260);
+  await Promise.all(step.raised.map(async (f, i) => {
+    const [bc, br] = step.buckets[i % step.buckets.length], a = at(bc, br), p = at(f.c, f.r), w = new PIXI.Sprite(tex.glow);
+    w.anchor.set(.5); w.scale.set(.3); w.tint = 0xff8fa0;
+    L.top.addChild(w);
+    await run(360, t => { w.x = a.x + (p.x - a.x) * t; w.y = a.y + (p.y - a.y) * t - Math.sin(t * Math.PI) * 90; }).then(() => w.destroy());
+    const s = symAt(before, f.c, f.r), next = step.grid[f.c][f.r];
+    s.tag.text = fishLabel(next.v);
+    s.tag.scale.set(1);
+    const k = s.tag.width > 94 ? 94 / s.tag.width : 1;
+    s.tag.scale.set(1.7 * k);
+    s.tag.tint = 0xffe24a;
+    sparkle(p, 5, 0xffb0c0);
+    await tween(s.tag, { 'scale.x': k, 'scale.y': k }, 320, ease.back);
+  }));
+}
+// One skipper reels in every fish. `count` is called with the running total.
+async function haulIn(g, haul, fish, last, count, tickSound) {
+  const me = symAt(g, haul.c, haul.r), to = at(haul.c, haul.r);
+  L.cells.addChild(me);
+  perform(me, 1000);
+  sparkle(to, 10, haul.gold ? 0xffc21a : 0x8fe8ff);
+  const sum = label(fishLabel(0), 50, '#ffe24a', '#8a1408');
+  sum.anchor.set(.5); sum.position.set(to.x, to.y - 58);
+  if (sum.y < 24) sum.y = to.y + 62;
+  L.top.addChild(sum);
+  const order = [...fish].sort((a, b) => g[a[0]][a[1]].v - g[b[0]][b[1]].v), gap = Math.max(70, 190 - order.length * 9);
+  let got = 0;
+  await Promise.all(order.map(async ([c, r], i) => {
+    await wait(120 + i * gap);
+    const s = symAt(g, c, r), p = at(c, r), line = new PIXI.Graphics(), fly = new PIXI.Sprite(s.pic.texture);
+    fly.anchor.set(.5); fly.scale.set(s.base);
+    L.top.addChildAt(line, 0); L.top.addChild(fly);
+    if (last) { syms.delete(s.cell.id); s.destroy({ children: true }); } else s.alpha = .45;
+    splash(p, 5);
+    await run(330, t => {
+      const e = ease.in(t);
+      fly.x = p.x + (to.x - p.x) * e;
+      fly.y = p.y + (to.y - p.y) * e - Math.sin(t * Math.PI) * 60;
+      fly.rotation = Math.sin(t * 30) * .5;
+      fly.scale.set(s.base * (1 - e * .55));
+      line.clear().moveTo(to.x - 22, to.y - 40).lineTo(fly.x, fly.y).stroke({ color: '#ffffff', width: 3, alpha: .8 });
+    });
+    line.destroy(); fly.destroy();
+    got += g[c][r].v;
+    tickSound?.(i);
+    count?.(g[c][r]);
+    sum.text = fishLabel(Math.round(got * 100) / 100);
+    sum.scale.set(1.35);
+    tween(sum, { 'scale.x': 1, 'scale.y': 1 }, 130);
+  }));
+  if (haul.by > 1) {
+    const m = label('×' + haul.by, 84, '#fff3a0', '#8a1408');
+    m.anchor.set(.5); m.position.set(COLS * UNIT / 2, ROWS * UNIT / 2); m.scale.set(.2);
+    L.top.addChild(m);
+    await tween(m, { 'scale.x': 1.5, 'scale.y': 1.5 }, 300, ease.back);
+    await tween(m, { x: sum.x, y: sum.y, 'scale.x': .3, 'scale.y': .3 }, 260, ease.in);
+    m.destroy();
+    sum.text = fishLabel(Math.round(haul.amount * 100) / 100);
+    sparkle(sum, 20);
+    onHit?.();
+  }
+  sum.x = Math.max(sum.width / 2, Math.min(COLS * UNIT - sum.width / 2, sum.x));
+  await tween(sum, { 'scale.x': 1.45, 'scale.y': 1.45 }, 200, ease.back);
+  await wait(420);
+  await tween(sum, { alpha: 0, y: sum.y - 40 }, 220);
+  sum.destroy();
+  if (!last) syms.forEach(s => { s.alpha = 1; });
+}
+
+// ---- Mags, the big wins and the shaking
+function cheer(big) {
+  if (!mags) return;
+  mags.animationSpeed = .45;
+  const { x, y, s } = magsRest;
+  return run(big ? 900 : 480, t => { mags.y = y - Math.abs(Math.sin(t * Math.PI * (big ? 3 : 1))) * 14 * s * (big ? 2 : 1); mags.scale.set(s * (1 + .05 * Math.sin(t * Math.PI)), s * (1 + .03 * Math.sin(t * Math.PI))); mags.x = x; })
+    .then(() => { mags.animationSpeed = .2; mags.position.set(magsRest.x, magsRest.y); mags.scale.set(magsRest.s); });
+}
+function shake(power = 8, ms = 380) {
+  if (calm) return;
+  return run(ms, t => { const p = power * (1 - t); L.board.position.set((Math.random() - .5) * p, (Math.random() - .5) * p); }).then(() => L.board.position.set(0, 0));
+}
+// Counts a win up over the whole screen. Resolves when it is over; tapping hurries it along.
+const TITLES = [[15, 'Big win', 0xffffff], [40, 'Huge win', 0xffe24a], [100, 'Monster catch', 0xff9a3a], [500, 'Harbour legend', 0xff6a5a]];
+async function bigWin(times, coins, fmt, onTitle) {
+  const { W, H } = air, box = L.over.addChild(new PIXI.Container()), mid = H > W ? W / 2 : grid.x + grid.w / 2, wide = Math.min(W, H * .9, H > W ? W : grid.w);
+  const dim = box.addChild(new PIXI.Graphics().rect(0, 0, W, H).fill({ color: '#04142a', alpha: .74 }));
+  const rays = box.addChild(new PIXI.Sprite(tex.rays));
+  rays.anchor.set(.5); rays.position.set(mid, H * .42); rays.scale.set(Math.max(W, H) / 330); rays.blendMode = 'add'; rays.tint = 0xffa928; rays.alpha = .55;
+  const hero = box.addChild(new PIXI.AnimatedSprite(plays.skipper));
+  hero.anchor.set(.5, 1); hero.animationSpeed = .2; hero.play(); hero.scale.set(wide * .62 / 200); hero.position.set(mid, H * .46);
+  const plate = box.addChild(new PIXI.Container());
+  const big = new PIXI.Text({ text: '', style: { fontFamily: 'Passion One', fontWeight: '900', fontSize: 120, fill: '#fff1d6', stroke: { color: '#b3140e', width: 20, join: 'round' }, dropShadow: { color: '#04142a', distance: 8, blur: 6, alpha: .8, angle: Math.PI / 2 }, padding: 24 } });
+  big.anchor.set(.5); plate.addChild(big); plate.position.set(mid, H * .5);
+  const sum = box.addChild(label('0', 110, '#ffe24a', '#8a1408'));
+  sum.anchor.set(.5); sum.position.set(mid, H * .5 + wide * .2);
+  box.alpha = 0;
+  tween(box, { alpha: 1 }, 220);
+  let level = -1, hurry = false, open = true;
+  const tap = () => { if (!hurry) hurry = true; else open = false; };
+  addEventListener('pointerdown', tap);
+  addEventListener('keydown', tap);
+  const raise = () => {
+    level++;
+    big.text = TITLES[level][1];
+    const k = Math.min(1, wide * .86 / big.width);
+    plate.scale.set(k * 2.1);
+    tween(plate, { 'scale.x': k, 'scale.y': k }, 420, ease.back);
+    coinBurst(mid, H * .5, 26, box);
+    shake(14);
+    onTitle?.(level);
+  };
+  raise();
+  const top = TITLES.findLastIndex(t => times >= t[0]), length = 1700 + top * 1500, from = clock.now;
+  let shown = 0;
+  while (shown < 1) {
+    await wait(16);
+    shown = hurry ? 1 : Math.min(1, (clock.now - from) / length);
+    const e = shown * shown * (3 - 2 * shown);
+    while (level < top && times * e >= TITLES[level + 1][0]) raise();
+    sum.text = fmt(Math.round(coins * e));
+    sum.scale.set(Math.min(1, wide * .88 / (sum.width / sum.scale.x)) * (1 + .03 * Math.sin(clock.now / 60)));
+    rays.rotation = clock.now / 2600;
+    if (Math.random() < .3) coinBurst(W * Math.random(), H + 10, 1, box);
+  }
+  coinBurst(mid, H * .55, 40, box);
+  hurry = true;
+  for (let i = 0; i < 26 && open; i++) { rays.rotation = clock.now / 2600; await wait(80); }
+  removeEventListener('pointerdown', tap);
+  removeEventListener('keydown', tap);
+  await tween(box, { alpha: 0 }, 260);
+  for (let i = bits.length - 1; i >= 0; i--) if (bits[i].parent === box) bits.splice(i, 1);
+  box.destroy({ children: true });
+}

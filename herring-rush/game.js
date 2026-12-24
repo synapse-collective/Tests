@@ -1,0 +1,496 @@
+// Herring Rush play: the coins, the spin, the free games, the pots and the gamble.
+const $ = id => document.getElementById(id);
+const START = 20000, REFILL = 10000, KEY = 'herringRush';
+const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+const num = n => Math.round(n).toLocaleString('en-GB');
+const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1e4 ? +(n / 1e3).toFixed(n < 1e5 ? 1 : 0) + 'K' : num(n);
+
+// What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
+const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, seen: false,
+  grown: POTS.map(() => 0), caught: FISH.map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, round: null });
+let save = fresh();
+try {
+  const old = JSON.parse(localStorage.getItem(KEY));
+  if (old && typeof old === 'object') { const f = fresh(); save = { ...f, ...old, stats: { ...f.stats, ...old.stats } }; }
+} catch { /* a private window: play without saving */ }
+if (!Number.isFinite(save.bal)) save.bal = START;
+if (!BETS[save.bi]) save.bi = 2;
+if (save.extra && save.only) save.extra = false;
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* nothing to be done */ } };
+
+const bet = () => save.round ? save.round.bet : BETS[save.bi];
+const cost = () => BETS[save.bi] * (save.only ? ONLY_COST : save.extra ? EXTRA.cost : 1);
+const potOf = i => Math.floor((POTS[i][1] + save.grown[i]) * bet());
+let busy = false, auto = 0, waiting = 0, lastWin = 0, winShown = 0; // waiting: coins banked but not shown yet
+
+// ---- the words and numbers around the grid
+const say = text => { $('info').textContent = text; };
+function setWin(n, how = 260) {
+  const from = winShown, id = setWin.id = (setWin.id || 0) + 1;
+  winShown = n;
+  $('winBox').classList.toggle('zero', !n);
+  if (n <= from) { $('win').textContent = num(n); return; }
+  run(how, t => { if (setWin.id === id) $('win').textContent = num(from + (n - from) * t); });
+}
+function ui() {
+  $('bal').textContent = num(save.bal - waiting);
+  $('bet').textContent = short(cost());
+  $('betSay').textContent = save.only ? 'Fish only' : save.extra ? 'Extra bet' : 'Bet';
+  $('betBox').classList.toggle('up', save.only || save.extra);
+  $('fast').setAttribute('aria-pressed', save.turbo);
+  $('auto').setAttribute('aria-pressed', auto > 0);
+  $('spinSay').textContent = auto ? auto : '';
+  $('spin').firstElementChild.nextElementSibling.style.visibility = auto ? 'hidden' : '';
+  $('spin').setAttribute('aria-label', auto ? 'Stop autoplay' : busy ? 'Hurry up' : 'Spin');
+  for (const id of ['boosts', 'betBox']) $(id).disabled = busy || auto > 0;
+  $('auto').disabled = busy && !auto;
+  $('gambleGo').hidden = busy || auto > 0 || !lastWin || lastWin > 2000 * bet();
+  paintPots();
+}
+function paintPots() {
+  $('pots').innerHTML = POTS.map(([name], i) => `<span>${name[0].toUpperCase() + name.slice(1)}<b>${short(potOf(i))}</b></span>`).join('');
+}
+const TIDE_PICS = { shoal: 'herring', bait: 'bait', skipper: 'skipper' }, FULL = TIDE[TIDE.length - 1][0];
+$('tide').insertAdjacentHTML('beforeend', TIDE.map(([n, what]) => `<b style="left:${n / FULL * 96}%;background-image:url(img/pic/${TIDE_PICS[what]}.webp)"></b>`).join(''));
+function setTide(n) {
+  $('tideFill').style.transform = `scaleX(${Math.min(1, n / FULL) * .96})`;
+  [...$('tide').querySelectorAll('b')].forEach((b, i) => b.classList.toggle('on', n >= TIDE[i][0]));
+}
+
+// ---- acting out a spin
+const names = { puffin: 'puffins', lobster: 'lobsters', reel: 'reels', ring: 'lifebuoys', ace: 'aces', king: 'kings', queen: 'queens', fish: 'fish' };
+// If a scene ever breaks, the money is already banked: show where the spin ended and play on.
+const act = (result, start) => actOut(result, start).catch(e => {
+  console.error(e);
+  showGrid(result.grid);
+  return start + result.won * bet();
+});
+async function actOut(result, start) {
+  const b = bet(), coins = v => num(v * b);
+  let before = null, won = start, chain = 0, notes = 0;
+  const add = v => { won += v * b; setWin(won); };
+  const landing = (c, cells) => {
+    cells.forEach(x => {
+      if (x.s === 'light') sfx.light(notes++);
+      if (x.s === 'skipper') sfx.skipper();
+    });
+  };
+  for (const step of result.steps) {
+    const g = step.grid;
+    if (step.type === 'land') {
+      const lit = g.map(col => col.some(x => x.s === 'light')), hold = [];
+      if (result.mode !== 'free') g.forEach((_, c) => { if (lit.slice(0, c).filter(Boolean).length >= 2) hold.push(c); });
+      await dropGrid(g, { hold, onLand(c, col) { sfx.land(c); landing(c, col); col.forEach((x, r) => { if (x.s === 'light' || x.s === 'skipper') perform(symAt(g, c, r), 800); }); } });
+      await wait(60);
+    } else if (step.type === 'win') {
+      sfx.win(chain, 0);
+      wait(780).then(sfx.burst);
+      const top = step.wins.reduce((a, w) => w.amount > a.amount ? w : a);
+      say(`${top.cells.length} ${names[top.s]} pay ${coins(top.amount)}` + (step.wins.length > 1 ? ', and more' : ''));
+      add(step.total);
+      if (step.total >= 5) cheer();
+      await actWins({ ...step, after: g }, before, coins);
+      setTide(step.swept);
+      chain++;
+    } else if (step.type === 'fall') {
+      const fell = g.map(col => col.filter(x => !syms.has(x.id)));
+      await fallTo(g);
+      sfx.land(2);
+      fell.forEach((cells, c) => landing(c, cells));
+    } else if (step.type === 'tide') {
+      if (step.what === 'shoal') { say('The tide brings in a shoal'); sfx.wave(); await rollWave(step.cells, before, g); }
+      if (step.what === 'bait') { say('High tide: a bait bucket'); sfx.wave(); await rollWave(step.cells, before, g); }
+      if (step.what === 'skipper') { say('Spring tide: a skipper comes aboard'); sfx.reel(); await climbAboard(before, g, step.cells[0]); }
+    } else if (step.type === 'beam') {
+      say('The beam is searching…'); sfx.tense(); await sweepBeam(before, g, step.cells);
+    } else if (step.type === 'climb') {
+      say('Mags swings aboard'); sfx.reel(); cheer(); await climbAboard(before, g, step.cells[0]);
+    } else if (step.type === 'net') {
+      say('A net full of fish'); sfx.reel(); wait(900).then(sfx.hit); await castNet(before, g, step.cells);
+    } else if (step.type === 'shoal') {
+      sfx.win(chain + 1, 1);
+      say(`A shoal of ${step.wins[0].cells.length} pays ${coins(step.wins[0].amount)}`);
+      add(step.total);
+      const marks = step.wins.map(w => L.marks.addChild(outline(w.cells, GLOW.fish)));
+      step.wins.forEach(w => { const m = middle(w.cells); w.cells.forEach(([c, r]) => perform(symAt(g, c, r))); pop(coins(w.amount), m.x, m.y, 60); });
+      await wait(900);
+      marks.forEach(m => m.destroy({ children: true }));
+    } else if (step.type === 'bait') {
+      say('The bait makes every fish worth more'); sfx.level(); await feedFish(step, before);
+    } else if (step.type === 'catch') {
+      cheer(true);
+      for (const [i, h] of step.hauls.entries()) {
+        if (h.gold) { sfx.trigger(); await perform(symAt(g, h.c, h.r)); await pickBarrel(h.by); }
+        say(h.gold ? `Golden skipper: the whole catch ×${h.by}` : step.hauls.length > 1 ? `Skipper ${i + 1} of ${step.hauls.length} reels them in` : 'Reel them in!');
+        sfx.reel();
+        await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.kind), sfx.fish);
+        add(h.amount);
+        sfx.coin();
+      }
+      say(`The catch pays ${coins(step.total)}`);
+    }
+    before = g;
+  }
+  return won;
+}
+
+// The catch book. A first medal at 10 of a kind, then 100, then 1,000.
+const MEDALS = [[10, 500], [100, 2500], [1000, 20000]];
+function tally(kind) {
+  const n = ++save.caught[kind], medal = MEDALS.find(m => m[0] === n);
+  if (!medal) return;
+  save.bal += medal[1];
+  toast(`${num(n)} ${FISH[kind][0]} caught: ${num(medal[1])} coins`);
+}
+function toast(text) { sfx.ding(); pop(text, COLS * UNIT / 2, 60, 34, '#fff', '#0a2f52', 1300); }
+
+function record(result, win, note) {
+  save.log.unshift({ bet: cost(), win, note });
+  save.log.length = Math.min(30, save.log.length);
+  const s = save.stats;
+  s.best = Math.max(s.best, win);
+  s.bestTimes = Math.max(s.bestTimes, Math.round(win / bet() * 10) / 10);
+  if (result?.caught) s.hauls++;
+}
+const noteOf = r => {
+  if (r.spins) return `${r.spins} free games`;
+  if (r.caught) return 'A catch';
+  const best = r.steps.flatMap(s => s.wins || []).reduce((a, w) => w.amount > (a?.amount || 0) ? w : a, null);
+  return best ? `${best.cells.length} ${names[best.s]}` : 'No win';
+};
+
+// ---- one paid spin
+async function spin() {
+  if (busy) return;
+  if (save.bal < cost()) { auto = 0; ui(); return outOfCoins(); }
+  busy = true;
+  const b = bet();
+  lastWin = 0;
+  save.bal -= cost();
+  save.stats.spins++;
+  const result = playSpin(save.only ? 'only' : 'base', rand, { extra: save.extra }), win = Math.round(result.won * b);
+  let bell = null;
+  if (!save.only) {
+    POTS.forEach((p, i) => { save.grown[i] += p[2]; });
+    if (rand() < BELL) {
+      bell = newBarrels(rand);
+      bell.prize = potOf(bell.win);
+      save.grown[bell.win] = 0;
+      save.stats.pots++;
+    }
+  }
+  save.bal += win + (bell?.prize || 0);
+  waiting = win + (bell?.prize || 0);
+  if (result.spins) save.round = { b: newFree(result.spins), bet: b };
+  record(result, win, bell ? 'The harbour bell' : noteOf(result));
+  keep();
+  clock.rate = save.turbo ? 1.9 : 1;
+  setWin(0);
+  setTide(0);
+  say(save.only ? 'Fish only. Where is Mags?' : 'Good luck');
+  sfx.spin();
+  turnRing();
+  ui();
+  await act(result, 0);
+  setWin(win);
+  clock.rate = 1;
+  if (win >= 15 * b) await celebrate(win / b, win);
+  else if (result.spins) say(`${result.spins} free games`);
+  else if (!win) say(result.lights === 2 ? 'So close: two lighthouses' : 'No win this time');
+  waiting = bell?.prize || 0;
+  ui();
+  if (bell) { auto = 0; await potsRound(bell); waiting = 0; }
+  if (save.round) { auto = 0; await freeGames(); } else lastWin = win;
+  keep();
+  busy = false;
+  ui();
+}
+async function celebrate(times, coins) {
+  audio.duck(true);
+  sfx.big(0);
+  $('hero').classList.add('away');
+  mags.visible = false;
+  await bigWin(times, coins, num, level => { if (level) sfx.big(level); });
+  mags.visible = true;
+  $('hero').classList.remove('away');
+  audio.duck(false);
+}
+let turns = 0;
+function turnRing() { $('spin').firstElementChild.style.rotate = `${++turns * 360}deg`; }
+
+// ---- autoplay
+async function autoplay(n) {
+  auto = n;
+  while (auto > 0) {
+    await spin();
+    if (auto > 0) { auto--; ui(); await wait(save.turbo ? 120 : 380); }
+  }
+  ui();
+}
+
+// ---- free games
+const FACES = i => `img/pic/${fishPic(i)}.webp`;
+function paintTrip(b, now) {
+  $('left').textContent = b.left;
+  [...$('crew').children].forEach((li, i) => { li.classList.toggle('on', i < b.crew); li.classList.toggle('now', i === now); });
+  $('leastPic').src = FACES(b.level);
+  $('leastSay').textContent = b.level >= TOP_LEVEL ? `All fish: ${short(FISH[b.level][1] * bet())} or more` : `Smallest fish: ${short(FISH[b.level][1] * bet())}`;
+}
+async function roll(change) {
+  sfx.wave();
+  $('roll').hidden = false;
+  await new Promise(go => setTimeout(go, 750));
+  change();
+  await new Promise(go => setTimeout(go, 750));
+  $('roll').hidden = true;
+}
+async function freeGames(resumed) {
+  const { b, bet: stake } = save.round;
+  audio.duck(true);
+  sfx.trigger();
+  if (!resumed) syms.forEach(s => { if (s.cell.s === 'light') perform(s, 1200); });
+  await award({ pic: 'img/pic/light.webp', title: resumed ? 'Back at sea' : 'Free games', big: b.left,
+    say: b.level ? `You start with ${FISH[b.level][0]} or bigger. Every 4 skippers make the smallest fish bigger and add ${MORE} games.` : `Every 4 skippers make the smallest fish bigger and add ${MORE} games.`, go: 'Set sail', after: 9 });
+  await roll(() => { setScene('sea', true); $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); setTide(0); audio.play('sea'); setWin(0); });
+  audio.duck(false);
+  winShown = Math.round(b.won * stake);
+  $('win').textContent = num(winShown);
+  while (b.left > 0) {
+    const was = b.won, level = b.level, crew = b.crew, result = playSpin('free', rand, { level });
+    const { win, up } = freeStep(b, result);
+    keep();
+    clock.rate = save.turbo ? 1.7 : 1;
+    setTide(0);
+    $('left').textContent = Math.max(0, b.left - up.length * MORE);
+    say(`Free game ${b.played}`);
+    sfx.spin();
+    turnRing();
+    await act(result, Math.round(was * stake));
+    setWin(Math.round(b.won * stake));
+    // the skippers climb onto the meter one at a time
+    let l = level, n = crew;
+    for (let i = 0; i < result.skippers && l < TOP_LEVEL; i++) {
+      n++;
+      paintTrip({ left: b.left - up.length * MORE, crew: n, level: l }, n - 1);
+      sfx.light(n);
+      await wait(260);
+      if (n === CREW) {
+        l++; n = 0;
+        sfx.level();
+        cheer(true);
+        await banner(`${FISH[l][0][0].toUpperCase() + FISH[l][0].slice(1)} or bigger`, `Smallest fish now pays ${short(FISH[l][1] * stake)}, and ${MORE} more games`, fishPic(l));
+      }
+    }
+    paintTrip(b);
+    clock.rate = 1;
+    if (win >= 25) await celebrate(win, Math.round(win * stake));
+    await wait(save.turbo ? 150 : 420);
+  }
+  const total = Math.round(b.won * stake);
+  save.bal += total;
+  waiting = total;
+  save.stats.free++;
+  save.stats.bestFree = Math.max(save.stats.bestFree, total);
+  save.log.unshift({ bet: 0, win: total, note: `Free games, ${b.played} played` });
+  save.log.length = Math.min(30, save.log.length);
+  save.stats.best = Math.max(save.stats.best, total);
+  save.stats.bestTimes = Math.max(save.stats.bestTimes, Math.round(b.won * 10) / 10);
+  save.round = null;
+  keep();
+  audio.duck(true);
+  if (b.won >= 15) await celebrate(b.won, total);
+  await award({ pic: 'img/net.webp', title: 'The catch is in', big: num(total), say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9 });
+  await roll(() => { setScene('day', true); $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); });
+  audio.duck(false);
+  waiting = 0;
+  setWin(total, 1);
+  say(`Your free games paid ${num(total)}`);
+  ui();
+}
+// A line of news over the grid.
+async function banner(title, sub, pic) {
+  const box = L.top.addChild(new PIXI.Container()), W = COLS * UNIT, H = ROWS * UNIT;
+  box.addChild(new PIXI.Graphics().rect(0, H * .2, W, H * .6).fill({ color: '#04142a', alpha: .88 }).rect(0, H * .2, W, 5).rect(0, H * .8 - 5, W, 5).fill('#ffcc1f'));
+  const s = box.addChild(new PIXI.Sprite(tex.sym[pic]));
+  s.anchor.set(.5); s.scale.set(.75); s.position.set(W / 2, H * .37);
+  const t = box.addChild(label(title, 66, '#ffe24a', '#8a1408')), u = box.addChild(label(sub, 29, '#ffffff', '#0a2f52'));
+  t.anchor.set(.5); u.anchor.set(.5); t.position.set(W / 2, H * .59); u.position.set(W / 2, H * .71);
+  for (const x of [t, u]) if (x.width > W - 30) x.scale.set((W - 30) / x.width);
+  box.alpha = 0;
+  sparkle({ x: W / 2, y: H * .37 }, 24);
+  await tween(box, { alpha: 1 }, 160);
+  run(1500, k => { s.x = W / 2 + Math.sin(k * 9) * 14; s.rotation = Math.sin(k * 14) * .1; });
+  await wait(1500);
+  await tween(box, { alpha: 0 }, 200);
+  box.destroy({ children: true });
+}
+
+// ---- full-screen moments made of page parts
+// Shows a prize and waits for the button, or for `after` seconds.
+function award({ pic, title, big, say: text, go, after }) {
+  $('awardPic').src = pic;
+  $('awardTitle').textContent = title;
+  $('awardBig').textContent = big;
+  $('awardSay').textContent = text;
+  $('awardGo').textContent = go;
+  $('award').hidden = false;
+  $('awardGo').focus({ preventScroll: true });
+  return new Promise(done => {
+    const close = () => { clearTimeout(timer); $('award').hidden = true; $('awardGo').onclick = null; sfx.tap(); done(); };
+    const timer = after && setTimeout(close, after * 1000);
+    $('awardGo').onclick = close;
+  });
+}
+const barrel = i => `<button class="barrel" data-i="${i}" aria-label="Barrel ${i + 1}"><img src="img/barrel.webp" alt=""></button>`;
+function openChoose(title, text, html, many) {
+  $('chooseTitle').textContent = title;
+  $('chooseSay').textContent = text;
+  $('chooseRow').className = many ? 'many' : '';
+  $('chooseRow').innerHTML = html;
+  $('choose').hidden = false;
+}
+const later = ms => new Promise(go => setTimeout(go, ms));
+// The golden skipper's three barrels. What the player gets is settled already; the other two show what else there was.
+async function pickBarrel(by) {
+  openChoose('Golden skipper', 'Pick a barrel to multiply the catch', [0, 1, 2].map(barrel).join(''));
+  const buttons = [...$('chooseRow').children];
+  buttons[0].focus({ preventScroll: true });
+  const mine = await new Promise(done => {
+    const t = setTimeout(() => done(1), 8000);
+    buttons.forEach((b, i) => { b.onclick = () => { clearTimeout(t); done(i); }; });
+  });
+  const rest = shuffle(MULTS.map(m => m[0]).filter(m => m !== by), rand);
+  buttons.forEach(b => { b.disabled = true; });
+  const show = (b, m, dull) => { b.classList.add('open', dull ? 'dull' : 'hit'); b.insertAdjacentHTML('beforeend', `<b>×${m}</b>`); };
+  show(buttons[mine], by);
+  sfx.hit(); sfx.level();
+  await later(650);
+  buttons.forEach((b, i) => { if (i !== mine) show(b, rest.pop(), true); });
+  await later(1000);
+  $('choose').hidden = true;
+}
+// The harbour pots: turn barrels until three boats match.
+async function potsRound(bell) {
+  audio.duck(true);
+  sfx.ding(); await later(350); sfx.ding(); await later(350); sfx.ding();
+  const head = () => `<div class="tally">${POTS.map(([name], i) => `<div>${name[0].toUpperCase() + name.slice(1)}<b>${short(i === bell.win ? bell.prize : potOf(i))}</b>${[0, 1, 2].map(k => `<i class="${k < found[i] ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div>`;
+  const found = [0, 0, 0];
+  openChoose('The harbour bell', 'Turn the barrels. Three boats the same win that pot.', head() + Array.from({ length: BARRELS }, (_, i) => barrel(i)).join(''), true);
+  const buttons = [...$('chooseRow').querySelectorAll('.barrel')];
+  buttons[0].focus({ preventScroll: true });
+  const turn = (b, i, dull) => { b.disabled = true; b.classList.add('open'); if (dull) b.classList.add('dull'); b.dataset.pot = i; b.setAttribute('aria-label', POTS[i][0]); b.innerHTML = `<img src="img/${POTS[i][0]}.webp" alt="">`; };
+  await new Promise(done => {
+    let n = 0;
+    buttons.forEach(b => {
+      b.onclick = () => {
+        if (n >= bell.order.length || b.disabled) return;
+        const pot = bell.order[n++];
+        turn(b, pot);
+        found[pot]++;
+        $('chooseRow').querySelector('.tally').outerHTML = head();
+        found[pot] === 2 ? sfx.tense() : sfx.light(found[pot] + pot);
+        if (n === bell.order.length) done();
+      };
+    });
+  });
+  sfx.trigger();
+  buttons.forEach(b => { if (+b.dataset.pot === bell.win) b.classList.add('hit'); });
+  await later(900);
+  buttons.filter(b => !b.disabled).forEach((b, i) => turn(b, bell.rest[i], true));
+  await later(1100);
+  $('choose').hidden = true;
+  const [name] = POTS[bell.win];
+  save.log.unshift({ bet: 0, win: bell.prize, note: `The ${name} pot` });
+  await celebrate(bell.prize / bet(), bell.prize);
+  await award({ pic: `img/${name}.webp`, title: `The ${name} pot`, big: num(bell.prize), say: 'All yours. The pot starts growing again from here.', go: 'Collect', after: 0 });
+  audio.duck(false);
+}
+
+// The card gamble on the last win.
+async function gambleRound() {
+  if (busy || !lastWin) return;
+  busy = true;
+  let stake = lastWin, rounds = 0;
+  const past = [], mark = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' }, red = s => s === 'hearts' || s === 'diamonds';
+  const draw = card => {
+    openChoose(stake ? `Gamble ${num(stake)}` : 'Gone', card ? card.text : 'Red or black doubles it. The right suit pays four times.', `
+      <div class="card ${card ? 'up ' + (red(card.suit) ? 'red' : '') : ''}">${card ? mark[card.suit] : ''}</div>
+      <div class="past">${past.map(s => `<span class="${red(s) ? 'red' : ''}">${mark[s]}</span>`).join('')}</div>
+      <div class="bets"><button class="two red" data-g="red">Red ×2</button><button class="two" data-g="black">Black ×2</button>
+      ${SUITS.map(s => `<button class="suit ${red(s) ? 'red' : ''}" data-g="${s}" aria-label="${s}, times 4">${mark[s]}<br><small>×4</small></button>`).join('')}</div>
+      <button class="cta" data-g="">${stake ? 'Collect' : 'Back'}</button>`);
+  };
+  draw();
+  ui();
+  while (stake && rounds < GAMBLE_ROUNDS) {
+    const guess = await new Promise(done => { $('chooseRow').querySelectorAll('[data-g]').forEach(b => { b.onclick = () => done(b.dataset.g); }); });
+    if (!guess) break;
+    const r = gamble(guess, rand), next = stake * r.times;
+    save.bal += next - stake;
+    keep();
+    stake = next;
+    past.unshift(r.suit); past.length = Math.min(8, past.length);
+    rounds++;
+    const over = stake && rounds === GAMBLE_ROUNDS;
+    draw({ suit: r.suit, text: r.times ? over ? 'Right again, and that is the limit.' : 'Right! Go again, or collect.' : `It was ${r.suit}. That win is gone.` });
+    r.times ? sfx.win(rounds, 0) : sfx.lose();
+    if (!stake || over) {
+      $('chooseRow').querySelectorAll('.bets button').forEach(b => { b.disabled = true; });
+      await new Promise(done => { $('chooseRow').querySelector('.cta').onclick = done; });
+    }
+    ui();
+  }
+  sfx.coin();
+  $('choose').hidden = true;
+  if (rounds) { save.log.unshift({ bet: 0, win: stake, note: `Gamble, ${rounds} card${rounds > 1 ? 's' : ''}` }); save.log.length = Math.min(30, save.log.length); }
+  save.stats.best = Math.max(save.stats.best, stake);
+  lastWin = 0;
+  winShown = 0;
+  setWin(stake, 1);
+  keep();
+  busy = false;
+  ui();
+  $('spin').focus({ preventScroll: true });
+}
+
+// Buying free games.
+async function buy(kind) {
+  const price = BUY[kind] * BETS[save.bi];
+  if (busy || save.bal < price) return;
+  busy = true;
+  lastWin = 0;
+  save.bal -= price;
+  save.round = { b: newFree(FREE[3], kind === 'super' ? SUPER_LEVEL : 0), bet: BETS[save.bi] };
+  save.log.unshift({ bet: price, win: 0, note: kind === 'super' ? 'Bought big free games' : 'Bought free games' });
+  save.log.length = Math.min(30, save.log.length);
+  keep();
+  ui();
+  await freeGames();
+  busy = false;
+  ui();
+}
+
+// ---- controls
+const hurry = () => { if (busy) clock.rate = 3.2; };
+$('spin').onclick = () => {
+  if (auto) { auto = 0; ui(); return; }
+  if (busy) return hurry();
+  sfx.tap();
+  spin();
+};
+$('well').onclick = hurry;
+$('stage').onclick = hurry;
+$('fast').onclick = () => { save.turbo = !save.turbo; sfx.tap(); keep(); ui(); };
+$('gambleGo').onclick = () => { sfx.tap(); gambleRound(); };
+$('mute').onclick = () => { const on = !(save.music || save.effects); save.music = save.effects = on; keep(); paintSound(); sfx.tap(); };
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' || e.repeat || $('game').inert || document.querySelector('dialog[open], .cover:not([hidden])') || e.target.closest('button')) return;
+  e.preventDefault();
+  $('spin').click();
+});
+onSuspense = () => sfx.tense();
+onHit = () => sfx.hit();
+fishLabel = v => short(v * bet());
+// Focus moves to each new button for keyboards and screen readers. The ring only shows once a key is used.
+addEventListener('keydown', () => document.body.classList.add('keys'), true);
+addEventListener('pointerdown', () => document.body.classList.remove('keys'), true);

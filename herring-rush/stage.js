@@ -137,7 +137,7 @@ const app = new PIXI.Application();
 const L = {}; // layers, from back to front
 const grid = { x: 0, y: 0, size: 60, w: 360, h: 300 };
 let mags, magsRest = { x: 0, y: 0, s: 1 }, scenes = {}, sceneName = 'day', water, gridBack, frame, gridMask;
-const bubbles = [], shafts = [];
+const bubbles = [], shafts = [], passing = { fish: [], next: 2.5 };
 
 async function openStage() {
   await app.init({ resizeTo: window, antialias: false, autoDensity: true, resolution: Math.min(devicePixelRatio || 1, 3), preference: 'webgl', background: '#0b2540', powerPreference: 'high-performance' });
@@ -278,6 +278,11 @@ function buildStage() {
     const s = new PIXI.Sprite(tex.bubble);
     s.anchor.set(.5); s.lane = 1 + i % (COLS - 1); s.v = Math.random(); s.k = .05 + Math.random() ** 2 * .13; s.seed = Math.random() * 9;
     L.water.addChild(s); bubbles.push(s);
+  }
+  for (let i = 0; i < 9; i++) {
+    const s = new PIXI.Sprite(tex.sym.herring);
+    s.anchor.set(.5); s.visible = false; s.seed = Math.random() * 7;
+    L.water.addChildAt(s, 3); passing.fish.push(s);
   }
   L.cells = L.board.addChild(new PIXI.Container());
   gridMask = L.board.addChild(new PIXI.Graphics());
@@ -462,8 +467,39 @@ function live(ms) {
     s.position.set(grid.x + s.lane * grid.size + Math.sin(time * 1.6 + s.seed) * grid.size * .05, grid.y + grid.h * (1 - s.v));
     s.alpha = Math.min(1, s.v * 6, (1 - s.v) * 6) * .75;
   }
+  passBy(ms / 1000, time);
   for (const s of L.cells.children) s.idle?.(time);
   particles(ms * Math.min(2, clock.rate));
+}
+// Now and then a shoal, or one big tuna, crosses the deep water behind the symbols: dim, so it never looks like something to win.
+function passBy(sec, time) {
+  if (calm) return;
+  const o = passing;
+  if (o.next > 0) {
+    if ((o.next -= sec) > 0) return;
+    const big = Math.random() < .3, way = Math.random() < .5 ? -1 : 1, y = .16 + Math.random() * .68;
+    Object.assign(o, { big, way, y, x: 0, long: big ? 9 : 6.5 });
+    o.fish.forEach((s, i) => {
+      s.texture = big ? tex.giant?.[1] || tex.sym.tuna : tex.sym.herring;
+      s.visible = !big || !i;
+      s.k = big ? 2.3 : .5 + Math.random() * .22;
+      s.dx = big ? 0 : -.055 * i - Math.random() * .03; s.dy = big ? 0 : (i % 3 - 1) * .075 + (Math.random() - .5) * .05;
+      s.tint = big ? 0x2f7f9c : 0x8fd6ea;
+    });
+  }
+  o.x += sec / o.long;
+  let out = true;
+  for (const s of o.fish) {
+    if (!s.visible) continue;
+    const u = o.x * 1.6 + s.dx - .05, edge = o.big ? .2 : .09; // how far across; it comes out of the murk at one side and is lost at the other
+    if (u < 1) out = false;
+    s.alpha = Math.max(0, Math.min(1, (u - edge) * 8, (1 - edge - u) * 8)) * (o.big ? .62 : .5);
+    s.position.set(grid.x + grid.w * (o.way > 0 ? u : 1 - u), grid.y + grid.h * (o.y + s.dy + Math.sin(u * 6 + s.seed * .3) * .02));
+    const k = s.k * grid.size / Math.max(s.texture.width, 1) * 1.1;
+    s.scale.set(-o.way * k, k);
+    s.rotation = Math.sin(time * (o.big ? 2.4 : 6) + s.seed) * .05;
+  }
+  if (out) { o.fish.forEach(s => { s.visible = false; }); o.next = 4 + Math.random() * 6; }
 }
 async function setScene(name, quick) {
   if (sceneName === name) return;

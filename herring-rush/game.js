@@ -516,6 +516,7 @@ async function potsRound(bell) {
   $('choose').hidden = true;
   const [name] = POTS[bell.win];
   save.log.unshift({ bet: 0, win: bell.prize, note: `The ${name} pot` });
+  save.log.length = Math.min(30, save.log.length);
   await celebrate(bell.prize / bet(), bell.prize);
   await award({ pic: `img/${name}.webp`, title: `The ${name} pot`, big: num(bell.prize), say: 'All yours. The pot starts growing again from here.', go: 'Collect', after: 0 });
   audio.duck(false);

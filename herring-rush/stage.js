@@ -866,12 +866,20 @@ async function flyCoin(from, to) {
 // One skipper reels in every fish. `count` hears of each one. The total then flies to `meter`, and `bank` is called as it gets there.
 async function haulIn(g, haul, fish, last, count, tickSound, meter, bank) {
   const me = symAt(g, haul.c, haul.r), to = at(haul.c, haul.r);
+  // the rest of the grid steps back, so the eye goes to her and the fish
+  const seen = new Set([me, ...fish.map(([c, r]) => symAt(g, c, r))]);
+  syms.forEach(s => { tween(s, { alpha: seen.has(s) ? 1 : .34 }, 180); });
+  const halo = L.cells.addChild(new PIXI.Sprite(tex.glow));
+  halo.anchor.set(.5); halo.position.set(to.x, to.y); halo.width = halo.height = UNIT * 2.7; halo.tint = haul.gold ? 0xffd04a : 0xffb347; halo.blendMode = 'add'; halo.alpha = 0;
+  tween(halo, { alpha: .75 }, 260);
   L.cells.addChild(me);
+  tween(me, { 'scale.x': 1.28, 'scale.y': 1.28 }, 260, ease.back);
   perform(me, 1000);
   sparkle(to, 10, haul.gold ? 0xffc21a : 0x8fe8ff);
   const sum = label(fishLabel(0), 50, '#ffe24a', '#8a1408');
   sum.anchor.set(.5); sum.position.set(to.x, to.y - 58);
   if (sum.y < 24) sum.y = to.y + 62;
+  sum.visible = false; // until the first fish is in
   L.top.addChild(sum);
   const order = [...fish].sort((a, b) => g[a[0]][a[1]].v - g[b[0]][b[1]].v), gap = Math.max(70, 190 - order.length * 9);
   let got = 0;
@@ -897,6 +905,7 @@ async function haulIn(g, haul, fish, last, count, tickSound, meter, bank) {
     tickSound?.(i);
     count?.(g[c][r]);
     sum.text = fishLabel(Math.round(got * 100) / 100);
+    sum.visible = true;
     sum.scale.set(1.35);
     tween(sum, { 'scale.x': 1, 'scale.y': 1 }, 130);
   }));
@@ -924,6 +933,9 @@ async function haulIn(g, haul, fish, last, count, tickSound, meter, bank) {
   sum.destroy();
   sparkle(meter, 14, 0xffd75a);
   bank?.();
+  tween(halo, { alpha: 0 }, 200).then(() => halo.destroy());
+  tween(me, { 'scale.x': 1, 'scale.y': 1 }, 200);
+  if (last) syms.forEach(s => { tween(s, { alpha: 1 }, 240); });
   await Promise.all(fish.map(async ([c, r]) => {
     const s = symAt(g, c, r);
     if (s.plate) s.plate.tint = 0xffffff;

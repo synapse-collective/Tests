@@ -168,6 +168,10 @@ const MOVES = {
   winter_l: [{ x: [.25, .95], y: [.54, .84], dx: 2.6, dy: 1.8, v: 1.2, n: 12 }, { x: [.35, 1], y: [0, .34], dx: 15, dy: 9, v: .42, n: 3 }],
   island: [{ x: [.25, 1], y: [.5, .8], dx: 3.4, dy: 2.6, v: 1.6, n: 11 }, { x: [.3, 1], y: [0, .42], dx: 9, dy: 2, v: .16, n: 2 }],
   island_l: [{ x: [.3, 1], y: [.52, .84], dx: 3.2, dy: 2.2, v: 1.6, n: 12 }, { x: [.35, 1], y: [0, .42], dx: 9, dy: 2, v: .16, n: 2 }],
+  wreck: [{ x: [.3, 1], y: [.56, .92], dx: 2.8, dy: 2.2, v: 1.1, n: 11 }, { x: [.1, .95], y: [.02, .5], dx: 7, dy: 3, v: .2, n: 2 }],
+  wreck_l: [{ x: [.3, 1], y: [.58, .88], dx: 2.8, dy: 2, v: 1.1, n: 12 }, { x: [.2, .9], y: [.02, .5], dx: 7, dy: 3, v: .2, n: 2 }],
+  festival: [{ x: [.35, 1], y: [.54, .82], dx: 3, dy: 2.4, v: 1.3, n: 11 }],
+  festival_l: [{ x: [.22, .85], y: [.62, .86], dx: 3, dy: 2, v: 1.3, n: 12 }],
   day_l: [{ x: [.12, .9], y: [.55, .92], dx: 3, dy: 2, v: 1.5, n: 12 }, { x: [.25, 1], y: [0, .42], dx: 9, dy: 2, v: .16, n: 2 }],
   sea: [{ x: [0, 1], y: [.36, .9], dx: 9, dy: 13, v: 1.05, n: 4 }, { x: [0, 1], y: [0, .3], dx: 14, dy: 4, v: .22, n: 2 }],
   sea_l: [{ x: [0, 1], y: [.49, .92], dx: 9, dy: 10, v: 1.05, n: 4 }, { x: [0, .85], y: [0, .4], dx: 14, dy: 4, v: .22, n: 2 }]
@@ -279,7 +283,19 @@ addEventListener('resize', () => { app.renderer && (app.resize(), layout()); });
 
 // ---- the air: glints on the water, gulls, rain and the lighthouse beam
 const air = { glints: [], gulls: [], rain: [], snow: [] };
-const GLINT = { day: 0xfff0c0, night: 0xcfe2ff, winter: 0xb8ffe2, island: 0xffffff };
+const GLINT = { day: 0xfff0c0, night: 0xcfe2ff, winter: 0xb8ffe2, island: 0xffffff, wreck: 0xd8ffc0, festival: 0xffb45a };
+// What drifts through the air of a place: snow falls, fireflies wander and lanterns rise.
+const DRIFT = { winter: { up: -.085, size: 1, tint: 0xffffff, blend: 'normal' }, wreck: { up: .012, size: .9, tint: 0xe4ff8a, blend: 'add' }, festival: { up: .03, size: 1.7, tint: 0xff9a3c, blend: 'add' } };
+const DARK = ['night', 'festival'];
+const FIREWORKS = ['#ffd75a', '#ff4a5e', '#7fd0ff', '#ff9ae0', '#9affb0'];
+function firework(x, y) {
+  const color = FIREWORKS[Math.floor(Math.random() * FIREWORKS.length)], z = Math.min(1.6, Math.max(air.W, air.H) / 760);
+  bit(tex.glow, x, y, { size: 1.1 * z, life: 260, add: true, color, layer: air.box });
+  for (let i = 0; i < 34; i++) {
+    const a = i / 34 * Math.PI * 2, v = (i % 2 ? 78 : 46) * z * (.9 + Math.random() * .2);
+    bit(tex.glow, x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 26, size: .05 * z, life: 1100 + Math.random() * 500, add: true, color: i % 5 ? color : '#fff6d0', layer: air.box });
+  }
+}
 function buildAir() {
   air.box = L.air.addChild(new PIXI.Container());
   air.flash = air.box.addChild(new PIXI.Sprite(tex.glow));
@@ -327,7 +343,7 @@ function live(ms) {
     s.scale.set(.4 + s.v * .8, .7 + s.v * .5);
   }
   for (const g of air.gulls) {
-    g.visible = !sea && !calm && harbour !== 'night';
+    g.visible = !sea && !calm && !DARK.includes(harbour);
     g.at += ms / 26000;
     if (g.at > 1.3) { g.at = -.5 - Math.random(); g.lane = .06 + Math.random() * .16; }
     const flap = Math.sin(time * 5 + g.lane * 40) * Math.max(0, Math.sin(time * .9 + g.lane * 90));
@@ -343,14 +359,21 @@ function live(ms) {
     r.position.set(r.u * W - r.v * 50, r.v * H);
     r.alpha = .35 * r.k; r.scale.set(1, r.k);
   }
-  const snowing = harbour === 'winter' && !sea && !calm;
+  const drift = !sea && !calm && DRIFT[harbour];
   for (const f of air.snow) {
-    f.visible = snowing;
-    if (!snowing) continue;
-    f.v += ms / 1000 * .085 * f.k;
+    f.visible = !!drift;
+    if (!drift) continue;
+    f.v -= ms / 1000 * drift.up * f.k;
     if (f.v > 1.03) { f.v = -.03; f.u = Math.random(); }
+    if (f.v < -.03) { f.v = 1.03; f.u = Math.random(); }
+    f.tint = drift.tint; f.blendMode = drift.blend;
     f.position.set((f.u + Math.sin(time * .5 + f.k * 30) * .03) * W, f.v * H);
-    f.alpha = .85; f.scale.set(.05 + f.k * .055);
+    f.alpha = harbour === 'wreck' ? Math.max(0, Math.sin(time * 1.1 * f.k + f.k * 40)) : .85;
+    f.scale.set((.05 + f.k * .055) * drift.size);
+  }
+  if (harbour === 'festival' && !sea && !calm) {
+    air.rocket = (air.rocket ?? 1.5) - ms / 1000;
+    if (air.rocket < 0) { air.rocket = 1.6 + Math.random() * 3; firework(W * (.12 + Math.random() * .76), H * (.05 + Math.random() * .13)); }
   }
   // now and then a shooting star over the moonlit harbour
   if (harbour === 'night' && !sea && !calm) {
@@ -777,8 +800,18 @@ async function feedFish(step, before) {
     await tween(s.tag, { 'scale.x': k, 'scale.y': k }, 320, ease.back);
   }));
 }
-// One skipper reels in every fish. `count` is called with the running total.
-async function haulIn(g, haul, fish, last, count, tickSound) {
+async function flyCoin(from, to) {
+  const s = L.top.addChild(new PIXI.Sprite(tex.sym.coin)), side = (Math.random() - .5) * 150, k = .17 + Math.random() * .08, a = Math.random() * 6;
+  s.anchor.set(.5);
+  await run(420, t => {
+    const e = ease.in(t), arc = Math.sin(t * Math.PI);
+    s.position.set(from.x + (to.x - from.x) * e + arc * side, from.y + (to.y - from.y) * e - arc * 30);
+    s.scale.set(k * Math.cos(a + t * 11), k);
+  });
+  s.destroy();
+}
+// One skipper reels in every fish. `count` hears of each one. The total then flies to `meter`, and `bank` is called as it gets there.
+async function haulIn(g, haul, fish, last, count, tickSound, meter, bank) {
   const me = symAt(g, haul.c, haul.r), to = at(haul.c, haul.r);
   L.cells.addChild(me);
   perform(me, 1000);
@@ -827,9 +860,17 @@ async function haulIn(g, haul, fish, last, count, tickSound) {
   }
   sum.x = Math.max(sum.width / 2, Math.min(COLS * UNIT - sum.width / 2, sum.x));
   await tween(sum, { 'scale.x': 1.45, 'scale.y': 1.45 }, 200, ease.back);
-  await wait(420);
-  await tween(sum, { alpha: 0, y: sum.y - 40 }, 220);
+  await wait(340);
+  const from = { x: sum.x, y: sum.y }, coins = Math.min(14, 3 + Math.round(haul.amount / 2));
+  for (let i = 0; i < coins; i++) wait(i * 32).then(() => flyCoin(from, meter));
+  await run(400, t => {
+    const e = ease.in(t);
+    sum.position.set(from.x + (meter.x - from.x) * e, from.y + (meter.y - from.y) * e - Math.sin(t * Math.PI) * 34);
+    sum.scale.set(1.45 - .75 * e);
+  });
   sum.destroy();
+  sparkle(meter, 14, 0xffd75a);
+  bank?.();
   await Promise.all(fish.map(async ([c, r]) => {
     const s = symAt(g, c, r);
     if (s.plate) s.plate.tint = 0xffffff;

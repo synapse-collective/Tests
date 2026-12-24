@@ -148,7 +148,7 @@ button:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.
 @keyframes turn { to { rotate: 360deg; } }
 
 /* the title screen */
-#splash { background: linear-gradient(#0000 45%, #041426d0 72%, #041426), var(--tall, url(img/day_p.jpg)) center top/cover; justify-content: flex-end; gap: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); overflow: hidden; }
+#splash { animation: none; background: linear-gradient(#0000 45%, #041426d0 72%, #041426), var(--tall, url(img/day_p.jpg)) center top/cover; justify-content: flex-end; gap: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); overflow: hidden; }
 #splash .scene { position: absolute; inset: 0; z-index: -1; } #splash .scene i { position: absolute; inset: 0; background: linear-gradient(#0000 40%, #041426c0 66%, #041426); }
 #splash { isolation: isolate; }
 #splash .hero { position: absolute; left: 50%; bottom: 40%; height: 58%; max-width: none; translate: -52%; animation: sway 6s ease-in-out infinite alternate; transform-origin: 50% 100%; }

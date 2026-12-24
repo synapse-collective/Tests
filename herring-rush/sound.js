@@ -10,7 +10,7 @@ const KIT = {
 };
 const KIT_LEAD = .06; // the silence before the first sound; decoders add a little of their own, which is measured and skipped
 const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211] }; // where each tune loops, in seconds
-const AIR = { day: .15, night: 12.75, winter: 25.35, island: 37.95, sea: 50.55 }, AIR_LONG = 12; // sound/air.mp3: where the waves, wind and birds of each place start
+const AIR = { day: .15, night: 12.75, winter: 25.35, island: 37.95, sea: 50.55, wreck: 63.15, festival: 75.75 }, AIR_LONG = 12; // sound/air.mp3: where the waves, wind and birds of each place start
 const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit'];
 const audio = (() => {
   let c, music, effects, tune = null, playing = null, soft = null;

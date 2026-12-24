@@ -25,8 +25,8 @@ const JOBS = {
 };
 const JOB_PAY = [500, 1500, 4000], JOB_SLOTS = 3;
 // [jobs finished, rank, coins for reaching it, the place it opens]
-const RANKS = [[0, 'Deckhand', 0, 'day'], [3, 'Bosun', 2500, 'night'], [8, 'First mate', 5000, 'winter'], [15, 'Skipper', 10000, 'island'], [25, 'Harbour master', 25000], [50, 'Legend of the harbour', 100000]];
-const PLACES = { day: 'Home harbour', night: 'Moonlit harbour', winter: 'Winter harbour', island: 'Island lagoon' };
+const RANKS = [[0, 'Deckhand', 0, 'day'], [3, 'Bosun', 2500, 'night'], [8, 'First mate', 5000, 'winter'], [15, 'Skipper', 10000, 'island'], [25, 'Harbour master', 25000, 'wreck'], [50, 'Legend of the harbour', 100000, 'festival']];
+const PLACES = { day: 'Home harbour', night: 'Moonlit harbour', winter: 'Winter harbour', island: 'Island lagoon', wreck: 'Shipwreck cove', festival: 'Lantern festival' };
 
 const rankOf = stars => RANKS.findLastIndex(r => stars >= r[0]);
 // From 1 December to 6 January the winter harbour is open whatever your rank.

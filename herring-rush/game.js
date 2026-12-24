@@ -74,7 +74,9 @@ const act = (result, start) => actOut(result, start).catch(e => {
   return start + result.won * bet();
 });
 let keg = 0, thrown; // sticks shown on the keg, and those still in the air
-const kegAt = () => { const k = $('keg').getBoundingClientRect(); return { x: (k.left + k.width / 2 - grid.x) * UNIT / grid.size, y: (k.top + k.height / 2 - grid.y) * UNIT / grid.size }; };
+// Where something on the page is, measured on the grid.
+const onGrid = id => { const k = $(id).getBoundingClientRect(); return { x: (k.left + k.width / 2 - grid.x) * UNIT / grid.size, y: (k.top + k.height / 2 - grid.y) * UNIT / grid.size }; };
+const kegAt = () => onGrid('keg');
 async function actOut(result, start) {
   const b = bet(), coins = v => num(v * b);
   let before = null, won = start, chain = 0, notes = 0;
@@ -144,9 +146,7 @@ async function actOut(result, start) {
         if (h.gold) { sfx.trigger(); await perform(symAt(g, h.c, h.r)); await pickBarrel(h.by); }
         say(h.gold ? `Golden skipper: the whole catch ×${h.by}` : step.hauls.length > 1 ? `Skipper ${i + 1} of ${step.hauls.length} reels them in` : 'Reel them in!');
         sfx.reel();
-        await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.kind), sfx.fish);
-        add(h.amount);
-        sfx.coin();
+        await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.kind), sfx.fish, onGrid('bar'), () => { add(h.amount); sfx.coin(); $('win').animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], 300); });
       }
       say(`The catch pays ${coins(step.total)}`);
     }

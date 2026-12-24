@@ -413,7 +413,7 @@ async function setScene(name, quick) {
 }
 
 // ---- symbols
-const label = (text, size, fill = '#fff', edge = '#7a1206') => new PIXI.BitmapText({ text, style: { fontFamily: 'Passion One', fontWeight: '700', fontSize: size, fill, stroke: { color: edge, width: size * .17, join: 'round' } } });
+const label = (text, size, fill = '#fff', edge = '#7a1206', align = 'left') => new PIXI.BitmapText({ text, style: { fontFamily: 'Passion One', fontWeight: '700', fontSize: size, align, fill, stroke: { color: edge, width: size * .17, join: 'round' } } });
 let fishLabel = v => v + '×'; // the game replaces this with coins
 
 function makeSym(x) {
@@ -566,6 +566,17 @@ function outline(cells, color) {
 const GLOW = { puffin: '#ff9a3a', lobster: '#ff5a3a', reel: '#ffd25e', ring: '#ffffff', ace: '#ff6a5a', king: '#6aa8ff', queen: '#ffb14a', fish: '#7ff0ff' };
 
 const middle = cells => ({ x: cells.reduce((a, [c]) => a + c + .5, 0) / cells.length * UNIT, y: cells.reduce((a, [, r]) => a + r + .5, 0) / cells.length * UNIT });
+// The middle of each block, or another of its spaces where two numbers would print over each other.
+function apart(blocks) {
+  const taken = [], gap = (a, b) => Math.max(Math.abs(a.x - b.x) / 150, Math.abs(a.y - b.y) / 62);
+  return blocks.map(cells => {
+    const room = p => Math.min(9, ...taken.map(q => gap(p, q)));
+    let spot = middle(cells);
+    if (room(spot) < 1) spot = cells.map(([c, r]) => at(c, r)).reduce((a, p) => room(p) > room(a) ? p : a, spot);
+    taken.push(spot);
+    return spot;
+  });
+}
 // A number that pops up, hangs and drifts away.
 function pop(text, x, y, size = 46, fill = '#ffe24a', edge = '#8a1408', stay = 520) {
   const t = label(text, size, fill, edge);
@@ -647,10 +658,11 @@ async function actWins(step, before, coins, note) {
   const marks = step.wins.map(w => L.marks.addChild(outline(w.cells, GLOW[w.s])));
   const hit = new Set(step.wins.flatMap(w => w.cells.map(String)));
   syms.forEach(s => { const c = Math.floor(s.x / UNIT), r = Math.floor(s.y / UNIT); if (!hit.has(`${c},${r}`)) s.alpha = .38; });
+  const spots = apart(step.wins.map(w => w.cells));
   step.wins.forEach((w, i) => {
     note?.(i);
     w.cells.forEach(([c, r]) => { const s = symAt(before, c, r); L.cells.addChild(s); perform(s); });
-    const m = middle(w.cells);
+    const m = spots[i];
     pop(coins(w.amount), m.x, m.y, w.amount >= 10 ? 74 : w.amount >= 2 ? 60 : 48, '#ffe24a', '#8a1408', 420);
   });
   run(700, t => marks.forEach(m => { m.alpha = .6 + .4 * Math.sin(t * 18); }));

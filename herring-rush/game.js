@@ -348,7 +348,7 @@ async function freeGames(resumed) {
         l++; n = 0;
         sfx.level();
         cheer(true);
-        await banner(`${FISH[l][0][0].toUpperCase() + FISH[l][0].slice(1)} or bigger`, `Smallest fish now pays ${short(FISH[l][1] * stake)}, and ${MORE} more games`, fishPic(l));
+        await banner(`${FISH[l][0][0].toUpperCase() + FISH[l][0].slice(1)} or bigger`, `Smallest fish now pays ${short(FISH[l][1] * stake)}\n${MORE} more games`, fishPic(l));
       }
     }
     paintTrip(b);
@@ -385,9 +385,9 @@ async function banner(title, sub, pic) {
   const board = box.addChild(new PIXI.NineSliceSprite({ texture: tex.panel, leftWidth: 104, rightWidth: 104, topHeight: 104, bottomHeight: 104 }));
   board.scale.set(.52); board.width = (W - 16) / .52; board.height = H * .72 / .52; board.position.set(8, H * .14);
   const s = box.addChild(new PIXI.Sprite(tex.sym[pic]));
-  s.anchor.set(.5); s.scale.set(.75); s.position.set(W / 2, H * .36);
-  const t = box.addChild(label(title, 66, '#ffe24a', '#8a1408')), u = box.addChild(label(sub, 29, '#ffffff', '#0a2f52'));
-  t.anchor.set(.5); u.anchor.set(.5); t.position.set(W / 2, H * .59); u.position.set(W / 2, H * .71);
+  s.anchor.set(.5); s.scale.set(1.05); s.position.set(W / 2, H * .35);
+  const t = box.addChild(label(title, 66, '#ffe24a', '#8a1408')), u = box.addChild(label(sub, 36, '#ffffff', '#0a2f52', 'center'));
+  t.anchor.set(.5); u.anchor.set(.5); t.position.set(W / 2, H * .555); u.position.set(W / 2, H * .7);
   for (const x of [t, u]) if (x.width > W - 110) x.scale.set((W - 110) / x.width);
   box.alpha = 0;
   sparkle({ x: W / 2, y: H * .37 }, 24);

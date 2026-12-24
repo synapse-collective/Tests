@@ -224,8 +224,8 @@ function usePlace(name, pics) {
 }
 // What the frame wears in each place, and nets with storm lamps out at sea.
 // h: height against the width, up: how much of that is above the grid, top: hangs from the frame's upper edge,
-// ends: only the corners are dressed, and these are their widths in the picture.
-const DRESS = { winter: { pic: 'snow', h: .135, up: .62 }, festival: { pic: 'lanterns', h: .1, top: true }, sea: { pic: 'nets', h: .102, top: true },
+// least: how often it hangs even on a small grid, lift and past: how far it goes over the frame's top and sides, in frame widths, ends: only the corners are dressed, and these are their widths in the picture.
+const DRESS = { christmas: { pic: 'fir', h: .19, top: true, least: 1.4, lift: 1.75, past: 1.05 }, winter: { pic: 'snow', h: .135, up: .62 }, festival: { pic: 'lanterns', h: .1, top: true }, sea: { pic: 'nets', h: .102, top: true },
   night: { pic: 'bulbs', h: .09, top: true }, wreck: { pic: 'chain', h: .117, top: true }, island: { pic: 'palms', up: .6, ends: [248, 277] } };
 const dressed = {};
 // Out at sea the sky changes as the trip gets better: sunset, then a storm, then the northern lights.
@@ -243,7 +243,7 @@ async function loadSkies() {
   }
 }
 const setSky = (i, quick) => { const name = SKIES.slice(0, i + 1).findLast(n => scenes[n].pics.some(Boolean)) || 'sea'; if (!quick && name !== sceneName && !calm) strike(); return setScene(name, quick); };
-const dressFor = () => atSea() ? 'sea' : harbour;
+const dressFor = () => atSea() ? 'sea' : harbour === 'day' && isChristmas() ? 'christmas' : harbour;
 async function dressFrame(name = dressFor()) {
   if (DRESS[name] && !dressed[name]) {
     const t = await picture(`img/${DRESS[name].pic}.webp`).catch(() => null);
@@ -319,9 +319,9 @@ function layout() {
   for (const [k, o] of Object.entries(dressed)) {
     const d = DRESS[k];
     if (d.top) { // on a wide grid it hangs more than once, so it never covers the symbols
-      const size = grid.w / Math.max(1, Math.round(grid.w * d.h / (b * 2.6))), t = o.texture;
-      o.tileScale.set(size / t.width); o.width = grid.w; o.height = t.height * size / t.width;
-      o.position.set(grid.x, grid.y - b * .92);
+      const size = grid.w / Math.max(d.least || 1, Math.round(grid.w * d.h / (b * 2.6))), t = o.texture, past = (d.past || 0) * b;
+      o.tileScale.set(size / t.width); o.width = grid.w + 2 * past; o.height = t.height * size / t.width;
+      o.position.set(grid.x - past, grid.y - b * (d.lift || .92));
     } else if (d.ends) {
       const k = b * 5.2 / o.texture.height;
       o.scale.set(k); o.width = (grid.w + 3 * b) / k; o.height = o.texture.height;

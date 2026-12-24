@@ -123,17 +123,19 @@ button:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.
 /* ---- wide screens: the grid on the left, everything else on the right */
 @media (min-aspect-ratio: 1/1) {
   #game {
-    --well: min((100dvh - 2 * var(--border) - 22px) * 1.2, 100vw - max(370px, 36vw), 1100px);
+    --well: min((100dvh - 2 * var(--border) - 22px) * 1.2, 100vw - max(435px, min(43vw, 470px)), 1100px);
     grid-template-columns: calc(var(--well) + 2 * var(--border)) minmax(290px, 520px); column-gap: 18px;
     grid-template-rows: auto minmax(60px, 1fr) auto auto; align-content: center; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
   }
   #tide { grid-area: 1/1; align-self: start; top: var(--border); margin-inline: auto; }
   #well { grid-area: 1/1/5/2; align-self: center; }
   #tide { top: calc(50dvh - var(--well) / 2.4 - max(6px, env(safe-area-inset-top))); }
+  #deck { grid-template-columns: repeat(2, minmax(0, 1fr)) 108px repeat(2, minmax(0, 1fr)); } .knob { width: 100%; max-width: 62px; }
   #crest { grid-area: 1/2; } #hero { grid-area: 2/2/4/3; --border: 0px; } #hero #logo { bottom: 58px; height: calc(100% - 62px); } #hero #trip { bottom: 52px; } #bar { grid-area: 3/2; margin-top: 4px; } #lamp { top: -7px; } #deck { grid-area: 4/2; margin-bottom: 0; padding-bottom: 8px; border-radius: 0 0 10px 10px; }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
-  #deck { padding-top: 4px; } .knob { font-size: 14px; } .knob i { width: 46px; height: 46px; } #spin { width: 88px; height: 88px; margin-top: -18px; } #deck { grid-template-columns: 1fr 1fr 90px 1fr 1fr; } #purse { margin-top: 2px; height: 44px; } #bar { height: 50px; }
+  #game { --well: min((100dvh - 2 * var(--border) - 22px) * 1.2, 100vw - 364px); }
+  #deck { padding: 4px 4px 8px; gap: 0; } .knob { font-size: 14px; } .knob i { width: 46px; height: 46px; } #spin { width: 88px; height: 88px; margin-top: -18px; } #deck { grid-template-columns: repeat(2, minmax(0, 1fr)) 88px repeat(2, minmax(0, 1fr)); } #purse { margin-top: 2px; height: 44px; } #bar { height: 50px; }
 }
 
 /* ---- full-screen moments */

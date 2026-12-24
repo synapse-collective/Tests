@@ -29,18 +29,18 @@ const TOP_LEVEL = 6; // at the top every fish is a 50x tuna, or the king
 
 // How often each symbol lands, by way of playing.
 const WEIGHTS = {
-  base: { puffin: 7, lobster: 9, reel: 11, ring: 13, ace: 16, king: 18, queen: 20, fish: 5, skipper: .074, light: .75 },
-  free: { puffin: 7, lobster: 9, reel: 11, ring: 13, ace: 16, king: 18, queen: 20, fish: 6, skipper: .38, bait: .3 },
+  base: { puffin: 7, lobster: 9, reel: 11, ring: 13, ace: 16, king: 18, queen: 20, fish: 4, skipper: .1, light: .75 },
+  free: { puffin: 7, lobster: 9, reel: 11, ring: 13, ace: 16, king: 18, queen: 20, fish: 6, skipper: .43, bait: .3 },
   only: { water: 77, fish: 14, skipper: 1.35, light: 1.5 }
 };
-const CLUMP = .12;                                                       // how often a symbol lands as a copy of the one below it or beside it
+const CLUMP = .1; // how often a symbol lands as a copy of the one below it or beside it
 const GOLD = { base: .05, free: .1, only: .08 };                         // how many skippers are golden
 const MULTS = [[2, 50], [3, 28], [5, 15], [10, 7]];                      // what a golden skipper multiplies by
 const TURN = { base: .06, free: .05 };                                    // swept copies that turn into fish
 const TIDE = [[15, 'shoal'], [24, 'bait'], [36, 'skipper']];             // symbols won in one spin that raise the tide
-const BEAM = .008, CLIMB = { base: .008, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
+const BEAM = .008, CLIMB = { base: .02, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
 const PATIENCE = 4; // free games without a skipper before one is sure to climb aboard
-const LAMP = 70; // lighthouses that fill the lamp, which then starts free games
+const LAMP = 80; // lighthouses that fill the lamp, which then starts free games
 const FREE = { 3: 10, 4: 15, 5: 20, 6: 30 }, CREW = 4, MORE = 5;
 
 // Before the free games one of three bottles is opened. [id, how often, ...]
@@ -51,10 +51,10 @@ const BOTTLE_GAMES = 5, BOTTLE_CREW = 3, BOTTLE_MORE = { bait: 4, skipper: 1.25 
 const KEG = 5, KEG_FISH = 2;
 
 // Other ways to stake. The extra bet makes lighthouses more common; Fish only plays on open water.
-const EXTRA = { cost: 1.5, light: 1.72 }, ONLY_COST = 4.4;
+const EXTRA = { cost: 1.5, light: 1.75 }, ONLY_COST = 4.4;
 const BUY = { free: 60, super: 150 }, SUPER_LEVEL = 2;
 // What each way of playing pays back in the long run, in percent. Measured with sim.js.
-const RETURNS = { play: 98, extra: 98, only: 96, free: 97, super: 96 };
+const RETURNS = { play: 96, extra: 96, only: 96, free: 96, super: 98 };
 
 function pick(list, rand, w = x => x[1]) {
   let t = rand() * list.reduce((a, x) => a + w(x), 0);

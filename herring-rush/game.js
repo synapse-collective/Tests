@@ -106,14 +106,22 @@ let keg = 0, thrown; // sticks shown on the keg, and those still in the air
 // Where something on the page is, measured on the grid.
 const onGrid = id => { const k = $(id).getBoundingClientRect(); return { x: (k.left + k.width / 2 - grid.x) * UNIT / grid.size, y: (k.top + k.height / 2 - grid.y) * UNIT / grid.size }; };
 const kegAt = () => onGrid('keg');
+const RARE = 5; // fish from the salmon up are called out as they land, unless every fish is that big
 async function actOut(result, start) {
   const b = bet(), coins = v => num(v * b);
   let before = null, won = start, chain = 0, notes = 0;
   const add = v => { won += v * b; setWin(won); };
-  const landing = (c, cells) => {
+  const landing = (c, cells, step) => {
     cells.forEach(x => {
       if (x.s === 'light') sfx.light(notes++);
       if (x.s === 'skipper') sfx.skipper();
+      if (x.s === 'fish' && x.kind >= RARE && x.kind > (save.round?.b.level || 0)) {
+        const r = step.grid[c].indexOf(x), name = FISH[x.kind][0];
+        say(name === 'king' ? `The king herring: ${coins(x.v)}!` : `A ${name} worth ${coins(x.v)}`);
+        sfx.level();
+        sparkle(at(c, r), 16, 0xffe08a);
+        perform(symAt(step.grid, c, r), 1000);
+      }
     });
   };
   for (const step of result.steps) {
@@ -121,7 +129,7 @@ async function actOut(result, start) {
     if (step.type === 'land') {
       const lit = g.map(col => col.some(x => x.s === 'light')), hold = [];
       if (result.mode !== 'free') g.forEach((_, c) => { if (lit.slice(0, c).filter(Boolean).length >= 2) hold.push(c); });
-      await dropGrid(g, { hold, onLand(c, col) { sfx.land(c); landing(c, col); col.forEach((x, r) => { if (x.s === 'light' || x.s === 'skipper') perform(symAt(g, c, r), 800); }); } });
+      await dropGrid(g, { hold, onLand(c, col) { sfx.land(c); landing(c, col, step); col.forEach((x, r) => { if (x.s === 'light' || x.s === 'skipper') perform(symAt(g, c, r), 800); }); } });
       await wait(60);
     } else if (step.type === 'win') {
       sfx.win(chain, 0);
@@ -141,7 +149,7 @@ async function actOut(result, start) {
       const fell = g.map(col => col.filter(x => !syms.has(x.id)));
       await fallTo(g);
       sfx.land(2);
-      fell.forEach((cells, c) => landing(c, cells));
+      fell.forEach((cells, c) => landing(c, cells, step));
     } else if (step.type === 'tide') {
       if (step.what === 'shoal') { say('The tide brings in a shoal'); sfx.wave(); await rollWave(step.cells, before, g); }
       if (step.what === 'bait') { say('High tide: a bait bucket'); sfx.wave(); await rollWave(step.cells, before, g); }
@@ -628,12 +636,12 @@ async function buy(kind) {
 // ---- controls
 // Left alone for a while, the spin button asks for attention.
 let idle = 0, tip = 0;
-const TIPS = ['5 or more touching make a win', 'Mags catches every fish in view', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'Fill the lamp for free games', 'The king herring pays 1,000×'];
+const TIPS = ['Mags catches every fish in view', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'Fill the lamp for free games', '5 or more touching make a win'];
 setInterval(() => {
   idle = busy || auto || panel.open ? 0 : idle + 1;
-  // with no win on show, the bar explains the game a line at a time
+  // With no win on show, the bar explains the game a line at a time. The last two lines aren't true of Fish only.
   if (idle > 5 && idle % 5 === 1 && $('bar').classList.contains('zero')) {
-    say(TIPS[tip++ % TIPS.length]);
+    say(TIPS[tip++ % (TIPS.length - (save.only ? 2 : 0))]);
     $('info').ariaLive = 'off';
     $('info').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], 350);
   }

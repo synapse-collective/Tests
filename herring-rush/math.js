@@ -50,7 +50,7 @@ const KEG = 5, KEG_FISH = 2;
 
 // Other ways to stake. The extra bet makes lighthouses more common; Fish only plays on open water.
 const EXTRA = { cost: 1.5, light: 1.69 }, ONLY_COST = 5;
-const BUY = { free: 76, super: 168 }, SUPER_LEVEL = 2;
+const BUY = { free: 76, super: 170 }, SUPER_LEVEL = 2;
 // What each way of playing pays back in the long run, in percent. Measured with sim.js.
 const RETURNS = { play: 97, extra: 95, only: 96, free: 97, super: 97 };
 

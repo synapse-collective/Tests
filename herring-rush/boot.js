@@ -5,7 +5,7 @@ async function load() {
   harbour = save.jobs.place;
   if (harbour !== 'day') for (const [k, v] of [['--tall', '_p'], ['--wide', '_l']]) $('splash').style.setProperty(k, `url(img/${harbour}${v}.jpg)`);
   const wide = innerWidth > innerHeight, names = { frame: 'frame.webp', gull: 'gull.webp', net: 'net.webp', wave: 'wave.webp', symbols: 'symbols.webp',
-    puffin: 'puffin_play.webp', lobster: 'lobster_play.webp', skipper: 'skipper_play.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', panel: 'panel.webp', keg: 'keg.webp', booms: 'boom.jpg', day: save.jobs.place + '_p.jpg', day_l: save.jobs.place + '_l.jpg', sea: 'sea_p.jpg', sea_l: 'sea_l.jpg' };
+    puffin: 'puffin_play.webp', lobster: 'lobster_play.webp', skipper: 'skipper_play.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', panel: 'panel.webp', keg: 'keg.webp', stick: 'stick.webp', booms: 'boom.jpg', day: save.jobs.place + '_p.jpg', day_l: save.jobs.place + '_l.jpg', sea: 'sea_p.jpg', sea_l: 'sea_l.jpg' };
   let ready = 0;
   const step = () => { ready++; $('loaded').style.transform = `scaleX(${ready / jobs.length})`; };
   const jobs = [...Object.entries(names).map(([k, f]) => async () => { tex[k] = await picture('img/' + f); }),

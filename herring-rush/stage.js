@@ -704,6 +704,15 @@ async function castNet(before, after, cells) {
   }));
 }
 // The keg rolls in over the grid, burns down and goes off; every space it hits turns into a fish.
+// A stick of dynamite flies from a winning block to the keg.
+async function throwStick(from, to) {
+  const s = L.top.addChild(new PIXI.Sprite(tex.stick));
+  s.anchor.set(.5); s.scale.set(0);
+  await run(220, t => { s.scale.set(.42 * ease.back(t)); s.position.set(from.x, from.y); });
+  await run(480, t => { const e = ease.inOut(t); s.position.set(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e - Math.sin(t * Math.PI) * 70); s.rotation = t * 9; s.scale.set(.42 - .16 * e); });
+  sparkle(to, 8, 0xffc94a);
+  s.destroy();
+}
 async function blowKeg(before, after, cells, sticks, from, onBang) {
   const k = new PIXI.Sprite(tex.keg), mid = { x: COLS * UNIT / 2, y: ROWS * UNIT / 2 };
   k.anchor.set(.5); k.scale.set(.2); k.position.set(from.x, from.y);

@@ -73,7 +73,8 @@ const act = (result, start) => actOut(result, start).catch(e => {
   showGrid(result.grid);
   return start + result.won * bet();
 });
-let keg = 0; // sticks shown on the keg
+let keg = 0, thrown; // sticks shown on the keg, and those still in the air
+const kegAt = () => { const k = $('keg').getBoundingClientRect(); return { x: (k.left + k.width / 2 - grid.x) * UNIT / grid.size, y: (k.top + k.height / 2 - grid.y) * UNIT / grid.size }; };
 async function actOut(result, start) {
   const b = bet(), coins = v => num(v * b);
   let before = null, won = start, chain = 0, notes = 0;
@@ -100,7 +101,10 @@ async function actOut(result, start) {
       if (step.total >= 5) cheer();
       await actWins({ ...step, after: g }, before, coins);
       setTide(step.swept);
-      if (sceneName === 'sea' && step.keg > keg) { keg = step.keg; paintKeg(keg, true); sfx.light(1); }
+      if (sceneName === 'sea' && step.keg > keg) {
+        const all = step.wins.filter(w => hasSquare(w.cells)).slice(0, step.keg - keg);
+        thrown = Promise.all(all.map((w, i) => { const n = ++keg; return wait(i * 160).then(() => throwStick(middle(w.cells), kegAt())).then(() => { paintKeg(n, true); sfx.light(1); }); }));
+      }
       chain++;
     } else if (step.type === 'fall') {
       const fell = g.map(col => col.filter(x => !syms.has(x.id)));
@@ -114,9 +118,10 @@ async function actOut(result, start) {
     } else if (step.type === 'beam') {
       say('The beam is searching…'); sfx.tense(); await sweepBeam(before, g, step.cells);
     } else if (step.type === 'keg') {
+      await thrown;
       say(`The keg goes up: ${step.sticks} stick${step.sticks > 1 ? 's' : ''}`);
       sfx.fuse();
-      const k = $('keg').getBoundingClientRect(), from = { x: (k.left + k.width / 2 - grid.x) * UNIT / grid.size, y: (k.top + k.height / 2 - grid.y) * UNIT / grid.size };
+      const from = kegAt();
       paintKeg(keg = 0);
       await blowKeg(before, g, step.cells, step.sticks, from, () => sfx.boom());
     } else if (step.type === 'climb') {

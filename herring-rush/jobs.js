@@ -21,6 +21,7 @@ const JOBS = {
   shoal: { n: [2, 5, 9], pic: 'herring', say: n => `Bring in ${n} shoals with the tide`, count: r => r.steps.filter(s => s.what === 'shoal').length },
   fish: { n: [3, 6, 12], pic: 'mackerel', say: n => `Catch ${n} fish`, count: r => r.steps.reduce((a, s) => a + (s.type === 'catch' ? s.fish.length : s.type === 'cast' ? 1 : 0), 0) },
   catch: { n: [1, 2, 4], pic: 'skipper', say: n => n === 1 ? 'Have Mags reel in a catch' : `Have Mags reel in ${n} catches`, count: r => r.steps.some(s => s.type === 'catch') ? 1 : 0 },
+  shell: { n: [1, 2, 4], pic: 'shell', say: n => `Open mystery shells${n > 1 ? ` on ${n} spins` : ''}`, count: r => r.steps.some(s => s.type === 'open') ? 1 : 0 },
   big: { n: [1, 2, 3], pic: 'gold', say: n => `Win 5× your bet in one spin${n > 1 ? `, ${n} times` : ''}`, count: r => r.won >= 5 ? 1 : 0 }
 };
 const JOB_PAY = [500, 1500, 4000], JOB_SLOTS = 3;

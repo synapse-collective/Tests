@@ -4,6 +4,8 @@ const cutSheet = (texture, cols, n, w, h) => Array.from({ length: n }, (_, i) =>
 // The first screen waits only for what it shows. The rest arrives behind the title.
 const HAVE = { frame: 'frame.webp', gull: 'gull.webp', net: 'net.webp', wave: 'wave.webp', symbols: 'symbols.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', ribbon: 'ribbon.webp', panel: 'panel.webp' };
 const LATER = { keg: 'keg.webp', stick: 'stick.webp', giants: 'giant.webp', booms: 'boom.jpg', pile: 'pile.webp' };
+// On the three Christmas days Mags wears a Santa hat.
+if (isGiftDay()) { HAVE.mags = 'mags_santa.webp'; document.querySelector('#splash .hero').src = 'img/mags_title_santa.webp'; }
 let restReady;
 async function load() {
   harbour = save.jobs.place;

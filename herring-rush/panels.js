@@ -46,19 +46,22 @@ const PAGES = {
     ${li('bait', 'Bait bucket', 'If a skipper is there to catch, it adds 1 to 5 times your bet to every fish first.')}</ul>
     <h3>The tide</h3><p>Every symbol you win in a spin raises the tide along the top of the grid. ${TIDE[0][0]} bring in a shoal of fish, ${TIDE[1][0]} a bait bucket and ${TIDE[2][0]} a skipper.</p>
     <h3>Free games</h3><p>Skippers and fish land more often. Every ${CREW} skippers turn the smallest fish into the next size up and add ${MORE} games, until every fish pays at least ${FISH[TOP_LEVEL][1]}× your bet. Lighthouses don't land in free games.</p>
+    <ul><li class="sym"><img src="img/bottle.webp" alt=""><p><b>Message in a bottle.</b> Before the first free game you open one of three bottles. One of five things is inside, and it lasts for the whole round: ${BOTTLE_GAMES} more games, fish that start one size bigger, bait buckets ${BOTTLE_MORE.bait} times as often, ${BOTTLE_CREW} skippers instead of ${CREW} for bigger fish, or a quarter more skippers. What you get is drawn before you pick.</p></li>
+    <li class="sym"><img src="img/keg.webp" alt=""><p><b>Powder keg.</b> In free games, every winning block with a two by two square in it adds a stick of dynamite, up to ${KEG}. The next skipper aboard sets it off, and each stick turns up to ${KEG_FISH} symbols into fish.</p></li></ul>
     <h3>What blocks pay</h3><p>In coins, at your bet of ${num(b)}.</p>
     <table><tr><th>Block</th>${SIZES.map(s => `<th>${s}</th>`).join('')}</tr>${Object.entries(PAY).map(([s, p]) => `<tr><td>${img(s === 'fish' ? 'herring' : s).replace('alt=""', `alt="${SHOWN[s]}"`)}</td>${p.map(v => `<td>${short(v * b)}</td>`).join('')}</tr>`).join('')}</table>
     <h3>What the fish are worth</h3><ul class="fishes">${FISH.map((f, i) => `<li>${img(fishPic(i))}<b>${num(f[1] * b)}</b>${f[0] === 'king' ? 'King herring' : title(f[0])}</li>`).join('')}</ul>
     <h3>The harbour pots</h3><p>On any spin the bell can ring, about once in ${Math.round(1 / BELL)}. Turn barrels until three boats match and win that pot. The pots grow with every spin you play. The winner is drawn before your first barrel. The bell never rings in Fish only.</p>
+    <h3>Harbour jobs</h3><p>Three jobs are always up, and spins in free games count too. A finished job pays ${JOB_PAY.map(num).join(', ').replace(/, ([\d,]+)$/, ' or $1')} coins, whatever your bet. Jobs raise your rank, and ranks open new places to fish. A place changes the view, never the odds. The winter harbour is open to everyone from 1 December to 6 January.</p><p>The daily catch pays ${num(DAILY)} coins, and ${num(DAILY)} more for each day in a row, up to ${num(DAILY * DAILY_TOP)}.</p>
     <h3>Gamble</h3><p>After a win you can put it all on a card: red or black doubles it, the right suit pays four times. The odds are exactly even, up to ${GAMBLE_ROUNDS} cards in a row.</p>
-    <h3>Good to know</h3><p>In the long run this game pays back about ${RETURNS.play}% of what is bet, ${RETURNS.extra}% with the extra bet, ${RETURNS.only}% in Fish only, and ${RETURNS.free}% and ${RETURNS.super}% of the price of bought free games. One spin or one round of free games pays at most ${num(CAP)}× your bet. Coins are for play only. They can't be bought, cashed in or swapped for anything.</p>`;
+    <h3>Good to know</h3><p>In the long run this game pays back about ${RETURNS.play}% of what is bet, ${RETURNS.extra}% with the extra bet, ${RETURNS.only}% in Fish only, and ${RETURNS.free}% and ${RETURNS.super}% of the price of bought free games. Coins from jobs and the catch book come on top. One spin or one round of free games pays at most ${num(CAP)}× your bet. Coins are for play only. They can't be bought, cashed in or swapped for anything.</p>`;
   },
   'Catch book': () => `<p>Catch 10, 100 and 1,000 of a kind for ${MEDALS.map(m => num(m[1])).join(', ').replace(/, ([\d,]+)$/, ' and $1')} coins.</p><ul class="fishes">${FISH.map((f, i) => `<li class="${save.caught[i] ? '' : 'none'}">${img(fishPic(i))}<b>${num(save.caught[i])}</b>${f[0] === 'king' ? 'King herring' : title(f[0])}<span class="medals">${MEDALS.map(m => `<i class="${save.caught[i] >= m[0] ? 'on' : ''}"></i>`).join('')}</span></li>`).join('')}</ul>
     <h3>Records</h3><dl>${[['Spins played', num(save.stats.spins)], ['Biggest win', num(save.stats.best)], ['Best win against the bet', save.stats.bestTimes + '×'], ['Best free games', num(save.stats.bestFree)], ['Free games rounds', num(save.stats.free)], ['Pots won', num(save.stats.pots)]].map(([a, v]) => `<dt>${a}</dt><dd>${v}</dd>`).join('')}</dl>`,
   'Last spins': () => save.log.length ? `<table><tr><th>What happened</th><th>Bet</th><th>Win</th></tr>${save.log.map(l => `<tr><td>${l.note}</td><td>${l.bet ? num(l.bet) : ''}</td><td>${num(l.win)}</td></tr>`).join('')}</table>` : '<p>Your last 30 spins will be listed here.</p>',
   Settings: () => `${[['music', 'Music'], ['effects', 'Sound effects']].map(([k, t]) => `<label class="slide"><span>${t}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${save[k] ? save[k + 'Vol'] : 0}" style="--at:${save[k] ? save[k + 'Vol'] : 0}%"></label>`).join('')}
     <button class="switch" data-k="turbo" aria-pressed="${save.turbo}">Turbo spins</button>
-    <button class="plain" id="again">Start over</button><p>Starting over sets your coins back to ${num(START)} and clears the catch book.</p>`
+    <button class="plain" id="again">Start over</button><p>Starting over sets your coins back to ${num(START)} and clears the catch book, your jobs and your rank.</p>`
 };
 function openMenu(page) {
   $('tabs').innerHTML = Object.keys(PAGES).map(p => `<button role="tab" aria-selected="${p === page}">${p}</button>`).join('');
@@ -73,7 +76,7 @@ function openMenu(page) {
   const again = $('again');
   if (again) again.onclick = () => {
     if (busy) { again.textContent = 'Finish this spin first'; return; }
-    if (again.dataset.sure) { const { music, effects, musicVol, effectsVol, turbo } = save; save = { ...fresh(), music, effects, musicVol, effectsVol, turbo, seen: true }; lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
+    if (again.dataset.sure) { const { music, effects, musicVol, effectsVol, turbo, daily } = save; save = { ...fresh(), music, effects, musicVol, effectsVol, turbo, daily, seen: true }; placePics('day').then(p => { usePlace('day', p); audio.air('day'); }).catch(console.error); lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
   };
 }
 $('menu').onclick = () => { sfx.tap(); openMenu('Settings'); };
@@ -82,6 +85,45 @@ const nudge = by => { sfx.tap(); save.bi = Math.max(0, Math.min(BETS.length - 1,
 $('less').onclick = () => nudge(-1);
 $('more').onclick = () => nudge(1);
 $('pots').onclick = () => { sfx.tap(); openPanel('Harbour pots', `<ul>${POTS.map(([name, seed], i) => `<li class="sym"><img src="img/${name}.webp" alt=""><p><b>${title(name)}: ${num(potOf(i))}</b><br>Starts at ${seed}× your bet and grows with every spin.</p></li>`).join('')}</ul><p>The bell can ring on any spin. Turn barrels until three boats match, and that pot is yours.</p>`); };
+
+// The jobs board: three jobs, your rank, and the places it opens.
+function openJobs() {
+  const { list, stars, place } = save.jobs, rank = rankOf(stars), next = RANKS[rank + 1], open = openPlaces(stars);
+  const today = dayOf(), fresh = dailyReady(save.daily, today), days = fresh ? dailyStreak(save.daily, today) : Math.min(DAILY_TOP, save.daily.streak + 1);
+  openPanel('Harbour jobs', `<ul class="jobs"><li class="${fresh ? 'done' : ''}"><img src="img/net.webp" alt=""><p>${fresh ? `Today's catch${days > 1 ? `, day ${days} in a row` : ''}` : `Tomorrow's catch is worth ${num(DAILY * days)}`}</p>${fresh ? `<button class="pay" id="daily">Collect ${num(DAILY * days)}</button>` : `<div class="week">${Array.from({ length: DAILY_TOP }, (_, i) => `<i class="${i < save.daily.streak ? 'on' : ''}"></i>`).join('')}</div>`}</li>${list.map((j, i) => {
+    const goal = goalOf(j), done = j.done === goal;
+    return `<li class="${done ? 'done' : ''}">${img(JOBS[j.id].pic)}<p>${JOBS[j.id].say(goal)}</p>${done ? `<button class="pay" data-job="${i}">Collect ${short(JOB_PAY[j.size])}</button>` : `<div class="meter"><i style="width:${j.done / goal * 100}%"></i><span>${j.done} of ${goal}</span></div><em>${short(JOB_PAY[j.size])}</em>`}</li>`;
+  }).join('')}</ul>
+    <h3>${RANKS[rank][1]}</h3>${next ? `<div class="meter big"><i style="width:${(stars - RANKS[rank][0]) / (next[0] - RANKS[rank][0]) * 100}%"></i><span>${next[0] - stars} more job${next[0] - stars > 1 ? 's' : ''} to ${next[1]}</span></div><p>${next[1]} brings ${num(next[2])} coins${next[3] ? ` and opens the ${PLACES[next[3]]}` : ''}.</p>` : '<p>You have reached the highest rank.</p>'}
+    <h3>Where to fish</h3><div class="places">${Object.entries(PLACES).map(([id, name]) => `<button data-place="${id}" aria-pressed="${id === place}" ${open.includes(id) ? '' : 'disabled'} style="background-image:url(img/${id}_s.webp)"><b>${name}</b><span>${id === place ? 'Fishing here' : id === 'winter' && open.includes(id) && rank < RANKS.findIndex(r => r[3] === id) ? 'Open for Christmas' : open.includes(id) ? 'Fish here' : `Opens at ${RANKS.find(r => r[3] === id)[1]}`}</span></button>`).join('')}</div>`);
+  if (fresh) $('daily').onclick = () => { save.daily = { day: today, streak: days }; save.bal += DAILY * days; keep(); ui(); sfx.reel(); sfx.coin(); openJobs(); };
+  each('[data-job]', b => {
+    const got = collectJob(save.jobs, +b.dataset.job, rand);
+    if (!got) return;
+    save.bal += got.coins;
+    keep(); ui(); sfx.coin();
+    if (!got.up) return openJobs();
+    panel.close();
+    sfx.trigger();
+    const [, name, , opens] = got.up;
+    award({ pic: opens ? `img/${opens}_s.webp` : 'img/pic/gold.webp', title: name, big: num(got.coins), say: opens ? `A new rank, and the ${PLACES[opens]} is open to fish.` : 'A new rank for your work around the harbour.', go: opens ? 'Go there' : 'Collect', after: 0 })
+      .then(() => opens && moveTo(opens));
+  });
+  each('[data-place]', b => { panel.close(); moveTo(b.dataset.place); });
+}
+async function moveTo(place) {
+  if (busy || place === save.jobs.place) return;
+  busy = true;
+  ui();
+  say('Setting sail…');
+  try {
+    const pics = await placePics(place);
+    await roll(() => { usePlace(place, pics); audio.air(place); save.jobs.place = place; keep(); say(PLACES[place]); });
+  } catch (e) { console.error(e); say('That place could not load. Try again in a moment.'); }
+  busy = false;
+  ui();
+}
+$('jobs').onclick = () => { sfx.tap(); openJobs(); };
 
 $('betBox').onclick = () => {
   sfx.tap();

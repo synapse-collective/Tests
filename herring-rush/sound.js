@@ -5,10 +5,12 @@ const KIT = {
   skipper: [11.77, 1.6], win0: [13.43, 1.75], win1: [15.24, 1.75], win2: [17.05, 1.75], win3: [18.86, 1.75], win4: [20.67, 1.75], win5: [22.48, 1.75], win6: [24.29, 1.75],
   win7: [26.1, 1.75], burst: [27.91, 1], fish0: [28.97, 1.05], fish1: [30.08, 1.05], fish2: [31.19, 1.05], fish3: [32.3, 1.05], fish4: [33.41, 1.05], fish5: [34.52, 1.05],
   fish6: [35.63, 1.05], fish7: [36.74, 1.05], fish8: [37.849, 1.05], fish9: [38.959, 1.05], coin0: [40.069, 0.5], coin1: [40.63, 0.5], coin2: [41.19, 0.5], coin3: [41.749, 0.5],
-  coins: [42.309, 1.4], tense: [43.77, 1.3], hit: [45.13, 1.6], ding: [46.789, 2.9], lose: [49.749, 1.3], open: [51.109, 0.75], splash: [51.919, 1.2], barrel: [53.179, 1.3]
+  coins: [42.309, 1.4], tense: [43.77, 1.3], hit: [45.13, 1.6], ding: [46.789, 2.9], lose: [49.749, 1.3], open: [51.109, 0.75], splash: [51.919, 1.2], barrel: [53.179, 1.3],
+  fuse: [54.539, 1.25], boom: [55.849, 2.6]
 };
 const KIT_LEAD = .06; // the silence before the first sound; decoders add a little of their own, which is measured and skipped
 const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211] }; // where each tune loops, in seconds
+const AIR = { day: .15, night: 12.75, winter: 25.35, island: 37.95, sea: 50.55 }, AIR_LONG = 12; // sound/air.mp3: where the waves, wind and birds of each place start
 const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit'];
 const audio = (() => {
   let c, music, effects, tune = null, playing = null, soft = null;
@@ -33,6 +35,7 @@ const audio = (() => {
       volumes();
       SAMPLES.forEach(decode);
       if (tune) play(tune);
+      if (around) air(around);
     }
     if (c.state !== 'running' && !document.hidden) c.resume().catch(() => {});
   }
@@ -52,6 +55,20 @@ const audio = (() => {
     s.connect(g).connect(music); s.start(0, TUNES[name][0]);
     playing = { name, s, g };
     if (old) { old.g.gain.setTargetAtTime(0, c.currentTime, .25); old.s.stop(c.currentTime + 1.5); }
+  }
+  // The sound of a place, under the music. It follows the effects volume.
+  let around = null, blowing = null;
+  async function air(name) {
+    around = name;
+    if (!c || blowing?.name === name) return;
+    const b = await decode('air');
+    if (!b || around !== name || blowing?.name === name) return;
+    const old = blowing, s = c.createBufferSource(), g = c.createGain();
+    s.buffer = b; s.loop = true; s.loopStart = AIR[name]; s.loopEnd = AIR[name] + AIR_LONG;
+    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(.5, c.currentTime + 1.5);
+    s.connect(g).connect(effects); s.start(0, AIR[name]);
+    blowing = { name, s, g };
+    if (old) { old.g.gain.setTargetAtTime(0, c.currentTime, .4); old.s.stop(c.currentTime + 2.5); }
   }
   function sample(name, vol = 1, rate = 1) {
     if (!c || !on.effects || !buffers[name]) return;
@@ -76,7 +93,7 @@ const audio = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend().catch(() => {}) : c.resume().catch(() => {}); });
   for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(e, open, { passive: true });
-  return { load, play, sample, hit, on, volumes, duck(x) { soft = x; volumes(); }, get state() { return c?.state; }, get tune() { return playing?.name; } };
+  return { load, play, air, sample, hit, on, volumes, duck(x) { soft = x; volumes(); }, get state() { return c?.state; }, get tune() { return playing?.name; }, get place() { return blowing?.name; } };
 })();
 
 const some = n => Math.floor(Math.random() * n), near = () => .96 + Math.random() * .08;
@@ -91,7 +108,7 @@ const sfx = {
   fish: i => audio.hit('fish' + Math.min(9, i)),
   tense: () => audio.hit('tense'), hit: () => audio.hit('hit'),
   coin: () => audio.hit('coins', .9, near()), tick: () => audio.hit('coin' + some(4), .55, near()),
-  ding: () => audio.hit('ding'), lose: () => audio.hit('lose'), barrel: () => audio.hit('barrel'),
+  ding: () => audio.hit('ding'), lose: () => audio.hit('lose'), barrel: () => audio.hit('barrel'), fuse: () => audio.hit('fuse'), boom: () => audio.hit('boom'),
   reel: () => audio.sample('reel', .85), wave: () => audio.sample('wave', .95), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1),
   big(level) { audio.sample('bigwin', 1, 1 + level * .06); }
 };

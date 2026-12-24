@@ -152,6 +152,12 @@ function keepUp(ms) {
 // width and height, and how far it moves in picture pixels sideways and up.
 const MOVES = {
   day: [{ x: [.1, .92], y: [.53, .9], dx: 3.2, dy: 2.4, v: 1.5, n: 11 }, { x: [.2, 1], y: [0, .4], dx: 9, dy: 2, v: .16, n: 2 }],
+  night: [{ x: [.3, 1], y: [.47, .8], dx: 3, dy: 2.4, v: 1.3, n: 11 }, { x: [.2, 1], y: [0, .4], dx: 10, dy: 2, v: .18, n: 2 }],
+  night_l: [{ x: [.15, .92], y: [.56, .86], dx: 3, dy: 2, v: 1.3, n: 12 }, { x: [.2, 1], y: [0, .42], dx: 10, dy: 2, v: .18, n: 2 }],
+  winter: [{ x: [.2, 1], y: [.56, .84], dx: 2.6, dy: 2, v: 1.2, n: 11 }, { x: [0, 1], y: [0, .38], dx: 15, dy: 9, v: .42, n: 3 }],
+  winter_l: [{ x: [.25, .95], y: [.54, .84], dx: 2.6, dy: 1.8, v: 1.2, n: 12 }, { x: [.35, 1], y: [0, .34], dx: 15, dy: 9, v: .42, n: 3 }],
+  island: [{ x: [.25, 1], y: [.5, .8], dx: 3.4, dy: 2.6, v: 1.6, n: 11 }, { x: [.3, 1], y: [0, .42], dx: 9, dy: 2, v: .16, n: 2 }],
+  island_l: [{ x: [.3, 1], y: [.52, .84], dx: 3.2, dy: 2.2, v: 1.6, n: 12 }, { x: [.35, 1], y: [0, .42], dx: 9, dy: 2, v: .16, n: 2 }],
   day_l: [{ x: [.12, .9], y: [.55, .92], dx: 3, dy: 2, v: 1.5, n: 12 }, { x: [.25, 1], y: [0, .42], dx: 9, dy: 2, v: .16, n: 2 }],
   sea: [{ x: [0, 1], y: [.36, .9], dx: 9, dy: 13, v: 1.05, n: 4 }, { x: [0, 1], y: [0, .3], dx: 14, dy: 4, v: .22, n: 2 }],
   sea_l: [{ x: [0, 1], y: [.49, .92], dx: 9, dy: 10, v: 1.05, n: 4 }, { x: [0, .85], y: [0, .4], dx: 14, dy: 4, v: .22, n: 2 }]
@@ -173,10 +179,22 @@ function moving(texture, moves) {
   };
   return m;
 }
+// The harbour can be another place: its two pictures, upright and wide, load when it is first needed.
+let harbour = 'day';
+const placePics = name => Promise.all(['_p', '_l'].map(k => picture(`img/${name + k}.jpg`)));
+function usePlace(name, pics) {
+  const s = scenes.day;
+  harbour = name;
+  if (s) for (const p of s.removeChildren()) { const t = p.texture; p.destroy(); t.destroy(true); }
+  tex.day = pics[0]; tex.day_l = pics[1];
+  if (!s) return;
+  s.pics = [name, name + '_l'].map((k, i) => s.addChild(moving(pics[i], MOVES[k])));
+  layout();
+}
 function buildStage() {
   for (const n of ['day', 'sea']) {
     const s = scenes[n] = new PIXI.Container();
-    s.pics = [n, n + '_l'].map(k => s.addChild(moving(tex[k], MOVES[k])));
+    s.pics = [n, n + '_l'].map(k => s.addChild(moving(tex[k], MOVES[n === 'day' ? k.replace('day', harbour) : k])));
     s.alpha = n === 'day' ? 1 : 0;
     s.visible = n === 'day';
     L.scene.addChild(s);
@@ -245,7 +263,8 @@ function layout() {
 addEventListener('resize', () => { app.renderer && (app.resize(), layout()); });
 
 // ---- the air: glints on the water, gulls, rain and the lighthouse beam
-const air = { glints: [], gulls: [], rain: [] };
+const air = { glints: [], gulls: [], rain: [], snow: [] };
+const GLINT = { day: 0xfff0c0, night: 0xcfe2ff, winter: 0xb8ffe2, island: 0xffffff };
 function buildAir() {
   air.box = L.air.addChild(new PIXI.Container());
   air.flash = air.box.addChild(new PIXI.Sprite(tex.glow));
@@ -265,6 +284,13 @@ function buildAir() {
     r.u = Math.random(); r.v = Math.random(); r.k = .6 + Math.random() * .8; r.rotation = .18; r.visible = false;
     air.rain.push(air.box.addChild(r));
   }
+  for (let i = 0; i < 40; i++) {
+    const f = new PIXI.Sprite(tex.glow);
+    f.anchor.set(.5); f.u = Math.random(); f.v = Math.random(); f.k = .4 + Math.random() * .9; f.visible = false;
+    air.snow.push(air.box.addChild(f));
+  }
+  air.star = air.box.addChild(new PIXI.Sprite(tex.glint));
+  air.star.anchor.set(1, .5); air.star.blendMode = 'add'; air.star.alpha = 0; air.star.rotation = .5;
 }
 function layoutAir(W, H, tall) { air.flash.position.set(W * .4, H * (tall ? .12 : .25)); air.flash.width = Math.max(W, H) * 1.8; air.flash.height = H * .9; Object.assign(air, { W, H, top: tall ? .46 : .55 }); }
 let time = 0;
@@ -281,12 +307,12 @@ function live(ms) {
   for (const s of air.glints) {
     const p = Math.sin(time * 1.4 + s.seed * 7);
     s.alpha = Math.max(0, p) * (sea ? .35 : .7);
-    s.tint = sea ? 0xffb27a : 0xfff0c0;
+    s.tint = sea ? 0xffb27a : GLINT[harbour];
     s.position.set(s.u * W + Math.sin(time * .3 + s.seed) * 14, (air.top + s.v * (.98 - air.top)) * H);
     s.scale.set(.4 + s.v * .8, .7 + s.v * .5);
   }
   for (const g of air.gulls) {
-    g.visible = !sea && !calm;
+    g.visible = !sea && !calm && harbour !== 'night';
     g.at += ms / 26000;
     if (g.at > 1.3) { g.at = -.5 - Math.random(); g.lane = .06 + Math.random() * .16; }
     const flap = Math.sin(time * 5 + g.lane * 40) * Math.max(0, Math.sin(time * .9 + g.lane * 90));
@@ -302,7 +328,25 @@ function live(ms) {
     r.position.set(r.u * W - r.v * 50, r.v * H);
     r.alpha = .35 * r.k; r.scale.set(1, r.k);
   }
-  water.tint = sea ? 0xa89aff : 0xffffff;
+  const snowing = harbour === 'winter' && !sea && !calm;
+  for (const f of air.snow) {
+    f.visible = snowing;
+    if (!snowing) continue;
+    f.v += ms / 1000 * .085 * f.k;
+    if (f.v > 1.03) { f.v = -.03; f.u = Math.random(); }
+    f.position.set((f.u + Math.sin(time * .5 + f.k * 30) * .03) * W, f.v * H);
+    f.alpha = .85; f.scale.set(.05 + f.k * .055);
+  }
+  // now and then a shooting star over the moonlit harbour
+  if (harbour === 'night' && !sea && !calm) {
+    air.wish = (air.wish ?? 5) - ms / 1000;
+    if (air.wish < 0) {
+      air.wish = 7 + Math.random() * 10;
+      const x = W * (.35 + Math.random() * .4), y = H * (.02 + Math.random() * .06);
+      run(700, t => { air.star.position.set(x + t * W * .22, y + t * W * .12); air.star.scale.set(1.6, .5); air.star.alpha = Math.sin(t * Math.PI) * .9; }).then(() => { air.star.alpha = 0; });
+    }
+  }
+  water.tint = sea ? 0xa89aff : harbour === 'night' ? 0xc4ccff : 0xffffff;
   for (const s of shafts) {
     s.position.set(grid.x + grid.w * (.5 + .34 * Math.sin(time * .13 + s.seed * 1.7)), grid.y);
     s.rotation = Math.sin(time * .17 + s.seed) * .3;
@@ -658,6 +702,35 @@ async function castNet(before, after, cells) {
     fly.destroy();
     await become(before, after, c, r);
   }));
+}
+// The keg rolls in over the grid, burns down and goes off; every space it hits turns into a fish.
+async function blowKeg(before, after, cells, sticks, from, onBang) {
+  const k = new PIXI.Sprite(tex.keg), mid = { x: COLS * UNIT / 2, y: ROWS * UNIT / 2 };
+  k.anchor.set(.5); k.scale.set(.2); k.position.set(from.x, from.y);
+  L.top.addChild(k);
+  await run(520, t => { const e = ease.out(t); k.x = from.x + (mid.x - from.x) * e; k.y = from.y + (mid.y - from.y) * e - Math.sin(t * Math.PI) * 60; k.rotation = (1 - e) * -5; k.scale.set(.2 + e * .8); });
+  await run(620, t => { k.scale.set(1 + .1 * t + .06 * Math.sin(t * 50)); k.rotation = Math.sin(t * 60) * .05 * t; k.tint = Math.sin(t * t * 60) > .2 ? 0xffb080 : 0xffffff; if (Math.random() < .5) sparkle({ x: k.x + 6, y: k.y - 95 }, 2, 0xffc94a); });
+  k.destroy();
+  onBang?.();
+  shake(26, 620);
+  const flash = L.top.addChild(new PIXI.Graphics().rect(-400, -600, COLS * UNIT + 800, ROWS * UNIT + 1200).fill('#fff3c0'));
+  flash.blendMode = 'add';
+  run(300, t => { flash.alpha = .8 * (1 - t); }).then(() => flash.destroy());
+  boom(mid, 2.1 + sticks * .18);
+  await Promise.all(cells.map(async ([c, r], i) => {
+    const p = at(c, r);
+    await wait(90 + i * 60);
+    boom(p, .75);
+    await become(before, after, c, r);
+  }));
+}
+// The painted explosion, played as light so its black background vanishes.
+function boom(p, size) {
+  const s = new PIXI.Sprite(tex.boom[0]);
+  s.anchor.set(.5); s.position.set(p.x, p.y); s.blendMode = 'add'; s.rotation = Math.random() * 6;
+  L.top.addChild(s);
+  splash(p, 5, 1 + size * .4);
+  return run(430, t => { s.texture = tex.boom[Math.min(tex.boom.length - 1, Math.floor(t * tex.boom.length))]; s.scale.set(size * (.55 + .6 * ease.out(t))); s.alpha = t < .6 ? 1 : (1 - t) / .4; }).then(() => s.destroy());
 }
 // Worms fly from the buckets and every fish grows.
 async function feedFish(step, before) {

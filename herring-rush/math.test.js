@@ -73,6 +73,41 @@ test('every fourth skipper makes the smallest fish bigger and adds five games, u
   assert.strictEqual(b.level, m.TOP_LEVEL);
   close(b.won, 4);
 });
+test('the bottle holds one of the five upgrades, about as often as its weight says, and the other two differ', () => {
+  const rand = seeded(11), n = {}, all = m.BOTTLES.reduce((a, x) => a + x[1], 0);
+  for (let i = 0; i < 20000; i++) {
+    const { win, rest } = m.newBottles(rand);
+    n[win] = (n[win] || 0) + 1;
+    assert.strictEqual(new Set([win, ...rest]).size, 3);
+  }
+  m.BOTTLES.forEach(([id, w]) => assert.ok(Math.abs(n[id] / 20000 - w / all) < .02, id));
+  assert.strictEqual(m.newFree(10, 0, 'games').left, 15);
+  assert.strictEqual(m.newFree(10, 0, 'head').level, 1);
+  const b = m.newFree(10, 0, 'crew');
+  assert.deepStrictEqual(m.freeStep(b, { won: 0, skippers: 3 }).up, [1]);
+});
+test('the keg gains a stick from each square block and only goes up with a skipper aboard', () => {
+  assert.ok(m.hasSquare([[0, 0], [0, 1], [1, 0], [1, 1], [2, 1]]));
+  assert.ok(!m.hasSquare([[0, 0], [0, 1], [0, 2], [0, 3], [1, 3]]));
+  const rand = seeded(13);
+  let bangs = 0;
+  for (let i = 0; i < 8000; i++) {
+    const before = i % 4, s = m.playSpin('free', rand, { level: 1, keg: before });
+    let sticks = before;
+    for (const x of s.steps) {
+      if (x.type === 'win') { sticks = Math.min(m.KEG, sticks + x.wins.filter(w => m.hasSquare(w.cells)).length); assert.strictEqual(x.keg, sticks); }
+      if (x.type !== 'keg') continue;
+      bangs++;
+      assert.strictEqual(x.sticks, sticks);
+      assert.ok(x.cells.length <= sticks * m.KEG_FISH);
+      assert.ok(m.all(x.grid, 'skipper').length, 'a skipper is aboard');
+      x.cells.forEach(([c, r]) => assert.strictEqual(x.grid[c][r].s, 'fish'));
+      sticks = 0;
+    }
+    assert.strictEqual(s.keg, sticks);
+  }
+  assert.ok(bangs > 500);
+});
 test('a round stops at the most it can pay', () => {
   const b = m.newFree(10);
   m.freeStep(b, { won: m.CAP - 1, skippers: 0 });

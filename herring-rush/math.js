@@ -1,7 +1,7 @@
 // Herring Rush rules and maths. No DOM in here, so Node can test and simulate it.
 //
 // A spin is settled in one go by playSpin(), which returns the steps the page then acts out:
-//   land, win, fall, tide, beam, climb, net, shoal, bait, catch.
+//   land, win, fall, tide, beam, keg, climb, net, shoal, bait, catch.
 // Every amount is a multiple of the bet.
 const COLS = 6, ROWS = 5, CAP = 10000;
 const BETS = [20, 40, 100, 200, 400, 1000, 2000];
@@ -9,41 +9,50 @@ const BETS = [20, 40, 100, 200, 400, 1000, 2000];
 // Pays for blocks of 5, 6, 7, 8 to 9, 10 to 11, and 12 or more.
 const SIZES = ['5', '6', '7', '8-9', '10-11', '12+'];
 const PAY = {
-  puffin:  [5, 10, 20, 50, 100, 500],
-  lobster: [2, 5, 10, 20, 50, 250],
-  reel:    [1, 2, 5, 10, 25, 100],
-  ring:    [.5, 1, 2, 4, 10, 50],
-  ace:     [.25, .5, .8, 2, 5, 25],
-  king:    [.15, .3, .6, 1.5, 4, 20],
-  queen:   [.1, .2, .5, 1.2, 3, 15],
+  puffin:  [1.5, 3, 6, 15, 50, 250],
+  lobster: [.8, 1.5, 3, 8, 25, 125],
+  reel:    [.5, 1, 2, 5, 12, 60],
+  ring:    [.25, .5, 1, 2.5, 6, 30],
+  ace:     [.2, .3, .5, 1.2, 3, 20],
+  king:    [.15, .25, .4, .8, 2.5, 15],
+  queen:   [.1, .15, .3, .6, 2, 10],
   fish:    [.5, 1, 2, 5, 15, 50]
 };
+const KINDS = Object.keys(PAY).filter(s => s !== 'fish');
 const bucket = n => n >= 12 ? 5 : n >= 10 ? 4 : n >= 8 ? 3 : n - 5;
 
 // [name, value as a multiple of the bet, how often on ordinary spins, how often in free games]
 const FISH = [
-  ['sprat', 1, 700, 680], ['herring', 2, 190, 210], ['mackerel', 5, 60, 75], ['bass', 10, 16, 24],
-  ['cod', 15, 5, 8], ['salmon', 25, 2, 3.5], ['tuna', 50, .8, 1.5], ['king', 1000, .03, .03]];
+  ['sprat', 1, 700, 680], ['herring', 2, 190, 210], ['mackerel', 5, 52, 75], ['bass', 10, 13, 24],
+  ['cod', 15, 4, 8], ['salmon', 25, 1.6, 3.5], ['tuna', 50, .6, 1.5], ['king', 1000, .03, .03]];
 const TOP_LEVEL = 6; // at the top every fish is a 50x tuna, or the king
 
 // How often each symbol lands, by way of playing.
 const WEIGHTS = {
-  base: { puffin: 4.2, lobster: 6, reel: 8, ring: 12, ace: 19, king: 23, queen: 27, fish: 6, skipper: .082, light: .91 },
-  free: { puffin: 4.2, lobster: 6, reel: 8, ring: 12, ace: 18, king: 22, queen: 26, fish: 6, skipper: .8, bait: .3 },
+  base: { puffin: 6, lobster: 8, reel: 10, ring: 13, ace: 17, king: 19, queen: 21, fish: 5.2, skipper: .056, light: .75 },
+  free: { puffin: 6, lobster: 8, reel: 10, ring: 13, ace: 17, king: 19, queen: 21, fish: 6, skipper: .48, bait: .3 },
   only: { water: 77, fish: 14, skipper: 1.35, light: 1.5 }
 };
+const CLUMP = .135;                                                      // how often a symbol lands as a copy of the one below it or beside it
 const GOLD = { base: .05, free: .1, only: .08 };                         // how many skippers are golden
 const MULTS = [[2, 50], [3, 28], [5, 15], [10, 7]];                      // what a golden skipper multiplies by
-const TURN = { base: .1, free: .08 };                                    // swept copies that turn into fish
-const TIDE = [[14, 'shoal'], [22, 'bait'], [30, 'skipper']];             // symbols won in one spin that raise the tide
+const TURN = { base: .07, free: .05 };                                    // swept copies that turn into fish
+const TIDE = [[15, 'shoal'], [24, 'bait'], [36, 'skipper']];             // symbols won in one spin that raise the tide
 const BEAM = .008, CLIMB = { base: .008, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
 const FREE = { 3: 10, 4: 15, 5: 20, 6: 30 }, CREW = 4, MORE = 5;
 
+// Before the free games one of three bottles is opened. [id, how often, ...]
+const BOTTLES = [['games', 30], ['head', 24], ['bait', 20], ['crew', 14], ['skippers', 12]];
+const BOTTLE_GAMES = 5, BOTTLE_CREW = 3, BOTTLE_MORE = { bait: 4, skipper: 1.25 };
+// The powder keg, in free games: every winning block with a 2 by 2 square in it adds a stick, up to KEG. The next spin
+// with a skipper aboard sets it off, and each stick turns two symbols into fish.
+const KEG = 5, KEG_FISH = 2;
+
 // Other ways to stake. The extra bet makes lighthouses more common; Fish only plays on open water.
-const EXTRA = { cost: 1.5, light: 1.64 }, ONLY_COST = 5;
-const BUY = { free: 66, super: 148 }, SUPER_LEVEL = 2;
+const EXTRA = { cost: 1.5, light: 1.69 }, ONLY_COST = 5;
+const BUY = { free: 76, super: 168 }, SUPER_LEVEL = 2;
 // What each way of playing pays back in the long run, in percent. Measured with sim.js.
-const RETURNS = { play: 98, extra: 95, only: 97, free: 97, super: 97 };
+const RETURNS = { play: 97, extra: 95, only: 96, free: 97, super: 97 };
 
 function pick(list, rand, w = x => x[1]) {
   let t = rand() * list.reduce((a, x) => a + w(x), 0);
@@ -69,10 +78,18 @@ const fishOf = kind => cell('fish', { kind, v: FISH[kind][1] });
 function newSkipper(mode, rand) {
   return rand() < GOLD[mode] ? cell('skipper', { gold: true, by: pick(MULTS, rand)[0] }) : cell('skipper');
 }
-function newCell(mode, rand, { extra, level, noLight } = {}) {
-  const pool = Object.entries(WEIGHTS[mode]).filter(x => !(noLight && x[0] === 'light'));
-  const s = pick(pool, rand, x => x[0] === 'light' && extra ? x[1] * EXTRA.light : x[1])[0];
-  return s === 'fish' ? newFish(mode, rand, level) : s === 'skipper' ? newSkipper(mode, rand) : cell(s);
+// What can land, by way of playing and what is changed by the extra bet, a bottle or a lighthouse already in the column.
+const pools = {};
+const pool = (mode, light, bait, skipper) => pools[[mode, light, bait, skipper]] ||= Object.entries(WEIGHTS[mode]).map(([s, w]) => [s, w * ({ light, bait, skipper }[s] ?? 1)]);
+function newCell(mode, rand, { extra, level, noLight, perk } = {}, beside = []) {
+  const s = pick(pool(mode, noLight ? 0 : extra ? EXTRA.light : 1, perk === 'bait' ? BOTTLE_MORE.bait : 1, perk === 'skippers' ? BOTTLE_MORE.skipper : 1), rand)[0];
+  if (s === 'fish') return newFish(mode, rand, level);
+  if (s === 'skipper') return newSkipper(mode, rand);
+  if (KINDS.includes(s) && rand() < CLUMP) {
+    const x = beside[Math.floor(rand() * beside.length)];
+    if (x && KINDS.includes(x.s)) return cell(x.s);
+  }
+  return cell(s);
 }
 
 // A grid is a list of columns, each from the top down.
@@ -82,11 +99,16 @@ const all = (grid, s) => find(grid, x => x.s === s);
 const plain = x => x.s in PAY && x.s !== 'fish' || x.s === 'water';
 
 // At most one lighthouse in a column.
-function fillColumn(col, mode, rand, ctx) {
-  while (col.length < ROWS) col.unshift(newCell(mode, rand, { ...ctx, noLight: col.some(x => x.s === 'light') }));
+function fillColumn(col, mode, rand, ctx, left) {
+  while (col.length < ROWS) {
+    const beside = [col[0], left?.[ROWS - 1 - col.length]].filter(Boolean);
+    col.unshift(newCell(mode, rand, { ...ctx, noLight: col.some(x => x.s === 'light') }, beside));
+  }
   return col;
 }
-const newGrid = (mode, rand, ctx) => Array.from({ length: COLS }, () => fillColumn([], mode, rand, ctx));
+// Tops up every column, from the left.
+const fill = (grid, mode, rand, ctx) => grid.reduce((done, col) => [...done, fillColumn(col, mode, rand, ctx, done.at(-1))], []);
+const newGrid = (mode, rand, ctx) => fill(Array.from({ length: COLS }, () => []), mode, rand, ctx);
 
 // Blocks of 5 or more of `s` that touch up, down or sideways. Skippers stand in for anything but fish.
 function blocks(grid, s) {
@@ -107,7 +129,6 @@ function blocks(grid, s) {
   }
   return found;
 }
-const KINDS = Object.keys(PAY).filter(s => s !== 'fish');
 const evaluate = grid => KINDS.flatMap(s => blocks(grid, s));
 
 // Swaps `n` plain symbols for what `make` returns, and says where.
@@ -118,10 +139,12 @@ function swap(grid, n, make, rand) {
 }
 const between = (a, b, rand) => a + Math.floor(rand() * (b - a + 1));
 
-// Settles one spin. ctx: { extra, level }.
+const hasSquare = cells => { const has = new Set(cells.map(String)); return cells.some(([c, r]) => has.has(`${c + 1},${r}`) && has.has(`${c},${r + 1}`) && has.has(`${c + 1},${r + 1}`)); };
+
+// Settles one spin. ctx: { extra, level, perk, keg }.
 function playSpin(mode, rand, ctx = {}) {
   const level = ctx.level || 0, steps = [];
-  let grid = newGrid(mode, rand, ctx), won = 0, swept = 0, tide = 0, rescued = false;
+  let grid = newGrid(mode, rand, ctx), won = 0, swept = 0, tide = 0, rescued = false, keg = ctx.keg || 0;
   const step = (type, more) => steps.push({ type, grid: copy(grid), won, swept, ...more });
   const fish = () => newFish(mode, rand, level);
   step('land');
@@ -132,22 +155,23 @@ function playSpin(mode, rand, ctx = {}) {
       const hit = new Set(wins.flatMap(w => w.cells.map(([c, r]) => c + ',' + r)));
       const gone = [], turned = [];
       won += total;
+      if (mode === 'free') keg = Math.min(KEG, keg + wins.filter(w => hasSquare(w.cells)).length);
       find(grid, x => kinds.has(x.s)).forEach(({ c, r }) => {
         const inWin = hit.has(c + ',' + r);
         if (inWin) swept++;
         if (!inWin && rand() < TURN[mode]) turned.push([c, r]); else gone.push([c, r]);
       });
       turned.forEach(([c, r]) => { grid[c][r] = fish(); });
-      step('win', { wins, total, gone, turned });
+      step('win', { wins, total, gone, turned, keg });
       gone.forEach(([c, r]) => { grid[c][r] = null; });
-      grid = grid.map(col => fillColumn(col.filter(Boolean), mode, rand, ctx));
+      grid = fill(grid.map(col => col.filter(Boolean)), mode, rand, ctx);
       step('fall');
       continue;
     }
     // The tide: the more is won in one spin, the more it brings in.
     if (tide < TIDE.length && swept >= TIDE[tide][0]) {
       const what = TIDE[tide++][1];
-      const cells = swap(grid, what === 'shoal' ? between(3, 5, rand) : 1,
+      const cells = swap(grid, what === 'shoal' ? between(2, 4, rand) : 1,
         () => what === 'shoal' ? fish() : what === 'bait' ? cell('bait') : newSkipper(mode, rand), rand);
       step('tide', { what, cells });
       continue;
@@ -157,6 +181,11 @@ function playSpin(mode, rand, ctx = {}) {
     // The beam: one or two lighthouses may light up enough others to start the free games.
     const lit = all(grid, 'light').length;
     if (lit && lit < 3 && rand() < BEAM) step('beam', { cells: swap(grid, 3 - lit + (rand() < .15 ? 1 : 0), () => cell('light'), rand) });
+    if (keg && all(grid, 'skipper').length) {
+      const sticks = keg;
+      keg = 0;
+      step('keg', { sticks, cells: swap(grid, sticks * KEG_FISH, fish, rand) });
+    }
     // Rescues: a skipper with nothing to catch may cast a net, and fish with no skipper may be given one.
     const aboard = all(grid, 'skipper').length, swimming = all(grid, 'fish').length;
     if (aboard && !swimming && rand() < NET[mode]) step('net', { cells: swap(grid, between(3, 5, rand), fish, rand) });
@@ -188,20 +217,30 @@ function playSpin(mode, rand, ctx = {}) {
     won += caught;
     step('catch', { hauls, sum, total: caught, fish: all(grid, 'fish').map(({ c, r }) => [c, r]) });
   }
-  return { mode, steps, grid, won: Math.min(CAP, round(won)), caught, lights, spins: FREE[Math.min(6, lights)] || 0, skippers: crew.length, swept };
+  return { mode, steps, grid, won: Math.min(CAP, round(won)), caught, lights, spins: FREE[Math.min(6, lights)] || 0, skippers: crew.length, swept, keg };
 }
 const round = x => Math.round(x * 100) / 100;
 
 // Free games. Every fourth skipper retires the smallest fish and adds five spins.
-const newFree = (spins, level = 0) => ({ spins, left: spins, level, crew: 0, won: 0, played: 0 });
+const newFree = (spins, level = 0, perk = null) => {
+  const n = spins + (perk === 'games' ? BOTTLE_GAMES : 0);
+  return { spins: n, left: n, level: level + (perk === 'head' ? 1 : 0), crew: 0, won: 0, played: 0, perk, keg: 0 };
+};
+const crewOf = b => b.perk === 'crew' ? BOTTLE_CREW : CREW;
+// What the opened bottle holds, and what was in the other two.
+function newBottles(rand) {
+  const win = pick(BOTTLES, rand)[0];
+  return { win, rest: shuffle(BOTTLES.map(x => x[0]).filter(x => x !== win), rand).slice(0, 2) };
+}
 function freeStep(b, spin) {
   const win = round(Math.min(spin.won, CAP - b.won)), up = [];
   b.left--;
+  b.keg = spin.keg || 0;
   b.played++;
   b.won = round(b.won + win);
   for (let i = 0; i < spin.skippers; i++) {
     if (b.level >= TOP_LEVEL) break;
-    if (++b.crew < CREW) continue;
+    if (++b.crew < crewOf(b)) continue;
     b.crew = 0;
     b.level++;
     b.left += MORE;
@@ -231,5 +270,5 @@ function gamble(guess, rand) {
 
 if (typeof module === 'object') {
   module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
-    pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
+    pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, newBottles, crewOf, BOTTLES, KEG, KEG_FISH, hasSquare, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
 }

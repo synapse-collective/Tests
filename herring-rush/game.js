@@ -7,7 +7,7 @@ const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
 const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, musicVol: 70, effectsVol: 70, seen: false,
-  grown: POTS.map(() => 0), caught: FISH.map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, round: null });
+  grown: POTS.map(() => 0), caught: FISH.map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
@@ -16,6 +16,10 @@ try {
 if (!Number.isFinite(save.bal)) save.bal = START;
 if (!BETS[save.bi]) save.bi = 2;
 if (save.extra && save.only) save.extra = false;
+const soundJobs = j => j && Array.isArray(j.list) && j.list.length === JOB_SLOTS && j.list.every(x => JOBS[x.id] && JOB_PAY[x.size] && x.done >= 0);
+if (!soundJobs(save.jobs)) save.jobs = freshJobs(rand);
+if (!openPlaces(save.jobs.stars).includes(save.jobs.place)) save.jobs.place = 'day';
+if (!Number.isFinite(save.daily?.day)) save.daily = fresh().daily;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* nothing to be done */ } };
 
 const bet = () => save.round ? save.round.bet : BETS[save.bi];
@@ -42,7 +46,10 @@ function ui() {
   $('spinSay').textContent = auto ? auto : '';
   $('spin').firstElementChild.nextElementSibling.style.visibility = auto ? 'hidden' : '';
   $('spin').setAttribute('aria-label', auto ? 'Stop autoplay' : busy ? 'Hurry up' : 'Spin');
-  for (const id of ['boosts', 'betBox', 'less', 'more']) $(id).disabled = busy || auto > 0;
+  for (const id of ['boosts', 'betBox', 'less', 'more', 'jobs']) $(id).disabled = busy || auto > 0;
+  const ready = save.jobs.list.filter(j => j.done === goalOf(j)).length + dailyReady(save.daily, dayOf());
+  $('jobsDone').textContent = ready || '';
+  $('jobs').setAttribute('aria-label', ready ? `Harbour jobs, ${ready} to collect` : 'Harbour jobs');
   $('less').disabled ||= save.bi === 0;
   $('more').disabled ||= save.bi === BETS.length - 1;
   $('auto').disabled = busy && !auto;
@@ -60,13 +67,13 @@ function setTide(n) {
 }
 
 // ---- acting out a spin
-const names = { puffin: 'puffins', lobster: 'lobsters', reel: 'reels', ring: 'lifebuoys', ace: 'aces', king: 'kings', queen: 'queens', fish: 'fish' };
 // If a scene ever breaks, the money is already banked: show where the spin ended and play on.
 const act = (result, start) => actOut(result, start).catch(e => {
   console.error(e);
   showGrid(result.grid);
   return start + result.won * bet();
 });
+let keg = 0; // sticks shown on the keg
 async function actOut(result, start) {
   const b = bet(), coins = v => num(v * b);
   let before = null, won = start, chain = 0, notes = 0;
@@ -93,6 +100,7 @@ async function actOut(result, start) {
       if (step.total >= 5) cheer();
       await actWins({ ...step, after: g }, before, coins);
       setTide(step.swept);
+      if (sceneName === 'sea' && step.keg > keg) { keg = step.keg; paintKeg(keg, true); sfx.light(1); }
       chain++;
     } else if (step.type === 'fall') {
       const fell = g.map(col => col.filter(x => !syms.has(x.id)));
@@ -105,6 +113,12 @@ async function actOut(result, start) {
       if (step.what === 'skipper') { say('Spring tide: a skipper comes aboard'); sfx.reel(); await climbAboard(before, g, step.cells[0]); }
     } else if (step.type === 'beam') {
       say('The beam is searching…'); sfx.tense(); await sweepBeam(before, g, step.cells);
+    } else if (step.type === 'keg') {
+      say(`The keg goes up: ${step.sticks} stick${step.sticks > 1 ? 's' : ''}`);
+      sfx.fuse();
+      const k = $('keg').getBoundingClientRect(), from = { x: (k.left + k.width / 2 - grid.x) * UNIT / grid.size, y: (k.top + k.height / 2 - grid.y) * UNIT / grid.size };
+      paintKeg(keg = 0);
+      await blowKeg(before, g, step.cells, step.sticks, from, () => sfx.boom());
     } else if (step.type === 'climb') {
       say('Mags swings aboard'); sfx.reel(); cheer(); await climbAboard(before, g, step.cells[0]);
     } else if (step.type === 'net') {
@@ -146,6 +160,8 @@ function tally(kind) {
 }
 function toast(text) { sfx.ding(); pop(text, COLS * UNIT / 2, 60, 34, '#fff', '#0a2f52', 1300); }
 
+const tellJobs = done => done.forEach((j, i) => { const text = `Job done: ${JOBS[j.id].say(goalOf(j))}`; i ? wait(i * 700).then(() => toast(text)) : toast(text); });
+
 function record(result, win, note) {
   save.log.unshift({ bet: cost(), win, note });
   save.log.length = Math.min(30, save.log.length);
@@ -171,6 +187,7 @@ async function spin() {
   save.bal -= cost();
   save.stats.spins++;
   const result = playSpin(save.only ? 'only' : 'base', rand, { extra: save.extra }), win = Math.round(result.won * b);
+  const jobsDone = countJobs(save.jobs, result);
   let bell = null;
   if (!save.only) {
     POTS.forEach((p, i) => { save.grown[i] += p[2]; });
@@ -183,7 +200,7 @@ async function spin() {
   }
   save.bal += win + (bell?.prize || 0);
   waiting = win + (bell?.prize || 0);
-  if (result.spins) save.round = { b: newFree(result.spins), bet: b };
+  if (result.spins) save.round = { b: setOut(result.spins), bet: b };
   record(result, win, bell ? 'The harbour bell' : noteOf(result));
   keep();
   clock.rate = save.turbo ? 1.9 : 1;
@@ -200,6 +217,7 @@ async function spin() {
   else if (result.spins) say(`${result.spins} free games`);
   else if (!win) say(result.lights === 2 ? 'So close: two lighthouses' : 'No win this time');
   waiting = bell?.prize || 0;
+  tellJobs(jobsDone);
   ui();
   if (bell) { auto = 0; await potsRound(bell); waiting = 0; }
   if (save.round) { auto = 0; await freeGames(); } else lastWin = win;
@@ -235,9 +253,46 @@ async function autoplay(n, limits = {}) {
 }
 
 // ---- free games
+function paintKeg(n, now) {
+  $('sticks').innerHTML = Array.from({ length: KEG }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+  $('keg').classList.toggle('hot', n > 0);
+  if (now) { $('keg').classList.remove('now'); void $('keg').offsetWidth; $('keg').classList.add('now'); }
+}
+const PERKS = {
+  games: { pic: 'img/pic/light.webp', name: `${BOTTLE_GAMES} more games`, say: `${BOTTLE_GAMES} extra free games to start with` },
+  head: { pic: 'img/pic/herring.webp', name: 'Head start', say: 'The smallest fish are one size bigger from the first cast' },
+  bait: { pic: 'img/pic/bait.webp', name: 'Full buckets', say: `Bait buckets turn up ${BOTTLE_MORE.bait} times as often` },
+  crew: { pic: 'img/pic/gold.webp', name: 'Short crew', say: `Only ${BOTTLE_CREW} skippers are needed for bigger fish, not ${CREW}` },
+  skippers: { pic: 'img/pic/skipper.webp', name: 'All hands', say: 'A quarter more skippers land' }
+};
+// The bottle that is opened was drawn when the round began, so closing the page can't be used to pick again.
+async function openBottles(b) {
+  openChoose('Message in a bottle', 'Open one. What it says holds for all your free games.', [0, 1, 2].map(i => `<button class="barrel bottle" data-i="${i}" aria-label="Bottle ${i + 1}"><img src="img/bottle.webp" alt=""></button>`).join(''));
+  const buttons = [...$('chooseRow').children];
+  buttons[0].focus({ preventScroll: true });
+  const mine = await new Promise(done => {
+    const t = setTimeout(() => done(1), 15000);
+    buttons.forEach((x, i) => { x.onclick = () => { clearTimeout(t); done(i); }; });
+  });
+  const rest = [...b.others], note = (x, id, dull) => { x.classList.add('open', dull ? 'dull' : 'hit'); x.innerHTML = `<span class="scroll"><img src="${PERKS[id].pic}" alt=""><b>${PERKS[id].name}</b></span>`; };
+  buttons.forEach(x => { x.disabled = true; });
+  sfx.barrel(); sfx.level();
+  note(buttons[mine], b.perk);
+  $('chooseSay').textContent = PERKS[b.perk].say;
+  await later(900);
+  buttons.forEach((x, i) => { if (i !== mine) note(x, rest.pop(), true); });
+  await later(1900);
+  $('choose').hidden = true;
+}
+// A new round with its bottle already drawn.
+function setOut(spins, level) {
+  const { win, rest } = newBottles(rand);
+  return { ...newFree(spins, level, win), others: rest, shut: true };
+}
 const FACES = i => `img/pic/${fishPic(i)}.webp`;
 function paintTrip(b, now) {
   $('left').textContent = b.left;
+  $('crew').lastElementChild.hidden = crewOf(b) < CREW;
   [...$('crew').children].forEach((li, i) => { li.classList.toggle('on', i < b.crew); li.classList.toggle('now', i === now); });
   $('leastPic').src = FACES(b.level);
   $('leastSay').textContent = b.level >= TOP_LEVEL ? `All fish: ${short(FISH[b.level][1] * bet())} or more` : `Smallest fish: ${short(FISH[b.level][1] * bet())}`;
@@ -255,15 +310,17 @@ async function freeGames(resumed) {
   audio.duck(true);
   sfx.trigger();
   if (!resumed) syms.forEach(s => { if (s.cell.s === 'light') perform(s, 1200); });
-  await award({ pic: 'img/pic/light.webp', title: resumed ? 'Back at sea' : 'Free games', big: b.left,
-    say: b.level ? `You start with ${FISH[b.level][0]} or bigger. Every 4 skippers make the smallest fish bigger and add ${MORE} games.` : `Every 4 skippers make the smallest fish bigger and add ${MORE} games.`, go: 'Set sail', after: 9 });
-  await roll(() => { setScene('sea', true); $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); setTide(0); audio.play('sea'); setWin(0); });
+  const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
+  await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: b.left - extra,
+    say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
+  if (b.shut) { await openBottles(b); b.shut = false; keep(); }
+  await roll(() => { setScene('sea', true); $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); });
   audio.duck(false);
   winShown = Math.round(b.won * stake);
   $('win').textContent = num(winShown);
   while (b.left > 0) {
-    const was = b.won, level = b.level, crew = b.crew, result = playSpin('free', rand, { level });
-    const { win, up } = freeStep(b, result);
+    const was = b.won, level = b.level, crew = b.crew, result = playSpin('free', rand, b);
+    const { win, up } = freeStep(b, result), jobsDone = countJobs(save.jobs, result);
     keep();
     clock.rate = save.turbo ? 1.7 : 1;
     setTide(0);
@@ -277,10 +334,10 @@ async function freeGames(resumed) {
     let l = level, n = crew;
     for (let i = 0; i < result.skippers && l < TOP_LEVEL; i++) {
       n++;
-      paintTrip({ left: b.left - up.length * MORE, crew: n, level: l }, n - 1);
+      paintTrip({ left: b.left - up.length * MORE, crew: n, level: l, perk: b.perk }, n - 1);
       sfx.light(n);
       await wait(260);
-      if (n === CREW) {
+      if (n === crewOf(b)) {
         l++; n = 0;
         sfx.level();
         cheer(true);
@@ -288,6 +345,8 @@ async function freeGames(resumed) {
       }
     }
     paintTrip(b);
+    paintKeg(keg = b.keg);
+    tellJobs(jobsDone);
     clock.rate = 1;
     if (win >= 25) await celebrate(win, Math.round(win * stake));
     await wait(save.turbo ? 150 : 420);
@@ -306,7 +365,7 @@ async function freeGames(resumed) {
   audio.duck(true);
   if (b.won >= 15) await celebrate(b.won, total);
   await award({ pic: 'img/net.webp', title: 'The catch is in', big: num(total), say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9 });
-  await roll(() => { setScene('day', true); $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); });
+  await roll(() => { setScene('day', true); $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); audio.air(harbour); });
   audio.duck(false);
   waiting = 0;
   setWin(total, 1);
@@ -473,7 +532,7 @@ async function buy(kind) {
   busy = true;
   lastWin = 0;
   save.bal -= price;
-  save.round = { b: newFree(FREE[3], kind === 'super' ? SUPER_LEVEL : 0), bet: BETS[save.bi] };
+  save.round = { b: setOut(FREE[3], kind === 'super' ? SUPER_LEVEL : 0), bet: BETS[save.bi] };
   save.log.unshift({ bet: price, win: 0, note: kind === 'super' ? 'Bought big free games' : 'Bought free games' });
   save.log.length = Math.min(30, save.log.length);
   keep();

@@ -323,7 +323,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; transition-duration: .01s !important; } #roll i { animation-duration: 1.5s !important; animation-name: veil !important; } @keyframes veil { 0%, 100% { opacity: 0; } 40%, 60% { opacity: 1; } } }
 
 #hero, #tide { transition: opacity .2s; }
-#hero.away, #tide.away { opacity: 0; }
+#hero.away, #tide.away, #bar.away { opacity: 0; }
 body:not(.keys) :focus-visible { outline: none; }
 /* phones held sideways */
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {

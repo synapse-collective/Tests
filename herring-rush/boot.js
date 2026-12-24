@@ -3,7 +3,7 @@ const cutSheet = (texture, cols, n, w, h) => Array.from({ length: n }, (_, i) =>
 
 // The first screen waits only for what it shows. The rest arrives behind the title.
 const HAVE = { frame: 'frame.webp', gull: 'gull.webp', net: 'net.webp', wave: 'wave.webp', symbols: 'symbols.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', ribbon: 'ribbon.webp', panel: 'panel.webp' };
-const LATER = { keg: 'keg.webp', stick: 'stick.webp', giants: 'giant.webp', booms: 'boom.jpg' };
+const LATER = { keg: 'keg.webp', stick: 'stick.webp', giants: 'giant.webp', booms: 'boom.jpg', pile: 'pile.webp' };
 let restReady;
 async function load() {
   harbour = save.jobs.place;

@@ -93,6 +93,7 @@ function paintShapes() {
       g.fillStyle = r; g.fillRect(x, 0, 1, h);
     }
   });
+  tex.fade = paint(8, 256, (g, w, h) => { const r = g.createLinearGradient(0, h * .8, 0, h); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
   tex.shock = soft([[0, 'rgba(255,255,255,0)'], [.62, 'rgba(255,255,255,0)'], [.8, 'rgba(255,255,255,.9)'], [.88, 'rgba(255,255,255,.5)'], [1, 'rgba(255,255,255,0)']], 192);
   tex.shard = paint(48, 48, g => {
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(6, 10); g.lineTo(40, 4); g.lineTo(44, 34); g.lineTo(18, 44); g.fill();
@@ -1181,6 +1182,12 @@ async function bigWin(times, coins, fmt, onTitle, onTick) {
   rays.anchor.set(.5); rays.position.set(mid, H * .42); rays.scale.set(Math.max(W, H) / 330); rays.blendMode = 'add'; rays.tint = 0xffa928; rays.alpha = .55;
   const hero = box.addChild(new PIXI.AnimatedSprite(plays.big || plays.skipper || [tex.sym.skipper]));
   hero.anchor.set(.5, 1); hero.animationSpeed = .2; hero.play(); hero.scale.set(Math.min(wide * .7 / hero.width, H * .43 / hero.height)); hero.position.set(mid, H * .46);
+  // her coat ends in the picture, so it fades out behind the title
+  const fade = box.addChild(new PIXI.Sprite(tex.fade));
+  fade.anchor.set(.5, 1); fade.position.copyFrom(hero.position); fade.width = hero.width; fade.height = hero.height; hero.mask = fade;
+  // a heap of coins rises from below, higher with each title
+  const floor = H > W ? $('bar').getBoundingClientRect().bottom + 12 : H + 6, heap = tex.pile && box.addChild(new PIXI.Sprite(tex.pile));
+  if (heap) { heap.anchor.set(.5, 1); heap.scale.set(wide * 1.12 / heap.texture.width); heap.position.set(mid, floor + heap.height); }
   const plate = box.addChild(new PIXI.Container());
   const big = new PIXI.Text({ text: '', style: { fontFamily: 'Passion One', fontWeight: '900', fontSize: 120, align: 'center', lineHeight: 98, fill: gilt(), stroke: { color: '#8a0f0a', width: 22, join: 'round' }, dropShadow: { color: '#04142a', distance: 8, blur: 6, alpha: .8, angle: Math.PI / 2 }, padding: 24 } });
   big.anchor.set(.5); plate.addChild(big); plate.position.set(mid, H * .475);
@@ -1204,6 +1211,7 @@ async function bigWin(times, coins, fmt, onTitle, onTick) {
     tween(plate, { 'scale.x': k, 'scale.y': k }, 420, ease.back);
     coinBurst(mid, H * .5, 26 + level * 10, box);
     shake(14 + level * 4);
+    if (heap) tween(heap, { y: floor + heap.height * [.62, .4, .18, 0][Math.min(3, level)] }, 900, ease.back);
     onTitle?.(level);
   };
   raise();

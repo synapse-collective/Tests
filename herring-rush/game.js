@@ -400,11 +400,11 @@ async function celebrate(times, coins) {
   audio.duck(true);
   sfx.big(0);
   speak('big', .35);
-  ['hero', 'tide'].forEach(id => $(id).classList.add('away'));
+  ['hero', 'tide', 'bar'].forEach(id => $(id).classList.add('away'));
   mags.visible = false;
   await bigWin(times, coins, num, level => { if (level) { sfx.big(level); speak(level > 1 ? 'life' : 'huge', .3); } }, sfx.tick);
   mags.visible = true;
-  ['hero', 'tide'].forEach(id => $(id).classList.remove('away'));
+  ['hero', 'tide', 'bar'].forEach(id => $(id).classList.remove('away'));
   audio.duck(false);
 }
 let turns = 0;

@@ -343,10 +343,10 @@ async function roll(change) {
   await new Promise(go => setTimeout(go, 750));
   $('roll').hidden = true;
 }
-async function freeGames(resumed) {
+async function freeGames(quiet) { // quiet: nothing on the grid won them
   const { b, bet: stake } = save.round;
   audio.duck(true);
-  if (!resumed) await lightUp(sfx.light);
+  if (!quiet) await lightUp(sfx.light);
   sfx.trigger();
   const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
   await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: String(b.left - extra),
@@ -586,7 +586,7 @@ async function buy(kind) {
   save.log.length = Math.min(30, save.log.length);
   keep();
   ui();
-  await freeGames();
+  await freeGames(true);
   busy = false;
   ui();
 }

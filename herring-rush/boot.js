@@ -49,7 +49,7 @@ async function loadRest(wide) {
   // the same views for when the phone is turned, and the large Mags for big wins
   get(home + SIDES[1 - wide] + '.jpg', t => home === harbour && putPicture('day', 1 - wide, home, t));
   get('sea' + SIDES[1 - wide] + '.jpg', t => putPicture('sea', 1 - wide, 'sea', t));
-  get('skipper_big.webp', t => { plays.big = cutSheet(t, 6, 30, 480, 480); });
+  get(isGiftDay() ? 'skipper_big_santa.webp' : 'skipper_big.webp', t => { plays.big = cutSheet(t, 6, 30, 480, 480); });
   ['boost_extra', 'boost_only', 'boost_free', 'boost_super', 'bottle', 'barrel'].forEach(n => { new Image().src = `img/${n}.webp`; }); // for the pop-ups
 }
 // The title screen shows the features three at a time.

@@ -25,9 +25,10 @@ if (!Array.isArray(save.quiet) || save.quiet.length !== BETS.length || !save.qui
 if (!Number.isFinite(save.daily?.day)) save.daily = fresh().daily;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* nothing to be done */ } };
 
-const bet = () => save.round ? save.round.bet : BETS[save.bi];
+const bet = () => replay ? replay.bet : save.round ? save.round.bet : BETS[save.bi];
 const cost = () => BETS[save.bi] * (save.only ? ONLY_COST : save.extra ? EXTRA.cost : 1);
 const potOf = i => Math.floor((POTS[i][1] + save.grown[i]) * bet());
+let replay = null; // the best spin being shown again
 let busy = false, auto = 0, waiting = 0, lastWin = 0, winShown = 0; // waiting: coins banked but not shown yet
 
 // ---- the words and numbers around the grid
@@ -98,7 +99,7 @@ function setTide(n) {
 
 // ---- acting out a spin
 // If a scene ever breaks, the money is already banked: show where the spin ended and play on.
-const act = (result, start) => actOut(result, start).catch(e => {
+const act = (result, start) => actOut(result, start).then(won => { grid.shown = result.grid; return won; }).catch(e => {
   console.error(e);
   showGrid(result.grid);
   return start + result.won * bet();
@@ -106,7 +107,7 @@ const act = (result, start) => actOut(result, start).catch(e => {
 let keg = 0, thrown; // sticks shown on the keg, and those still in the air
 // Where something on the page is, measured on the grid.
 const onGrid = id => { const k = $(id).getBoundingClientRect(); return { x: (k.left + k.width / 2 - grid.x) * UNIT / grid.size, y: (k.top + k.height / 2 - grid.y) * UNIT / grid.size }; };
-const kegAt = () => onGrid('keg');
+const kegAt = () => replay ? { x: COLS * UNIT / 2, y: -60 } : onGrid('keg');
 const RARE = 5; // fish from the salmon up are called out as they land, unless every fish is that big
 async function actOut(result, start) {
   const b = bet(), coins = v => num(v * b);
@@ -116,7 +117,7 @@ async function actOut(result, start) {
     cells.forEach(x => {
       if (x.s === 'light') sfx.light(notes++);
       if (x.s === 'skipper') sfx.skipper();
-      if (x.s === 'fish' && x.kind >= RARE && x.kind > (save.round?.b.level || 0)) {
+      if (x.s === 'fish' && x.kind >= RARE && x.kind > (replay ? replay.level : save.round?.b.level || 0)) {
         const r = step.grid[c].indexOf(x), name = FISH[x.kind][0];
         say(name === 'king' ? `The king herring: ${coins(x.v)}!` : `A ${name} worth ${coins(x.v)}`);
         sfx.level();
@@ -141,7 +142,7 @@ async function actOut(result, start) {
       if (step.total >= 5) cheer();
       await actWins({ ...step, after: g }, before, coins);
       setTide(step.swept);
-      if (sceneName === 'sea' && step.keg > keg) {
+      if (!replay && sceneName === 'sea' && step.keg > keg) {
         const all = step.wins.filter(w => hasSquare(w.cells)).slice(0, step.keg - keg);
         thrown = Promise.all(all.map((w, i) => { const n = ++keg; return wait(i * 160).then(() => throwStick(middle(w.cells), kegAt())).then(() => { paintKeg(n, true); sfx.light(1); }); }));
       }
@@ -191,7 +192,7 @@ async function actOut(result, start) {
     } else if (step.type === 'catch') {
       cheer(true);
       for (const [i, h] of step.hauls.entries()) {
-        if (h.gold) { sfx.trigger(); speak('gold', .7); await perform(symAt(g, h.c, h.r)); await pickBarrel(h.by); }
+        if (h.gold) { sfx.trigger(); speak('gold', .7); await perform(symAt(g, h.c, h.r)); if (!replay) await pickBarrel(h.by); }
         say(h.gold ? `The golden catch: ×${h.by}` : step.hauls.length > 1 ? `Skipper ${i + 1} of ${step.hauls.length} reels them in` : 'Reel them in!');
         sfx.reel(); if (!i) chat();
         await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.giant ? FISH.length : x.kind), sfx.fish, onGrid('bar'), () => { add(h.amount); sfx.coin(); $('win').animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], 300); });
@@ -211,6 +212,7 @@ async function actOut(result, start) {
 // The catch book. A first medal at 10 of a kind, then 100, then 1,000.
 const MEDALS = [[10, 500], [100, 2500], [1000, 20000]];
 function tally(kind) {
+  if (replay) return;
   const n = save.caught[kind] = (save.caught[kind] || 0) + 1, medal = MEDALS.find(m => m[0] === n);
   if (!medal) return;
   save.bal += medal[1];
@@ -248,6 +250,45 @@ const noteOf = r => {
   return best ? `${best.cells.length} ${names[best.s]}` : 'No win';
 };
 
+// ---- the best spins, kept whole so they can be watched again
+const BEST = KEY + 'Best', BEST_ROWS = 5, BEST_FROM = 10; // spins that paid at least this many times the bet
+let bests = [];
+try { const old = JSON.parse(localStorage.getItem(BEST)); if (Array.isArray(old)) bests = old.filter(x => x.steps?.length && x.won > 0 && x.bet > 0).slice(0, BEST_ROWS); } catch { /* none kept */ }
+const storeBests = () => { try { localStorage.setItem(BEST, JSON.stringify(bests)); } catch { /* nothing to be done */ } };
+function keepBest(result, stake, level) {
+  if (result.won < BEST_FROM || (bests.length === BEST_ROWS && result.won <= bests.at(-1).won)) return;
+  bests.push({ mode: result.mode, steps: result.steps, won: result.won, bet: stake, level, note: noteOf(result), at: Date.now() });
+  bests.sort((a, b) => b.won - a.won);
+  bests.length = Math.min(BEST_ROWS, bests.length);
+  storeBests();
+}
+async function watch(best) {
+  if (busy || auto) return;
+  busy = true;
+  ui();
+  const was = grid.shown, sea = best.mode === 'free';
+  replay = best;
+  $('game').classList.add('again');
+  $('jobs').children[1].textContent = 'Replay';
+  if (sea) await roll(() => { setScene('sea', true); audio.play('sea'); audio.air('sea'); });
+  setWin(0);
+  setTide(0);
+  sfx.spin();
+  await act({ ...best, grid: best.steps.at(-1).grid }, 0);
+  setWin(Math.round(best.won * best.bet));
+  if (best.won >= 15) await celebrate(best.won, Math.round(best.won * best.bet)); else await niceWin(Math.round(best.won * best.bet));
+  if (sea) await roll(() => { setScene('day', true); audio.play(tuneOf(harbour)); audio.air(harbour); });
+  replay = null;
+  $('game').classList.remove('again');
+  $('jobs').children[1].textContent = 'Jobs';
+  if (was) showGrid(was);
+  setTide(0);
+  setWin(lastWin);
+  say('Back to the game');
+  busy = false;
+  ui();
+}
+
 // ---- one paid spin
 async function spin() {
   if (busy) return;
@@ -276,6 +317,7 @@ async function spin() {
   waiting = win + (bell?.prize || 0);
   if (result.spins || lamp.full) save.round = { b: setOut(result.spins || FREE[3]), bet: b };
   record(result, win, bell ? 'The harbour bell' : noteOf(result));
+  keepBest(result, b, 0);
   keep();
   clock.rate = save.turbo ? 1.9 : 1;
   setWin(0);
@@ -331,8 +373,17 @@ function turnRing() { $('spin').firstElementChild.style.rotate = `${++turns * 36
 
 // ---- autoplay
 // `limits`: stop once this many coins are lost overall, or after one win this big. 0 means no limit.
+// Keeps a phone's screen on while the game plays by itself.
+let awake = null;
+async function stayAwake(on) {
+  try {
+    if (on) awake = await navigator.wakeLock?.request('screen');
+    if (!on || !auto) { awake?.release(); awake = null; }
+  } catch { /* not allowed here: the screen dims as usual */ }
+}
 async function autoplay(n, limits = {}) {
   auto = n;
+  stayAwake(true);
   const from = save.bal;
   while (auto > 0) {
     await spin();
@@ -340,6 +391,7 @@ async function autoplay(n, limits = {}) {
     if (auto && limits.win && lastWin >= limits.win) { auto = 0; say(`Autoplay stopped on a win of ${num(lastWin)}`); }
     if (auto > 0) { auto--; ui(); await wait(save.turbo ? 120 : 380); }
   }
+  stayAwake(false);
   ui();
 }
 
@@ -441,6 +493,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
     const was = b.won, level = b.level, crew = b.crew, result = playSpin('free', rand, b);
     const { win, up } = freeStep(b, result), jobsDone = countJobs(save.jobs, result);
     countFish(b, result);
+    keepBest(result, stake, level);
     keep();
     clock.rate = save.turbo ? 1.7 : 1;
     setTide(0);

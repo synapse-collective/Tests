@@ -516,11 +516,12 @@ function place(x, c, r) {
   L.cells.addChild(s);
   return s;
 }
-function showGrid(g) { clearGrid(); g.forEach((col, c) => col.forEach((x, r) => place(x, c, r))); }
+function showGrid(g) { grid.shown = g; clearGrid(); g.forEach((col, c) => col.forEach((x, r) => place(x, c, r))); }
 
 // Lets go of the old symbols, then drops a new grid in. `hold` lists the columns that make the player wait.
 async function dropGrid(g, { hold = [], onLand } = {}) {
   const old = [...syms.values()];
+  grid.shown = g;
   syms.clear();
   old.forEach(s => { const c = Math.floor(s.x / UNIT); tween(s, { y: s.y + (ROWS + 1) * UNIT }, 300, ease.in, c * 35 + (ROWS - s.y / UNIT) * 14).then(() => s.destroyed || s.destroy({ children: true })); });
   await wait(190);

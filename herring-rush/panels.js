@@ -61,11 +61,12 @@ const PAGES = {
   },
   'Catch book': () => `<p>Catch 10, 100 and 1,000 of a kind for ${MEDALS.map(m => num(m[1])).join(', ').replace(/, ([\d,]+)$/, ' and $1')} coins.</p><ul class="fishes">${[...FISH, ['giant']].map((f, i) => `<li class="${save.caught[i] ? '' : 'none'}">${img(FISH[i] ? fishPic(i) : 'giant')}<b>${num(save.caught[i] || 0)}</b>${{ king: 'King herring', giant: 'Giant tuna' }[f[0]] || title(f[0])}<span class="medals">${MEDALS.map(m => `<i class="${save.caught[i] >= m[0] ? 'on' : ''}"></i>`).join('')}</span></li>`).join('')}</ul>
     <h3>Records</h3><dl>${[['Spins played', num(save.stats.spins)], ['Biggest win', num(save.stats.best)], ['Best win against the bet', save.stats.bestTimes + '×'], ['Best free games', num(save.stats.bestFree)], ['Free games rounds', num(save.stats.free)], ['Pots won', num(save.stats.pots)]].map(([a, v]) => `<dt>${a}</dt><dd>${v}</dd>`).join('')}</dl>`,
-  'Last spins': () => save.log.length ? `<table><tr><th>What happened</th><th>Bet</th><th>Win</th></tr>${save.log.map(l => `<tr><td>${l.note}</td><td>${l.bet ? num(l.bet) : ''}</td><td>${num(l.win)}</td></tr>`).join('')}</table>` : '<p>Your last 30 spins will be listed here.</p>',
+  'Last spins': () => (bests.length ? `<h3>Watch your best again</h3><div id="bests">${bests.map((x, i) => `<button class="row" data-w="${i}" ${busy || auto ? 'disabled' : ''}>${img(BEST_PIC(x))}<b>${num(x.won * x.bet)}</b><span>${x.note}${x.mode === 'free' ? ' in free games' : ''}, ${num(x.won)}× the bet</span><em aria-hidden="true">&#9654;</em></button>`).join('')}</div><h3>Last 30 spins</h3>` : '') + (save.log.length ? `<table><tr><th>What happened</th><th>Bet</th><th>Win</th></tr>${save.log.map(l => `<tr><td>${l.note}</td><td>${l.bet ? num(l.bet) : ''}</td><td>${num(l.win)}</td></tr>`).join('')}</table>` : `<p>Your last 30 spins will be listed here. A spin that pays ${BEST_FROM}× your bet or more is kept, so you can watch it again.</p>`),
   Settings: () => `${[['music', 'Music'], ['effects', 'Sound effects'], ['voice', 'Mags\'s voice']].map(([k, t]) => `<label class="slide"><span>${t}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${save[k] ? save[k + 'Vol'] : 0}" style="--at:${save[k] ? save[k + 'Vol'] : 0}%"></label>`).join('')}
     <button class="switch" data-k="turbo" aria-pressed="${save.turbo}">Turbo spins</button>
     <button class="plain" id="again">Start over</button><p>Starting over sets your coins back to ${num(START)} and clears the catch book, your jobs and your rank.</p>`
 };
+const BEST_PIC = x => x.note === 'A herring rush' ? 'herring' : x.note === 'A catch' ? 'skipper' : x.note === 'A cast from the quay' ? 'mackerel' : 'puffin';
 function openMenu(page) {
   $('tabs').innerHTML = Object.keys(PAGES).map(p => `<button role="tab" aria-selected="${p === page}">${p}</button>`).join('');
   [...$('tabs').children].forEach(b => { b.onclick = () => { sfx.tap(); openMenu(b.textContent); }; });
@@ -76,10 +77,11 @@ function openMenu(page) {
     x.oninput = () => { x.style.setProperty('--at', x.value + '%'); save[k + 'Vol'] = +x.value; save[k] = +x.value > 0; paintSound(); };
     x.onchange = () => { if (!save[k]) save[k + 'Vol'] = 70; keep(); if (k === 'effects') sfx.coin(); if (k === 'voice') speak('got'); };
   });
+  each('[data-w]', b => { const best = bests[+b.dataset.w]; panel.close(); watch(best); });
   const again = $('again');
   if (again) again.onclick = () => {
     if (busy) { again.textContent = 'Finish this spin first'; return; }
-    if (again.dataset.sure) { const { music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily } = save; save = { ...fresh(), music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily, seen: true }; placePics('day').then(p => { usePlace('day', p); audio.play('day'); audio.air('day'); }).catch(console.error); lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
+    if (again.dataset.sure) { const { music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily } = save; save = { ...fresh(), music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily, seen: true }; placePics('day').then(p => { usePlace('day', p); audio.play('day'); audio.air('day'); }).catch(console.error); lastWin = 0; bests = []; storeBests(); setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
   };
 }
 $('menu').onclick = () => { sfx.tap(); openMenu('Settings'); };

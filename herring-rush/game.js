@@ -313,6 +313,7 @@ async function spin() {
   if (busy) return;
   if (save.bal < cost()) { auto = 0; ui(); return outOfCoins(); }
   busy = true;
+  $('pays').hidden = true;
   const b = bet();
   lastWin = 0;
   save.bal -= cost();
@@ -821,7 +822,7 @@ async function buy(kind) {
 // ---- controls
 // Left alone for a while, the spin button asks for attention.
 let idle = 0, tip = 0;
-const TIPS = ['Mags catches every fish in view', 'Hold the spin button to keep going', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'A rush can come on any spin', 'Fill the lamp for free games', '5 or more touching make a win'];
+const TIPS = ['Mags catches every fish in view', 'Hold the spin button to keep going', 'Tap a symbol to see what it pays', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'A rush can come on any spin', 'Fill the lamp for free games', '5 or more touching make a win'];
 setInterval(() => {
   idle = busy || auto || panel.open ? 0 : idle + 1;
   // With no win on show, the bar explains the game a line at a time. The last three lines aren't true of Fish only.
@@ -862,7 +863,26 @@ $('spin').onclick = () => {
   sfx.tap();
   spin();
 };
-$('well').onclick = hurry;
+// A tap on a symbol between spins shows what it pays at this bet, beside it. The next tap puts the card away.
+function showPays({ clientX, clientY }) {
+  const box = $('well').getBoundingClientRect(), g = grid.shown;
+  let c = Math.floor((clientX - box.left) / box.width * COLS), r = Math.floor((clientY - box.top) / box.height * ROWS), x = g?.[c]?.[r];
+  if (x?.s === 'body') { const at = [[c - 1, r], [c, r - 1], [c - 1, r - 1]].find(([a, b]) => g[a]?.[b]?.giant); if (at) { [c, r] = at; x = g[c][r]; } }
+  if (!x || x.s === 'body' || x.s === 'water') return;
+  const b = BETS[save.bi], fish = x.s === 'fish';
+  const [pic, name] = fish ? x.giant ? ['giant', 'Giant tuna'] : [fishPic(x.kind), title(fishName(x.kind))] : { skipper: x.gold ? ['gold', 'Golden skipper'] : ['skipper', 'Mags the skipper'], light: ['light', 'Lighthouse'], bait: ['bait', 'Bait bucket'] }[x.s] || [x.s, SHOWN[x.s]];
+  const say = fish ? `Worth ${num(x.v * b)} when Mags catches it` : { skipper: 'Wild, and she catches every fish in view', light: '3 or more start free games. The rest go to the lamp', bait: 'Makes every fish worth more before a catch' }[x.s];
+  $('pays').innerHTML = `${img(pic)}<div><strong>${name}</strong>${say ? `<p>${say}</p>` : `<dl>${SIZES.map((s, i) => `<dt>${s}</dt><dd>${short(PAY[x.s][i] * b)}</dd>`).join('')}</dl>`}</div>`;
+  $('pays').hidden = false;
+  // under the symbol in the upper rows, above it in the lower ones, and never past the frame
+  const w = $('pays').offsetWidth / box.width * COLS, left = Math.max(0, Math.min(COLS - w, c + (x.giant ? 1 : .5) - w / 2)), low = r > 1;
+  Object.assign($('pays').style, { left: `calc(${(left / COLS * 100).toFixed(2)}% )`, top: `calc(var(--border) + var(--well) * ${((low ? r : r + (x.giant ? 2 : 1)) / COLS).toFixed(3)})`, translate: low ? '0 -100%' : '' });
+  sfx.tap();
+  if (syms.has(x.id)) perform(symAt(g, c, r), 700);
+}
+addEventListener('pointerdown', () => { payOpen = !$('pays').hidden; $('pays').hidden = true; }, true);
+let payOpen = false;
+$('well').onclick = e => { if (busy) hurry(); else if (!auto && !payOpen) showPays(e); };
 $('stage').onclick = hurry;
 $('fast').onclick = () => { save.turbo = !save.turbo; sfx.tap(); keep(); ui(); };
 $('gambleGo').onclick = () => { sfx.tap(); gambleRound(); };

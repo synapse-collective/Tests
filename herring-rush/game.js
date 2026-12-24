@@ -144,7 +144,7 @@ async function actOut(result, start) {
       if (step.total >= 5) cheer();
       await actWins({ ...step, after: g }, before, coins);
       setTide(step.swept);
-      if (!replay && sceneName === 'sea' && step.keg > keg) {
+      if (!replay && atSea() && step.keg > keg) {
         const all = step.wins.filter(w => hasSquare(w.cells)).slice(0, step.keg - keg);
         thrown = Promise.all(all.map((w, i) => { const n = ++keg; return wait(i * 160).then(() => throwStick(middle(w.cells), kegAt())).then(() => { paintKeg(n, true); sfx.light(1); }); }));
       }
@@ -469,8 +469,10 @@ async function openBottles(b) {
 // A new round with its bottle already drawn.
 function setOut(spins, level) {
   const { win, rest } = newBottles(rand);
-  return { ...newFree(spins, level, win), others: rest, shut: true };
+  return { ...newFree(spins, level, win), others: rest, shut: true, from: level };
 }
+// How far the sky has turned: one step for each time the fish grew, and the big trips start in the storm.
+const skyOf = (b, level = b.level) => Math.min(2, Math.max(0, level - (b.from || 0) + (b.from ? 1 : 0)));
 const FACES = i => `img/pic/${fishPic(i)}.webp`;
 // What the trip has caught so far, kept with the round: how many of each kind, the giant last.
 function countFish(b, result) {
@@ -521,10 +523,11 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
   await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: String(b.left - extra),
     say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.${b.ended ? '' : ' A herring rush ends the trip.'}`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
+  loadSkies();
   if (b.shut) { await openBottles(b); b.shut = false; keep(); }
   warm.now = true;
   await restReady;
-  await roll(() => { setScene('sea', true); $('lamp').hidden = true; $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); say('Out to sea'); });
+  await roll(() => { setSky(skyOf(b), true); $('lamp').hidden = true; $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); say('Out to sea'); });
   audio.duck(false);
   winShown = Math.round(b.won * stake);
   $('win').textContent = num(winShown);
@@ -557,9 +560,11 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
         sfx.level();
         cheer(true);
         speak('more', .3);
+        setSky(skyOf(b, l));
         await banner(`${FISH[l][0][0].toUpperCase() + FISH[l][0].slice(1)} or bigger`, `Smallest fish now pays ${short(FISH[l][1] * stake)}\n${MORE} more games`, fishPic(l));
       }
     }
+    setSky(skyOf(b));
     paintTrip(b);
     paintKeg(keg = b.keg);
     tellJobs(jobsDone);

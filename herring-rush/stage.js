@@ -182,7 +182,11 @@ const MOVES = {
   festival_l: [{ x: [.22, .85], y: [.62, .86], dx: 3, dy: 2, v: 1.3, n: 12 }],
   day_l: [{ x: [.12, .9], y: [.55, .92], dx: 3, dy: 2, v: 1.5, n: 12 }, { x: [.25, 1], y: [0, .42], dx: 9, dy: 2, v: .16, n: 2 }],
   sea: [{ x: [0, 1], y: [.36, .9], dx: 9, dy: 13, v: 1.05, n: 4 }, { x: [0, 1], y: [0, .3], dx: 14, dy: 4, v: .22, n: 2 }],
-  sea_l: [{ x: [0, 1], y: [.49, .92], dx: 9, dy: 10, v: 1.05, n: 4 }, { x: [0, .85], y: [0, .4], dx: 14, dy: 4, v: .22, n: 2 }]
+  sea_l: [{ x: [0, 1], y: [.49, .92], dx: 9, dy: 10, v: 1.05, n: 4 }, { x: [0, .85], y: [0, .4], dx: 14, dy: 4, v: .22, n: 2 }],
+  storm: [{ x: [0, 1], y: [.43, .9], dx: 12, dy: 19, v: 1.35, n: 4 }],
+  storm_l: [{ x: [0, 1], y: [.48, .92], dx: 12, dy: 14, v: 1.35, n: 4 }],
+  aurora: [{ x: [0, 1], y: [.53, .9], dx: 6, dy: 6, v: .9, n: 4 }, { x: [0, 1], y: [0, .34], dx: 26, dy: 12, v: .45, n: 3 }],
+  aurora_l: [{ x: [0, 1], y: [.55, .92], dx: 6, dy: 5, v: .9, n: 4 }, { x: [0, 1], y: [0, .42], dx: 26, dy: 10, v: .45, n: 3 }]
 };
 function moving(texture, moves) {
   const nx = 14, ny = 26, m = new PIXI.MeshPlane({ texture, verticesX: nx, verticesY: ny }), buf = m.geometry.getAttribute('aPosition').buffer, home = Float32Array.from(buf.data);
@@ -223,7 +227,17 @@ function usePlace(name, pics) {
 const DRESS = { winter: { pic: 'snow', h: .135, up: .62 }, festival: { pic: 'lanterns', h: .1, top: true }, sea: { pic: 'nets', h: .102, top: true },
   night: { pic: 'bulbs', h: .09, top: true }, wreck: { pic: 'chain', h: .117, top: true }, island: { pic: 'palms', up: .6, ends: [248, 277] } };
 const dressed = {};
-const dressFor = () => sceneName === 'sea' ? 'sea' : harbour;
+// Out at sea the sky changes as the trip gets better: sunset, then a storm, then the northern lights.
+const SKIES = ['sea', 'storm', 'aurora'];
+const atSea = () => SKIES.includes(sceneName);
+let skies;
+// The two later skies load during the first trip, the one for this way up first. Until a sky is in, the last one stays.
+const loadSkies = () => skies ||= (async () => {
+  const wide = +(innerWidth > innerHeight);
+  for (const i of [wide, 1 - wide]) for (const n of SKIES.slice(1)) await picture(`img/${n + SIDES[i]}.jpg`).then(warm).then(t => putPicture(n, i, n, t)).catch(console.error);
+})();
+const setSky = (i, quick) => { const name = SKIES.slice(0, i + 1).findLast(n => scenes[n].pics.some(Boolean)) || 'sea'; if (!quick && name !== sceneName && !calm) strike(); return setScene(name, quick); };
+const dressFor = () => atSea() ? 'sea' : harbour;
 async function dressFrame(name = dressFor()) {
   if (DRESS[name] && !dressed[name]) {
     const t = await picture(`img/${DRESS[name].pic}.webp`).catch(() => null);
@@ -233,7 +247,7 @@ async function dressFrame(name = dressFor()) {
 }
 function showDress() { for (const k in dressed) dressed[k].visible = k === dressFor(); }
 function buildStage() {
-  for (const n of ['day', 'sea']) {
+  for (const n of ['day', ...SKIES]) {
     const s = scenes[n] = new PIXI.Container();
     s.pics = [];
     s.alpha = n === 'day' ? 1 : 0;
@@ -367,21 +381,22 @@ function buildAir() {
   air.star.anchor.set(1, .5); air.star.blendMode = 'add'; air.star.alpha = 0; air.star.rotation = .5;
 }
 function layoutAir(W, H, tall) { air.flash.position.set(W * .4, H * (tall ? .12 : .25)); air.flash.width = Math.max(W, H) * 1.8; air.flash.height = H * .9; Object.assign(air, { W, H, top: tall ? .46 : .55 }); }
+const strike = (power = .6) => run(620, t => { air.flash.alpha = power * Math.max(0, Math.sin(t * Math.PI * 3)) * (1 - t); }).then(() => { air.flash.alpha = 0; });
 let time = 0;
 function live(ms) {
   if (!frame) return;
   time += ms / 1000;
-  const sea = sceneName === 'sea', { W, H } = air;
+  const sea = atSea(), { W, H } = air, storm = sceneName === 'storm', lights = sceneName === 'aurora';
   if (!calm) for (const s of Object.values(scenes)) if (s.visible) s.pic?.move(time);
   // lightning far out at sea
-  if (sea && !calm) {
+  if (sea && !lights && !calm) {
     air.next = (air.next ?? 4) - ms / 1000;
-    if (air.next < 0) { air.next = 6 + Math.random() * 9; run(620, t => { air.flash.alpha = .34 * Math.max(0, Math.sin(t * Math.PI * 3)) * (1 - t); }).then(() => { air.flash.alpha = 0; }); }
+    if (air.next < 0) { air.next = (storm ? 3 : 6) + Math.random() * (storm ? 5 : 9); strike(storm ? .55 : .34); }
   }
   for (const s of air.glints) {
     const p = Math.sin(time * 1.4 + s.seed * 7);
     s.alpha = Math.max(0, p) * (sea ? .35 : .7);
-    s.tint = sea ? 0xffb27a : GLINT[harbour];
+    s.tint = storm ? 0xbfe6ff : lights ? 0x8dffc9 : sea ? 0xffb27a : GLINT[harbour];
     s.position.set(s.u * W + Math.sin(time * .3 + s.seed) * 14, (air.top + s.v * (.98 - air.top)) * H);
     s.scale.set(.4 + s.v * .8, .7 + s.v * .5);
   }
@@ -395,12 +410,12 @@ function live(ms) {
     g.rotation = -.05 + Math.sin(time * .6) * .06;
   }
   for (const r of air.rain) {
-    r.visible = sea && !calm;
+    r.visible = sea && !lights && !calm;
     if (!r.visible) continue;
-    r.v += ms / 1000 * 1.5 * r.k;
+    r.v += ms / 1000 * (storm ? 2.2 : 1.5) * r.k;
     if (r.v > 1.05) { r.v = -.1; r.u = Math.random() * 1.2; }
     r.position.set(r.u * W - r.v * 50, r.v * H);
-    r.alpha = .35 * r.k; r.scale.set(1, r.k);
+    r.alpha = (storm ? .6 : .35) * r.k; r.scale.set(1, r.k);
   }
   const drift = !sea && !calm && DRIFT[harbour];
   for (const f of air.snow) {
@@ -427,7 +442,7 @@ function live(ms) {
       run(700, t => { air.star.position.set(x + t * W * .22, y + t * W * .12); air.star.scale.set(1.6, .5); air.star.alpha = Math.sin(t * Math.PI) * .9; }).then(() => { air.star.alpha = 0; });
     }
   }
-  water.tint = sea ? 0xa89aff : WATER[harbour] || 0xffffff;
+  water.tint = storm ? 0x7f9fc4 : lights ? 0x86e6d0 : sea ? 0xa89aff : WATER[harbour] || 0xffffff;
   for (const s of shafts) {
     s.position.set(grid.x + grid.w * (.5 + .34 * Math.sin(time * .13 + s.seed * 1.7)), grid.y);
     s.rotation = Math.sin(time * .17 + s.seed) * .3;

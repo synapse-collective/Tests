@@ -12,8 +12,8 @@ $('rules').firstElementChild.innerHTML = svg('<path d="M12 11v7M12 6.200v.1"/>')
 for (const id of ['boosts', 'fast', 'auto']) $(id).firstElementChild.innerHTML = svg(ICONS[id]);
 $('spin').querySelector('i').innerHTML = svg(ICONS.spin);
 function paintSound() {
-  const on = save.music || save.effects;
-  Object.assign(audio.on, { music: save.music && save.musicVol > 0, effects: save.effects && save.effectsVol > 0, musicVol: save.musicVol / 70, effectsVol: save.effectsVol / 70 });
+  const on = save.music || save.effects || save.voice;
+  Object.assign(audio.on, { music: save.music && save.musicVol > 0, effects: save.effects && save.effectsVol > 0, voice: save.voice && save.voiceVol > 0, musicVol: save.musicVol / 70, effectsVol: save.effectsVol / 70, voiceVol: save.voiceVol / 70 });
   audio.volumes();
   $('mute').innerHTML = svg(on ? ICONS.loud : ICONS.mute);
   $('mute').setAttribute('aria-pressed', !on);
@@ -62,7 +62,7 @@ const PAGES = {
   'Catch book': () => `<p>Catch 10, 100 and 1,000 of a kind for ${MEDALS.map(m => num(m[1])).join(', ').replace(/, ([\d,]+)$/, ' and $1')} coins.</p><ul class="fishes">${[...FISH, ['giant']].map((f, i) => `<li class="${save.caught[i] ? '' : 'none'}">${img(FISH[i] ? fishPic(i) : 'giant')}<b>${num(save.caught[i] || 0)}</b>${{ king: 'King herring', giant: 'Giant tuna' }[f[0]] || title(f[0])}<span class="medals">${MEDALS.map(m => `<i class="${save.caught[i] >= m[0] ? 'on' : ''}"></i>`).join('')}</span></li>`).join('')}</ul>
     <h3>Records</h3><dl>${[['Spins played', num(save.stats.spins)], ['Biggest win', num(save.stats.best)], ['Best win against the bet', save.stats.bestTimes + '×'], ['Best free games', num(save.stats.bestFree)], ['Free games rounds', num(save.stats.free)], ['Pots won', num(save.stats.pots)]].map(([a, v]) => `<dt>${a}</dt><dd>${v}</dd>`).join('')}</dl>`,
   'Last spins': () => save.log.length ? `<table><tr><th>What happened</th><th>Bet</th><th>Win</th></tr>${save.log.map(l => `<tr><td>${l.note}</td><td>${l.bet ? num(l.bet) : ''}</td><td>${num(l.win)}</td></tr>`).join('')}</table>` : '<p>Your last 30 spins will be listed here.</p>',
-  Settings: () => `${[['music', 'Music'], ['effects', 'Sound effects']].map(([k, t]) => `<label class="slide"><span>${t}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${save[k] ? save[k + 'Vol'] : 0}" style="--at:${save[k] ? save[k + 'Vol'] : 0}%"></label>`).join('')}
+  Settings: () => `${[['music', 'Music'], ['effects', 'Sound effects'], ['voice', 'Mags\'s voice']].map(([k, t]) => `<label class="slide"><span>${t}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${save[k] ? save[k + 'Vol'] : 0}" style="--at:${save[k] ? save[k + 'Vol'] : 0}%"></label>`).join('')}
     <button class="switch" data-k="turbo" aria-pressed="${save.turbo}">Turbo spins</button>
     <button class="plain" id="again">Start over</button><p>Starting over sets your coins back to ${num(START)} and clears the catch book, your jobs and your rank.</p>`
 };
@@ -74,12 +74,12 @@ function openMenu(page) {
   $('sheet').querySelectorAll('[data-vol]').forEach(x => {
     const k = x.dataset.vol;
     x.oninput = () => { x.style.setProperty('--at', x.value + '%'); save[k + 'Vol'] = +x.value; save[k] = +x.value > 0; paintSound(); };
-    x.onchange = () => { if (!save[k]) save[k + 'Vol'] = 70; keep(); if (k === 'effects') sfx.coin(); };
+    x.onchange = () => { if (!save[k]) save[k + 'Vol'] = 70; keep(); if (k === 'effects') sfx.coin(); if (k === 'voice') speak('got'); };
   });
   const again = $('again');
   if (again) again.onclick = () => {
     if (busy) { again.textContent = 'Finish this spin first'; return; }
-    if (again.dataset.sure) { const { music, effects, musicVol, effectsVol, turbo, daily } = save; save = { ...fresh(), music, effects, musicVol, effectsVol, turbo, daily, seen: true }; placePics('day').then(p => { usePlace('day', p); audio.air('day'); }).catch(console.error); lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
+    if (again.dataset.sure) { const { music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily } = save; save = { ...fresh(), music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily, seen: true }; placePics('day').then(p => { usePlace('day', p); audio.air('day'); }).catch(console.error); lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
   };
 }
 $('menu').onclick = () => { sfx.tap(); openMenu('Settings'); };

@@ -72,6 +72,7 @@ async function begin() {
   keep();
   audio.play('day');
   audio.air(harbour);
+  if (!save.round) speak('welcome', .5);
   $('spin').focus({ preventScroll: true });
   if (!save.round) return;
   busy = true;

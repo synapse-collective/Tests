@@ -11,10 +11,15 @@ const KIT = {
 const KIT_LEAD = .06; // the silence before the first sound; decoders add a little of their own, which is measured and skipped
 const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211] }; // where each tune loops, in seconds
 const AIR = { day: .15, night: 12.75, winter: 25.35, island: 37.95, sea: 50.55, wreck: 63.15, festival: 75.75 }, AIR_LONG = 12; // sound/air.mp3: where the waves, wind and birds of each place start
-const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit'];
+// What Mags says, in sound/voice.mp3: [start, length] in seconds.
+const VOICE = {
+  welcome: [.1, 2.05], reel: [2.27, .81], got: [3.2, .5], look: [3.82, .94], rush: [4.88, 1.08], free: [6.08, 2.02], deep: [8.22, 1.4], giant: [9.74, .88],
+  big: [10.74, 1.08], huge: [11.94, 1.04], life: [13.1, 1.79], gold: [15.01, 2.08], last: [17.21, 1.27], trip: [18.6, .68], bell: [19.4, 2.04], more: [21.56, .83]
+};
+const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit', 'voice'];
 const audio = (() => {
-  let c, music, effects, tune = null, playing = null, soft = null;
-  const buffers = {}, bytes = {}, on = { music: true, effects: true, musicVol: 1, effectsVol: 1 };
+  let c, music, effects, voice, tune = null, playing = null, soft = null;
+  const buffers = {}, bytes = {}, on = { music: true, effects: true, voice: true, musicVol: 1, effectsVol: 1, voiceVol: 1 };
   const load = name => bytes[name] ??= fetch(`sound/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => { delete bytes[name]; return null; }); // a failed one is asked for again next time
   const decode = async name => {
     if (buffers[name] || !c) return buffers[name];
@@ -30,8 +35,8 @@ const audio = (() => {
       c = new A();
       const limit = c.createDynamicsCompressor();
       limit.threshold.value = -10; limit.ratio.value = 8; limit.connect(c.destination);
-      music = c.createGain(); effects = c.createGain();
-      music.connect(limit); effects.connect(limit);
+      music = c.createGain(); effects = c.createGain(); voice = c.createGain();
+      music.connect(limit); effects.connect(limit); voice.connect(limit);
       volumes();
       SAMPLES.forEach(decode);
       if (tune) play(tune);
@@ -41,7 +46,8 @@ const audio = (() => {
   }
   function volumes() {
     if (!c) return;
-    music.gain.setTargetAtTime(on.music ? (soft ? .09 : .27) * on.musicVol : 0, c.currentTime, .12);
+    music.gain.setTargetAtTime(on.music ? (soft ? .09 : talking ? .11 : .27) * on.musicVol : 0, c.currentTime, .12);
+    voice.gain.setTargetAtTime(on.voice ? 2 * on.voiceVol : 0, c.currentTime, .03);
     effects.gain.setTargetAtTime(on.effects ? .85 * on.effectsVol : 0, c.currentTime, .03);
   }
   async function play(name) {
@@ -91,9 +97,21 @@ const audio = (() => {
     s.buffer = b; s.playbackRate.value = bend; g.gain.value = vol;
     s.connect(g).connect(effects); s.start(c.currentTime + at, KIT[name][0] + lead, KIT[name][1]);
   }
+  // One line at a time: a new one cuts the old one off, unless it is only small talk. The music steps back while she speaks.
+  let talking = null;
+  async function say(line, at = 0, small = false) {
+    if (!c || !on.voice || small && talking) return;
+    const asked = performance.now(), b = await decode('voice');
+    if (!b || document.hidden || performance.now() - asked > 1500) return;
+    if (talking) { talking.g.gain.setTargetAtTime(0, c.currentTime, .03); talking.s.stop(c.currentTime + .2); }
+    const s = c.createBufferSource(), g = c.createGain(), mine = talking = { s, g };
+    s.buffer = b; s.connect(g).connect(voice); volumes();
+    s.onended = () => { if (talking === mine) { talking = null; volumes(); } };
+    s.start(c.currentTime + at, VOICE[line][0] - .04, VOICE[line][1] + .1);
+  }
   document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend().catch(() => {}) : c.resume().catch(() => {}); });
   for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(e, open, { passive: true });
-  return { load, play, air, sample, hit, on, volumes, duck(x) { soft = x; volumes(); }, get state() { return c?.state; }, get tune() { return playing?.name; }, get place() { return blowing?.name; } };
+  return { load, play, air, sample, hit, say, on, volumes, duck(x) { soft = x; volumes(); }, get state() { return c?.state; }, get tune() { return playing?.name; }, get place() { return blowing?.name; } };
 })();
 
 const some = n => Math.floor(Math.random() * n), near = () => .96 + Math.random() * .08;
@@ -112,3 +130,13 @@ const sfx = {
   reel: () => audio.sample('reel', 1.25), wave: () => audio.sample('wave', .95), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1),
   big(level) { audio.sample('bigwin', 1, 1 + level * .06); }
 };
+// Mags speaks up at the big moments. On an ordinary catch she says something now and then, never twice the same in a row.
+let lastSaid = '', saidAt = 0;
+function speak(line, at) { saidAt = performance.now(); audio.say(line, at); }
+function chat(at = .45) {
+  if (performance.now() - saidAt < 9000) return;
+  const lines = ['reel', 'got', 'look'].filter(x => x !== lastSaid);
+  lastSaid = lines[some(lines.length)];
+  saidAt = performance.now();
+  audio.say(lastSaid, at, true);
+}

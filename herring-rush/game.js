@@ -7,12 +7,12 @@ const num = n => Math.round(n).toLocaleString('en-GB');
 const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1e4 ? +(n / 1e3).toFixed(n < 1e5 ? 1 : 0) + 'K' : num(n);
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
-const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, musicVol: 70, effectsVol: 70, seen: false,
+const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, voice: true, musicVol: 70, effectsVol: 70, voiceVol: 70, seen: false,
   grown: POTS.map(() => 0), lamp: BETS.map(() => LAMP - 25), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
-  if (old && typeof old === 'object') { const f = fresh(); save = { ...f, ...old, stats: { ...f.stats, ...old.stats } }; }
+  if (old && typeof old === 'object') { const f = fresh(); save = { ...f, voice: old.effects !== false, ...old, stats: { ...f.stats, ...old.stats } }; }
 } catch { /* a private window: play without saving */ }
 if (!Number.isFinite(save.bal)) save.bal = START;
 if (!BETS[save.bi]) save.bi = 2;
@@ -158,7 +158,7 @@ async function actOut(result, start) {
     } else if (step.type === 'rush') {
       const [who] = step.who, mid = g.map(col => [...col]);
       if (who) mid[who[0]][who[1]] = before[who[0]][who[1]]; // she comes once the shoal is through
-      say('Herring rush!'); sfx.rush(); cheer(true);
+      say('Herring rush!'); sfx.rush(); speak('rush', .3); cheer(true);
       await herringRush(before, mid, step.cells);
       if (who) { sfx.reel(); await climbAboard(mid, g, who); }
     } else if (step.type === 'beam') {
@@ -176,8 +176,8 @@ async function actOut(result, start) {
       say('A net full of fish'); sfx.reel(); wait(900).then(sfx.hit); await castNet(before, g, step.cells);
     } else if (step.type === 'giant') {
       const [c, r] = step.cells[0];
-      say('Something big is down there…'); sfx.lurk(); wait(900).then(sfx.wave);
-      await surface(before, g, [c, r], () => { sfx.giant(); say(`A giant tuna worth ${coins(g[c][r].v)}`); cheer(); });
+      say('Something big is down there…'); sfx.lurk(); speak('deep', .1); wait(900).then(sfx.wave);
+      await surface(before, g, [c, r], () => { sfx.giant(); speak('giant', .5); say(`A giant tuna worth ${coins(g[c][r].v)}`); cheer(); });
     } else if (step.type === 'shoal') {
       sfx.win(chain + 1, 1);
       say(`A shoal of ${step.wins[0].cells.length} pays ${coins(step.wins[0].amount)}`);
@@ -191,9 +191,9 @@ async function actOut(result, start) {
     } else if (step.type === 'catch') {
       cheer(true);
       for (const [i, h] of step.hauls.entries()) {
-        if (h.gold) { sfx.trigger(); await perform(symAt(g, h.c, h.r)); await pickBarrel(h.by); }
+        if (h.gold) { sfx.trigger(); speak('gold', .7); await perform(symAt(g, h.c, h.r)); await pickBarrel(h.by); }
         say(h.gold ? `The golden catch: ×${h.by}` : step.hauls.length > 1 ? `Skipper ${i + 1} of ${step.hauls.length} reels them in` : 'Reel them in!');
-        sfx.reel();
+        sfx.reel(); if (!i) chat();
         await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.giant ? FISH.length : x.kind), sfx.fish, onGrid('bar'), () => { add(h.amount); sfx.coin(); $('win').animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], 300); });
       }
       say(`The catch pays ${coins(step.total)}`);
@@ -307,9 +307,10 @@ async function spin() {
 async function celebrate(times, coins) {
   audio.duck(true);
   sfx.big(0);
+  speak('big', .35);
   ['hero', 'tide'].forEach(id => $(id).classList.add('away'));
   mags.visible = false;
-  await bigWin(times, coins, num, level => { if (level) sfx.big(level); }, sfx.tick);
+  await bigWin(times, coins, num, level => { if (level) { sfx.big(level); speak(level > 1 ? 'life' : 'huge', .3); } }, sfx.tick);
   mags.visible = true;
   ['hero', 'tide'].forEach(id => $(id).classList.remove('away'));
   audio.duck(false);
@@ -407,6 +408,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   audio.duck(true);
   if (!quiet) await lightUp(sfx.light);
   sfx.trigger();
+  speak('free', .5);
   const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
   await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: String(b.left - extra),
     say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.${b.ended ? '' : ' A herring rush ends the trip.'}`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
@@ -425,6 +427,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
     setTide(0);
     paintLeft(Math.max(0, b.left - up.length * MORE));
     say(b.left > up.length * MORE ? `Free game ${b.played}` : 'Last free game');
+    if (b.left === up.length * MORE) speak('last', .2);
     sfx.spin();
     turnRing();
     await act(result, Math.round(was * stake));
@@ -442,6 +445,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
         l++; n = 0;
         sfx.level();
         cheer(true);
+        speak('more', .3);
         await banner(`${FISH[l][0][0].toUpperCase() + FISH[l][0].slice(1)} or bigger`, `Smallest fish now pays ${short(FISH[l][1] * stake)}\n${MORE} more games`, fishPic(l));
       }
     }
@@ -465,6 +469,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   keep();
   audio.duck(true);
   if (b.won >= 15) await celebrate(b.won, total);
+  if (b.won >= 15) speak('trip', .3);
   await award({ pic: 'img/net.webp', title: 'The catch is in', big: b.won >= 15 ? num(total) : total, say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9 });
   await roll(() => { setScene('day', true); $('lamp').hidden = false; $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); audio.air(harbour); });
   audio.duck(false);
@@ -547,7 +552,7 @@ async function pickBarrel(by) {
 // The harbour pots: turn barrels until three boats match.
 async function potsRound(bell) {
   audio.duck(true);
-  sfx.ding(); await later(350); sfx.ding(); await later(350); sfx.ding();
+  sfx.ding(); await later(350); sfx.ding(); await later(350); sfx.ding(); speak('bell', .5);
   const head = () => `<div class="tally">${POTS.map(([name], i) => `<div>${name[0].toUpperCase() + name.slice(1)}<b>${short(i === bell.win ? bell.prize : potOf(i))}</b>${[0, 1, 2].map(k => `<i class="${k < found[i] ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div>`;
   const found = [0, 0, 0];
   openChoose('The harbour bell', 'Turn the barrels. Three boats the same win that pot.', head() + Array.from({ length: BARRELS }, (_, i) => barrel(i)).join(''), true);
@@ -679,7 +684,7 @@ $('well').onclick = hurry;
 $('stage').onclick = hurry;
 $('fast').onclick = () => { save.turbo = !save.turbo; sfx.tap(); keep(); ui(); };
 $('gambleGo').onclick = () => { sfx.tap(); gambleRound(); };
-$('mute').onclick = () => { const on = !(save.music || save.effects); save.music = save.effects = on; keep(); paintSound(); sfx.tap(); };
+$('mute').onclick = () => { const on = !(save.music || save.effects || save.voice); save.music = save.effects = save.voice = on; keep(); paintSound(); sfx.tap(); };
 addEventListener('keydown', e => {
   if (e.code !== 'Space' || e.repeat || $('game').inert || document.querySelector('dialog[open], .cover:not([hidden])') || e.target.closest('button')) return;
   e.preventDefault();

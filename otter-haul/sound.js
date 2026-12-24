@@ -38,14 +38,14 @@ function noise(c, out, t, dur, { from, to = from, vol, type = 'lowpass' }) {
 /* ---------- the player ---------- */
 // Loop lengths in seconds. Each tune's file repeats its opening at the end, so the loop can
 // sit clear of the silence that MP3 adds at both edges.
-const TUNES = { day: 50.00519, night: 72.02739 }, LOOP_FROM = .1;
-const TUNE_LEVEL = { day: .9, night: 1.2 };
+const TUNES = { day: 50.00519, night: 72.02739, winter: 69.28075, ruins: 63.48322 }, LOOP_FROM = .1;
+const TUNE_LEVEL = { day: .9, night: 1.2, winter: 1.1, ruins: 1 };
 const SAMPLES = ['bigwin', 'stop', 'splash', 'scatter', 'coins', 'reel', 'chest', 'win', 'tense', 'level', 'catch', 'king', 'spin', 'horn', 'wave', 'thunder', 'giant', 'cannon', 'shell'];
 const MUSIC_LEVEL = .62, FX_LEVEL = 1.1;
 
 const audio = (() => {
-  let ac, fx, tunes, water, playing = null, level = null, ducked = false;
-  const files = {}, buffers = {}; // downloaded bytes, then decoded sound
+  let ac, fx, tunes, water, playing = null, level = null, ducked = false, local = 'day';
+  const asked = new Set(), files = {}, buffers = {}; // downloaded bytes, then decoded sound
   function ctx() {
     if (!ac) {
       ac = new AudioContext();
@@ -80,7 +80,7 @@ const audio = (() => {
   // Puts on the tune for where the player is. Each rise of the tide plays it a little faster.
   function music() {
     if (!ac) return;
-    const name = level === null ? 'day' : 'night', now = ac.currentTime;
+    const name = level === null ? local : 'night', now = ac.currentTime;
     if (playing?.name !== name && buffers[name]) {
       if (playing) {
         playing.gain.gain.setTargetAtTime(0, now, .35);
@@ -104,6 +104,7 @@ const audio = (() => {
   return {
     // Downloads one file. Never fails: without the file a synthesised sound plays instead.
     load: async name => {
+      asked.add(name);
       try {
         const reply = await fetch(`sound/${name}.mp3`);
         if (reply.ok) files[name] = await reply.arrayBuffer();
@@ -113,6 +114,12 @@ const audio = (() => {
     // Browsers only allow sound after a tap, so this is called from one.
     start: safely(() => { ctx(); }),
     levels: safely(levels),
+    // The tune of a place. It is fetched the first time, and the old one plays on until it is there.
+    place: name => {
+      local = name;
+      if (!buffers[name] && !asked.has(name)) audio.load(name);
+      safely(music)();
+    },
     tide: safely(n => { level = n; music(); }),
     under: safely(on => { if (ac) water.frequency.setTargetAtTime(on ? 520 : 18000, ac.currentTime, .35); }),
     duck: safely(on => { ducked = on; levels(); }),

@@ -9,7 +9,7 @@ function fillList() {
 }
 fillList();
 const dailyDue = () => dailyStreak(save.daily, new Date());
-const ordersReady = () => orders.list.some(o => o.have >= o.need) || !!dailyDue();
+const ordersReady = () => orders.list.some(o => o.have >= o.need) || !!dailyDue() || trophiesReady();
 
 /* ---------- counting ---------- */
 const finished = []; // orders to tell the player about once the round is over
@@ -20,17 +20,18 @@ function countScreen(caught, lines) {
 }
 let toastTimer = 0;
 function announce() {
-  const o = finished.pop();
+  const o = finished.pop(), t = o ? null : newTrophy();
   finished.length = 0;
-  if (!o) return;
-  $('toast').innerHTML = `${pic(orderKind(o.id)[1])}<span><small>Order done</small>${orderText(o)}</span><b>${fmt(o.prize)}</b>`;
+  if (!o && !t) return;
+  const [art, lead, text, prize] = o ? [orderKind(o.id)[1], 'Order done', orderText(o), o.prize] : [t[1], 'Trophy won', t[2], t[3]];
+  $('toast').innerHTML = `${pic(art)}<span><small>${lead}</small>${text}</span><b>${fmt(prize)}</b>`;
+  $('toast').onclick = () => { $('toast').hidden = true; openTab(tabs[o ? 0 : 3]); openLog(); };
   $('toast').hidden = false;
   restart($('toast'), 'in');
   sfx.pearl();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4000);
 }
-$('toast').onclick = () => { $('toast').hidden = true; openTab(tabs[0]); openLog(); };
 // for the message bar: the order closest to done
 function nextOrder() {
   const o = orders.list.toSorted((a, b) => b.have / b.need - a.have / a.need)[0];
@@ -72,7 +73,8 @@ function collect(order) {
   fillOrders();
   if (!prize) return;
   sfx.fanfare();
-  ask({ title: 'Promoted!', text: `You are now ${RANKS[rank][0]}. That comes with ${fmt(prize)} coins.`, yes: 'Aye aye!', art: 'medal', onYes: () => {} });
+  const now = new Date(), opened = PLACES.find(([id]) => placeOpen(id, orders.done, now) && !placeOpen(id, orders.done - 1, now));
+  ask({ title: 'Promoted!', text: `You are now ${RANKS[rank][0]}. That comes with ${fmt(prize)} coins${opened ? `, and you can now fish in ${placeName(opened[0])}` : ''}.`, yes: 'Aye aye!', art: 'medal', onYes: () => {} });
 }
 
 /* ---------- the daily chest ---------- */

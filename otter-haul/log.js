@@ -1,5 +1,5 @@
-// The captain's log: fish landed, the last spins, and records. Kept on this device.
-const log = { spins: 0, otters: 0, bestWin: 0, bestHaul: 0, dives: 0, bestDive: 0, fish: {}, ...read('otterHaulLog', {}) };
+// The captain's log: fish landed, the last spins, trophies and records. Kept on this device.
+const log = { spins: 0, otters: 0, bestWin: 0, bestHaul: 0, dives: 0, bestDive: 0, tide: 0, bestTimes: 0, fish: {}, ...read('otterHaulLog', {}) };
 // 50× fish used to be drawn as sturgeon, so a record of one belongs to the king.
 if (log.fish.sturgeon?.best >= 50) {
   log.fish.legend ??= { count: 1, best: 50 };
@@ -12,7 +12,7 @@ const record = (key, value) => { log[key] = Math.max(log[key], value); };
 function logCatch(fish) {
   const fresh = [];
   for (const { v } of fish) {
-    const id = speciesOf(v), seen = log.fish[id] ??= { count: 0, best: 0 };
+    const id = dressed(speciesOf(v)), seen = log.fish[id] ??= { count: 0, best: 0 };
     if (!seen.count) fresh.push(id);
     seen.count++;
     seen.best = Math.max(seen.best, v);
@@ -26,10 +26,10 @@ function worth(id) {
 }
 
 function openLog() {
-  $('species').innerHTML = SPECIES.map(([id]) => {
-    const seen = log.fish[id];
-    return `<li class="${seen ? '' : 'unseen'}" data-fish="${id}">${pic(id)}<p><b>${seen ? NAMES[id] : 'Not caught yet'}</b>` +
-      `<span>${seen ? `${fmt(seen.count)} caught, best ${seen.best}×` : `Worth ${worth(id)} your bet`}</span></p></li>`;
+  $('species').innerHTML = KINDS.map(id => {
+    const seen = log.fish[id], home = homeOf(id);
+    return `<li class="${seen ? '' : 'unseen'}" data-fish="${kin(id)}"${home ? ` data-local="${id}"` : ''}>${pic(id)}<p><b>${seen ? NAMES[id] : 'Not caught yet'}</b>` +
+      `<span>${seen ? `${fmt(seen.count)} caught, best ${seen.best}×` : `${home ? `Lives in ${placeName(home)}. ` : ''}Worth ${worth(kin(id))} your bet`}</span></p></li>`;
   }).join('');
   $('history').innerHTML = save.history.map(h => {
     const at = new Date(h.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), bought = h.cost > h.bet;
@@ -40,7 +40,9 @@ function openLog() {
     ['Otters in free spins', log.otters], ['Treasure dives', log.dives], ['Best dive', log.bestDive]]
     .map(([name, value]) => `<div><dt>${name}</dt><dd>${fmt(value)}</dd></div>`).join('');
   fillOrders();
+  fillTrophies();
   if (!$('log').open) $('log').showModal();
+  fillTank();
 }
 const tabs = [...document.querySelectorAll('#log [role=tab]')];
 function openTab(tab) {
@@ -49,6 +51,7 @@ function openTab(tab) {
     t.tabIndex = t === tab ? 0 : -1;
     $(t.getAttribute('aria-controls')).hidden = t !== tab;
   });
+  fillTank();
 }
 tabs.forEach((tab, i) => {
   tab.onclick = () => openTab(tab);
@@ -60,5 +63,4 @@ tabs.forEach((tab, i) => {
     next.focus();
   };
 });
-openTab(tabs[0]);
 $('book').onclick = openLog;

@@ -17,7 +17,7 @@ function ui() {
   $('buy').disabled = busy || !!auto;
   $('buyDive').disabled = busy || !!auto;
   $('book').classList.toggle('ready', ordersReady());
-  $('extra').disabled = busy || !!auto;
+  $('extra').disabled = $('map').disabled = busy || !!auto;
   $('extra').setAttribute('aria-pressed', extra);
   $('extraCost').textContent = fmt(bet * EXTRA_BET);
   $('buyCost').textContent = fmt(bet * BUY);
@@ -47,7 +47,7 @@ function paintToggles() {
   $('mute').setAttribute('aria-label', { all: 'Sound: music and effects', sfx: 'Sound: effects only', off: 'Sound: off' }[soundMode]);
   $('fast').setAttribute('aria-pressed', turbo);
 }
-const savePrefs = () => write('otterHaulPrefs', { bi, turbo, extra, soundMode, skipTitle: $('skipTitle').checked });
+const savePrefs = () => write('otterHaulPrefs', { bi, turbo, extra, soundMode, place: chosen, skipTitle: $('skipTitle').checked });
 function setBet(i) {
   bi = Math.max(0, Math.min(BETS.length - 1, i));
   clearWins();
@@ -58,13 +58,12 @@ function setBet(i) {
 
 $('mute').innerHTML = ICONS.sound;
 $('book').innerHTML = ICONS.log;
+$('map').innerHTML = ICONS.map;
 $('help').innerHTML = ICONS.info;
 $('fast').innerHTML = ICONS.turbo;
-// a close-up of the Captain on tall screens, all of him on wide ones
-document.querySelectorAll('#mascot, .hero').forEach(host => { host.innerHTML = actor('hero') + actor('captain'); alive.add(host); });
 [...$('floats').children].forEach(li => { li.innerHTML = pic('otter'); });
-for (let i = 0; i < 14; i++) {
-  const b = el('i'), size = 4 + Math.random() * 12;
+for (let i = 0; i < 28; i++) {
+  const b = el('i', i < 14 ? '' : 'flurry'), size = 4 + Math.random() * 12;
   b.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;animation-duration:${8 + Math.random() * 9}s;animation-delay:-${Math.random() * 16}s`;
   $('bubbles').append(b);
 }
@@ -196,7 +195,7 @@ function fillRules() {
     `<li>${pic(s, NAMES[s])}<p>${pays.map((p, i) => `<span><em>${i + 3}</em>${fmt(p * bet / LINES)}</span>`).reverse().join('')}</p></li>`).join('');
   $('fishPays').innerHTML = SPECIES.map(([id]) => {
     const values = FISH.map(f => f[0]).filter(v => speciesOf(v) === id);
-    return `<li data-fish="${id}">${pic(id)}<b>${NAMES[id]}</b><span>${[...new Set([values[0], values.at(-1)])].map(coins).join(' to ')}</span></li>`;
+    return `<li data-fish="${id}">${pic(dressed(id))}<b>${NAMES[dressed(id)]}</b><span>${[...new Set([values[0], values.at(-1)])].map(coins).join(' to ')}</span></li>`;
   }).join('');
   $('freeRules').innerHTML = [
     ['otter', `Every ${OTTERS_PER_LEVEL}th otter raises the tide: ${RETRIGGER} more free spins, and all fish then pay ×${MULT[1]}, then ×${MULT[2]}, then ×${MULT[3]}.`],
@@ -215,6 +214,7 @@ function fillRules() {
   $('notes').innerHTML = [
     'Line wins, fish and features are added together.',
     `Over a very long time the game pays back about ${RETURNS.play}% of what is bet, with or without the extra bet. Bought free spins pay back about ${RETURNS.bonus}%, and bought dives about ${RETURNS.dive}%.`,
+    'Every place to fish pays the same. Each has its own scenery, and a fish that lives nowhere else.',
     'Tap the reels or press Space to stop them early or to skip ahead.',
     'If you close the game in the middle of free spins or a dive, it carries on from there next time.',
     'Captain\'s orders and the daily chest pay extra coins on top of that.',

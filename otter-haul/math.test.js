@@ -337,3 +337,18 @@ test('every fish value has a species', () => {
     ['minnow', 'minnow', 'perch', 'perch', 'koi', 'koi', 'sturgeon', 'legend', 'leviathan']);
   assert.strictEqual(m.speciesOf(undefined), 'minnow');
 });
+
+test('places open with rank, and Winter Harbour also over Christmas', () => {
+  const july = new Date(2026, 6, 1), open = (id, done, now = july) => m.placeOpen(id, done, now);
+  const needs = id => m.RANKS[m.PLACES.find(p => p[0] === id)[2]][1];
+  assert.strictEqual(open('lagoon', 0), true);
+  for (const id of ['winter', 'volcano', 'city']) {
+    assert.strictEqual(open(id, needs(id) - 1), false);
+    assert.strictEqual(open(id, needs(id)), true);
+  }
+  assert.strictEqual(open('winter', 0, new Date(2026, 11, 24)), true);
+  assert.strictEqual(open('winter', 0, new Date(2027, 0, 6)), true);
+  assert.strictEqual(open('winter', 0, new Date(2027, 0, 7)), false);
+  assert.strictEqual(open('volcano', 0, new Date(2026, 11, 24)), false);
+  Object.keys(m.LOCAL_FISH).forEach(id => assert.ok(m.PLACES.some(p => p[0] === id)));
+});

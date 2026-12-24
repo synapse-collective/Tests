@@ -321,6 +321,14 @@ function countOrders(list, happened) {
   });
 }
 
+// Places to fish: [id, name, the rank that opens it]. They look and sound different and each has a fish of its
+// own, but every place pays the same. Winter Harbour is open to everyone over Christmas.
+const PLACES = [['lagoon', 'The Lagoon', 0], ['winter', 'Winter Harbour', 1], ['volcano', 'Volcano Cove', 2], ['city', 'Sunken City', 3]];
+const isChristmas = now => now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
+const placeOpen = (id, done, now) => (id === 'winter' && isChristmas(now)) || rankOf(done) >= PLACES.find(p => p[0] === id)[2];
+// The fish that takes the place of the golden pike there.
+const LOCAL_FISH = { winter: 'frost', volcano: 'ember', city: 'ghost' };
+
 // The daily chest grows for seven days in a row, then starts again. Days are 'YYYY-MM-DD'.
 const DAILY = [500, 750, 1000, 1500, 2000, 3000, 5000];
 const dayName = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -336,5 +344,5 @@ if (typeof module === 'object') {
     MULT, HIGH_MULT, BOOSTS, CARDS, POWERS, shuffle, pick, spinGrid, lineWin, evaluate, all, catchFish, freeSpinsFor, newBonus, pickCard, multsOf, crewOf, newBottles,
     twist, giant, bonusSpin, bonusStep, CAPTAIN_BONUS, TOP_FISH,
     SCATTERS, EXTRA_BET, EXTRA_SCATTERS, surprise, CHESTS, LIVES, MIN_DIVE, newDive, openChest, SPECIES, speciesOf,
-    STRIKES, ORDERS, RANKS, rankOf, newOrder, countOrders, DAILY, dayName, dailyStreak };
+    STRIKES, ORDERS, RANKS, rankOf, newOrder, countOrders, PLACES, isChristmas, placeOpen, LOCAL_FISH, DAILY, dayName, dailyStreak };
 }

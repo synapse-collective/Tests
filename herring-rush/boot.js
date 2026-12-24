@@ -5,7 +5,7 @@ const cutSheet = (texture, cols, n, w, h) => Array.from({ length: n }, (_, i) =>
 const HAVE = { frame: 'frame.webp', gull: 'gull.webp', net: 'net.webp', wave: 'wave.webp', symbols: 'symbols.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', ribbon: 'ribbon.webp', panel: 'panel.webp' };
 const LATER = { keg: 'keg.webp', stick: 'stick.webp', giants: 'giant.webp', booms: 'boom.jpg', pile: 'pile.webp' };
 // On the three Christmas days Mags wears a Santa hat.
-if (isGiftDay()) { HAVE.mags = 'mags_santa.webp'; document.querySelector('#splash .hero').src = 'img/mags_title_santa.webp'; }
+if (isGiftDay()) { HAVE.mags = 'mags_santa.webp'; HAVE.santa = 'skipper_santa.webp'; document.querySelector('#splash .hero').src = 'img/mags_title_santa.webp'; }
 let restReady;
 async function load() {
   harbour = save.jobs.place;
@@ -24,6 +24,7 @@ async function load() {
   await Promise.all(jobs.map(j => j().then(step)));
   paintShapes();
   tex.sym = Object.fromEntries(Object.entries(SHEET).map(([k, [x, y]]) => [k, new PIXI.Texture({ source: tex.symbols.source, frame: new PIXI.Rectangle(x * TILE, y * TILE, TILE, TILE) })]));
+  if (tex.santa) tex.sym.skipper = tex.santa;
   tex.plate = cutSheet(tex.tiles, 6, 6, TILE, TILE);
   plays.mags = cutSheet(tex.mags, 8, 48, 480, 526);
   buildStage();
@@ -41,7 +42,7 @@ async function loadRest(wide) {
   audio.load(tuneOf(harbour)); audio.load('air');
   SAMPLES.forEach(audio.load);
   await Promise.all([get('sea' + SIDES[wide] + '.jpg', t => putPicture('sea', wide, 'sea', t)), ...Object.entries(LATER).map(([k, f]) => get(f, t => { tex[k] = t; })),
-    ...Object.keys(PLAYS).map(k => get(k + '_play.webp', t => { plays[k] = cutSheet(t, PLAYS[k].cols, PLAYS[k].n, 200, 200); }))]);
+    ...Object.keys(PLAYS).map(k => get(k + (k === 'skipper' && isGiftDay() ? '_play_santa.webp' : '_play.webp'), t => { plays[k] = cutSheet(t, PLAYS[k].cols, PLAYS[k].n, 200, 200); }))]);
   if (tex.giants) tex.giant = cutSheet(tex.giants, 2, 2, TILE * 2, TILE * 2);
   if (tex.booms) tex.boom = cutSheet(tex.booms, 4, 6, 256, 256);
   audio.load('sea');

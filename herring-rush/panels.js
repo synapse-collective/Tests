@@ -143,7 +143,7 @@ $('auto').onclick = () => {
   openPanel('Autoplay', `<h3>Spins</h3>${pickOne('spins', [10, 25, 50, 100, 250, 500].map(n => [n, n]), 25)}
     <h3>Stop if I lose</h3>${pickOne('loss', [[0, 'Off'], ...[10, 25, 100].map(k => [k * c, short(k * c)])], 0)}
     <h3>Stop on a win of</h3>${pickOne('gain', [[0, 'Off'], ...[10, 50, 200].map(k => [k * bet(), short(k * bet())])], 0)}
-    <p>It always stops for free games and the harbour bell. Tap the big button to stop it yourself.</p><button class="cta" id="autoGo">Start</button>`);
+    <p>It always stops for free games and the harbour bell. Tap the big button to stop it yourself.</p><div id="autoFoot"><button class="cta" id="autoGo">Start</button></div>`);
   each('.chips button', b => { [...b.parentNode.children].forEach(o => o.setAttribute('aria-pressed', o === b)); });
   const chosen = id => +$(id).querySelector('[aria-pressed=true]').dataset.v;
   $('autoGo').onclick = () => { const n = chosen('spins'), limits = { loss: chosen('loss'), win: chosen('gain') }; panel.close(); autoplay(n, limits); };

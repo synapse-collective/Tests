@@ -331,5 +331,7 @@ body:not(.keys) :focus-visible { outline: none; }
 @media (min-aspect-ratio: 5/4) and (min-width: 1100px) and (min-height: 700px) { #award > *, #panel { zoom: 1.2; } #panel { max-height: 78dvh; } }
 @media (min-aspect-ratio: 5/4) and (min-width: 1500px) and (min-height: 820px) { #award > *, #panel { zoom: 1.4; } #panel { max-height: 67dvh; } }
 @media (min-aspect-ratio: 5/4) and (min-height: 880px) { #choose > * { zoom: 1.1; } }
-@media (min-aspect-ratio: 5/4) and (min-height: 1060px) { #choose > * { zoom: 1.35; } }
+@media (min-aspect-ratio: 5/4) and (min-height: 1060px) { #choose > * { zoom: 1.35; } #choose .card { width: 200px; } }
+@media (min-aspect-ratio: 5/4) { #spins button { flex-basis: calc(16.6% - 9px); } #sheet:has(#autoFoot) { padding-bottom: 0; mask: linear-gradient(#0000, #000 12px); -webkit-mask: linear-gradient(#0000, #000 12px); } #autoFoot { position: sticky; bottom: -1px; z-index: 2; display: grid; justify-items: center; padding: 16px 0 4px; background: linear-gradient(#0f1f4200, #0f1f42 16px); } #sheet #autoGo { min-height: 50px; font-size: 26px; margin: 0; } }
+@media (min-aspect-ratio: 5/4) and (max-height: 500px) { #sheet:has(#autoFoot) { gap: 6px; padding-top: 4px; } #autoFoot { padding: 10px 0 0; } #sheet #autoGo { min-height: 42px; font-size: 22px; border-width: 15px; } }
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) { #award:has(#awardFish:not([hidden])) #awardPic { display: none; } }

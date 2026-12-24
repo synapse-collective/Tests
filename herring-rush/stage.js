@@ -863,6 +863,28 @@ async function flyCoin(from, to) {
   });
   s.destroy();
 }
+// Free games are won: the grid goes dark and the lighthouses light up one by one, then shine together.
+async function lightUp(each) {
+  const lit = [...syms.values()].filter(s => s.cell.s === 'light').sort((a, b) => a.x - b.x);
+  if (!lit.length) return;
+  syms.forEach(s => { tween(s, { alpha: lit.includes(s) ? 1 : .22 }, 220); });
+  await wait(200);
+  const rays = [];
+  for (const [i, s] of lit.entries()) {
+    const r = L.cells.addChild(new PIXI.Sprite(tex.rays));
+    r.anchor.set(.5); r.position.set(s.x, s.y); r.width = r.height = UNIT * 3; r.tint = 0xffd873; r.blendMode = 'add'; r.alpha = 0;
+    rays.push(r);
+    tween(r, { alpha: .8 }, 200);
+    L.cells.addChild(s);
+    each?.(i);
+    sparkle(s, 14, 0xffe28a);
+    perform(s, 1100);
+    await tween(s, { 'scale.x': 1.35, 'scale.y': 1.35 }, 260, ease.back);
+  }
+  await run(850, t => rays.forEach((r, i) => { r.rotation = t * (i % 2 ? -.7 : .7); r.alpha = .8 + .2 * Math.sin(t * 20); }));
+  rays.forEach(r => { tween(r, { alpha: 0 }, 260).then(() => r.destroy()); });
+  syms.forEach(s => { tween(s, { alpha: 1, 'scale.x': 1, 'scale.y': 1 }, 260); });
+}
 // One skipper reels in every fish. `count` hears of each one. The total then flies to `meter`, and `bank` is called as it gets there.
 async function haulIn(g, haul, fish, last, count, tickSound, meter, bank) {
   const me = symAt(g, haul.c, haul.r), to = at(haul.c, haul.r);

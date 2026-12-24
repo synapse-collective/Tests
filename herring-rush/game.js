@@ -173,7 +173,7 @@ async function actOut(result, start) {
       cheer(true);
       for (const [i, h] of step.hauls.entries()) {
         if (h.gold) { sfx.trigger(); await perform(symAt(g, h.c, h.r)); await pickBarrel(h.by); }
-        say(h.gold ? `Golden skipper: the whole catch ×${h.by}` : step.hauls.length > 1 ? `Skipper ${i + 1} of ${step.hauls.length} reels them in` : 'Reel them in!');
+        say(h.gold ? `The golden catch: ×${h.by}` : step.hauls.length > 1 ? `Skipper ${i + 1} of ${step.hauls.length} reels them in` : 'Reel them in!');
         sfx.reel();
         await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.kind), sfx.fish, onGrid('bar'), () => { add(h.amount); sfx.coin(); $('win').animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], 300); });
       }
@@ -251,7 +251,7 @@ async function spin() {
   if (!save.only && !result.spins && result.lights) { const fed = feedLamp(result.grid, had, lamp.full); if (lamp.full) await fed; }
   clock.rate = 1;
   if (win >= 15 * b) await celebrate(win / b, win);
-  else if (result.spins) say(`${result.spins} free games`);
+  else if (result.spins) say(`${result.lights} lighthouses: ${result.spins} free games!`);
   else if (lamp.full) say('The lamp is full: free games!');
   else if (!win) say(result.lights === 2 ? 'So close: two lighthouses' : 'No win this time');
   waiting = bell?.prize || 0;
@@ -346,8 +346,8 @@ async function roll(change) {
 async function freeGames(resumed) {
   const { b, bet: stake } = save.round;
   audio.duck(true);
+  if (!resumed) await lightUp(sfx.light);
   sfx.trigger();
-  if (!resumed) syms.forEach(s => { if (s.cell.s === 'light') perform(s, 1200); });
   const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
   await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: String(b.left - extra),
     say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });

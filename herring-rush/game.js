@@ -370,6 +370,13 @@ function setOut(spins, level) {
   return { ...newFree(spins, level, win), others: rest, shut: true };
 }
 const FACES = i => `img/pic/${fishPic(i)}.webp`;
+// What the trip has caught so far, kept with the round: how many of each kind, the giant last.
+function countFish(b, result) {
+  const catchStep = result.steps.find(x => x.type === 'catch');
+  if (!catchStep) return;
+  b.fish ||= [...FISH, 'giant'].map(() => 0);
+  for (const [c, r] of catchStep.fish) { const x = catchStep.grid[c][r]; b.fish[x.giant ? FISH.length : x.kind]++; }
+}
 function paintLeft(n) {
   $('left').textContent = n || 'Last';
   $('left').nextElementSibling.textContent = n > 1 ? 'free games left' : n ? 'free game left' : 'free game';
@@ -422,6 +429,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   while (b.left > 0) {
     const was = b.won, level = b.level, crew = b.crew, result = playSpin('free', rand, b);
     const { win, up } = freeStep(b, result), jobsDone = countJobs(save.jobs, result);
+    countFish(b, result);
     keep();
     clock.rate = save.turbo ? 1.7 : 1;
     setTide(0);
@@ -470,7 +478,8 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   audio.duck(true);
   if (b.won >= 15) await celebrate(b.won, total);
   if (b.won >= 15) speak('trip', .3);
-  await award({ pic: 'img/net.webp', title: 'The catch is in', big: b.won >= 15 ? num(total) : total, say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9 });
+  await award({ pic: 'img/net.webp', title: 'The catch is in', big: b.won >= 15 ? num(total) : total, say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9,
+    fish: (b.fish || []).map((n, kind) => [kind, n]).filter(x => x[1]).slice(-5).reverse() });
   await roll(() => { setScene('day', true); $('lamp').hidden = false; $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); audio.air(harbour); });
   audio.duck(false);
   waiting = 0;
@@ -500,7 +509,7 @@ async function banner(title, sub, pic) {
 // ---- full-screen moments made of page parts
 // Shows a prize and waits for the button, or for `after` seconds.
 // `big` as a number counts up; as text it just stands there.
-function award({ pic, title, big, say: text, go, after }) {
+function award({ pic, title, big, say: text, go, after, fish }) {
   $('awardPic').src = pic;
   $('awardTitle').textContent = title;
   const total = typeof big === 'number' && big, from = performance.now();
@@ -512,6 +521,8 @@ function award({ pic, title, big, say: text, go, after }) {
   };
   if (total) count(from); else $('awardBig').textContent = big;
   $('awardSay').textContent = text;
+  $('awardFish').hidden = !fish?.length;
+  $('awardFish').innerHTML = (fish || []).map(([kind, n], i) => `<li style="animation-delay:${.5 + i * .13}s"><img src="${FISH[kind] ? FACES(kind) : 'img/pic/giant.webp'}" alt="${FISH[kind]?.[0] || 'giant tuna'}"><b>×${num(n)}</b></li>`).join('');
   $('awardGo').textContent = go;
   $('award').hidden = false;
   $('awardGo').focus({ preventScroll: true });

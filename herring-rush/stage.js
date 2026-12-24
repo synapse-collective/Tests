@@ -529,12 +529,35 @@ function perform(s, ms = 900) {
     return run(ms, t => { if (!a.destroyed) a.texture = plays[name][Math.min(p.n - 1, Math.floor(t * p.n))]; })
       .then(() => { if (!s.destroyed) { a.destroy(); s.pic.visible = true; s.acting = false; } });
   }
+  const act = ACTS[s.cell.s] || ACTS.hop, { pic } = s, y = pic.y, lit = new PIXI.Sprite(pic.texture);
+  lit.anchor.set(.5); lit.blendMode = 'add';
+  s.addChildAt(lit, s.getChildIndex(pic) + 1);
   return run(ms * .8, t => {
     if (s.destroyed) return;
-    s.pic.scale.set(k * (1 + .16 * Math.sin(t * Math.PI)));
-    s.pic.rotation = Math.sin(t * Math.PI * 4) * .12 * (1 - t);
-  }).then(() => { s.acting = false; });
+    const up = Math.sin(t * Math.PI);
+    act(pic, t, up, k, y);
+    lit.position.copyFrom(pic.position); lit.scale.copyFrom(pic.scale); lit.skew.copyFrom(pic.skew); lit.rotation = pic.rotation;
+    lit.alpha = .5 * pic.alpha * Math.max(0, Math.sin(Math.min(1, t * 1.8) * Math.PI));
+  }).then(() => {
+    if (s.destroyed) return;
+    lit.destroy();
+    pic.scale.set(k); pic.rotation = 0; pic.skew.set(0); pic.y = y;
+    s.acting = false;
+  });
 }
+// How the symbols without frames of their own move: t runs from 0 to 1, up rises and falls, k is the resting size, y the resting height.
+const ACTS = {
+  hop(pic, t, up, k, y) { // letters crouch, jump and land
+    const jump = Math.max(0, Math.sin((t - .18) / .5 * Math.PI)) * (t < .68), squash = (t < .18 ? Math.sin(t / .18 * Math.PI) : t > .68 ? Math.sin((t - .68) / .32 * Math.PI) * .7 : 0) * .16;
+    pic.y = y - jump * 11 + squash * 34;
+    pic.scale.set(k * (1 + squash + jump * .06), k * (1 - squash + jump * .1));
+    pic.rotation = Math.sin(t * Math.PI * 4) * .06 * (1 - t);
+  },
+  ring(pic, t, up, k) { pic.rotation = ease.inOut(t) * Math.PI * 2; pic.scale.set(k * (1 + .14 * up)); },
+  reel(pic, t, up, k) { pic.rotation = Math.sin(t * 46) * .09 * up; pic.scale.set(k * (1 + .15 * up)); },
+  fish(pic, t, up, k) { pic.skew.y = Math.sin(t * 24) * .17 * up; pic.rotation = Math.sin(t * 12) * .14 * up; pic.scale.set(k * (1 + .2 * up)); },
+  light(pic, t, up, k) { pic.scale.set(k * (1 + .14 * up)); }
+};
 // Between spins now and then somebody on the grid moves.
 function fidget() {
   const cast = [...syms.values()].filter(s => !s.acting && (plays[s.cell.s] || s.cell.s === 'fish' || s.cell.s === 'light' || s.cell.s === 'bait'));

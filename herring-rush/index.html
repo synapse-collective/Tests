@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2540">
+<title>Herring Rush</title>
+<link rel="icon" href="img/icon180.png">
+<link rel="apple-touch-icon" href="img/icon180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Herring Rush">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="claude:search" content="A harbour fishing slot game played with pretend coins. Blocks of five or more matching symbols pay on a six by five grid and tumble away; Mags the skipper reels in the value of every fish in view, three lighthouses start free games where the smallest fish keep growing, and a ringing bell opens the harbour pots. A casino-style cluster slot machine with painted art, music, autoplay, a card gamble and a catch book.">
+<link rel="preload" href="fonts/passion-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="load" role="status">
+ <img src="img/logo.webp" alt="Herring Rush" width="900" height="557">
+ <div class="track"><i id="loaded"></i></div>
+ <p id="loadSay">Casting off</p>
+</div>
+
+<main id="game" inert>
+ <h1 class="hide">Herring Rush</h1>
+ <section id="crest">
+  <button id="menu" class="icon" aria-label="Menu"></button>
+  <button id="pots" aria-label="Harbour pots"></button>
+  <button id="mute" class="icon" aria-label="Sound"></button>
+ </section>
+ <section id="hero">
+  <div id="logo"></div>
+  <button id="jobs" aria-label="Harbour jobs"><img src="img/note.webp" alt=""><span>Jobs</span><b id="jobsDone"></b></button>
+  <div id="trip" hidden>
+   <div class="left"><b id="left">10</b><span>free games left</span></div>
+   <ol id="crew" aria-label="Skippers towards the next bigger fish"><li></li><li></li><li></li><li></li></ol>
+   <div id="keg" aria-label="Powder keg"><img src="img/keg.webp" alt=""><span id="sticks"></span></div>
+   <p id="least"><img id="leastPic" alt=""><span id="leastSay"></span></p>
+  </div>
+ </section>
+ <div id="tide"><i id="tideFill"></i><p id="notice" role="status" hidden></p><div id="find" role="status" hidden><img alt=""><strong></strong><span></span></div><div id="pays" role="status" hidden></div></div>
+ <section id="well" role="img" aria-label="The grid"></section>
+ <div id="bar"><button id="lamp"><img src="img/pic/light.webp" alt=""><b id="oil">0</b></button><p id="winBox"><span>Win</span> <b id="win">0</b></p><p id="info" role="status">Good luck</p><button id="gambleGo" hidden>Gamble</button></div>
+ <section id="deck" aria-label="Controls">
+  <button id="boosts" class="knob" aria-label="Boosts and free games"><i></i><span>Boosts</span></button>
+  <button id="fast" class="knob" aria-pressed="false" aria-label="Turbo"><i></i><span>Turbo</span></button>
+  <button id="spin" aria-label="Spin"><img src="img/ring.webp" alt=""><i></i><span id="spinSay"></span></button>
+  <button id="auto" class="knob" aria-label="Autoplay"><i></i><span>Auto</span></button>
+  <button id="rules" class="knob" aria-label="Rules and pays"><i></i><span>Rules</span></button>
+  <div id="purse">
+   <p id="balBox"><span>Coins</span><b id="bal">0</b></p>
+   <button id="less" class="step" aria-label="Lower bet"></button>
+   <button id="betBox" aria-label="Choose your bet"><span id="betSay">Bet</span><b id="bet">100</b></button>
+   <button id="more" class="step" aria-label="Raise bet"></button>
+  </div>
+ </section>
+</main>
+
+<div id="splash" class="cover loading" hidden>
+ <div class="scene" aria-hidden="true"><img class="hero" src="img/mags_title.webp" alt=""><i></i></div>
+ <img class="logo" src="img/logo.webp" alt="Herring Rush">
+ <ul>
+  <li><img src="img/pic/skipper.webp" alt=""><b>Mags catches</b><span>Every fish in view, on any spin</span></li>
+  <li><img src="img/pic/light.webp" alt=""><b>Free games</b><span>3 lighthouses, and the fish keep growing</span></li>
+  <li><img src="img/pic/herring.webp" alt=""><b>Herring rush</b><span>A shoal fills the grid and brings Mags</span></li>
+ </ul>
+ <button id="go" class="cta">Play</button>
+ <div class="track" role="progressbar" aria-label="Loading"><i id="loading"></i></div>
+ <small>Play coins only. No real money and no prizes.</small>
+</div>
+
+<div id="award" class="cover" role="dialog" aria-modal="true" aria-labelledby="awardTitle" hidden>
+ <img id="awardPic" alt="">
+ <h2 id="awardTitle"></h2>
+ <b id="awardBig"></b>
+ <ul id="awardFish" aria-label="Fish caught" hidden></ul>
+ <p id="awardSay"></p>
+ <button id="awardGo" class="cta"></button>
+</div>
+
+<div id="choose" class="cover" role="dialog" aria-modal="true" aria-labelledby="chooseTitle" hidden>
+ <div class="sign">
+  <h2 id="chooseTitle"></h2>
+  <p id="chooseSay" role="status"></p>
+  <div id="chooseRow"></div>
+ </div>
+</div>
+
+<div id="roll" aria-hidden="true" hidden><i></i></div>
+
+<dialog id="panel" aria-labelledby="panelTitle">
+ <header><h2 id="panelTitle"></h2><form method="dialog"><button aria-label="Close">×</button></form></header>
+ <nav id="tabs" role="tablist" hidden></nav>
+ <div id="sheet"></div>
+</dialog>
+
+<script src="lib/pixi.min.js"></script>
+<script src="lib/unsafe-eval.min.js"></script>
+<script src="math.js"></script>
+<script src="jobs.js"></script>
+<script src="stage.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script src="panels.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>

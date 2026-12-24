@@ -1,0 +1,5 @@
+{
+  "name": "Herring Rush", "short_name": "Herring Rush", "description": "A harbour fishing slot played with pretend coins.",
+  "start_url": "./index.html", "scope": "./", "display": "fullscreen", "background_color": "#0b2540", "theme_color": "#0b2540",
+  "icons": [{ "src": "img/icon.png", "sizes": "512x512", "type": "image/png" }, { "src": "img/icon180.png", "sizes": "180x180", "type": "image/png" }]
+}

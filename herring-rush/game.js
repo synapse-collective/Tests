@@ -253,7 +253,7 @@ const noteOf = r => {
 // ---- the best spins, kept whole so they can be watched again
 const BEST = KEY + 'Best', BEST_ROWS = 5, BEST_FROM = 10; // spins that paid at least this many times the bet
 let bests = [];
-try { const old = JSON.parse(localStorage.getItem(BEST)); if (Array.isArray(old)) bests = old.filter(x => x.steps?.length && x.won > 0 && x.bet > 0).slice(0, BEST_ROWS); } catch { /* none kept */ }
+try { const old = JSON.parse(localStorage.getItem(BEST)); if (Array.isArray(old)) bests = old.filter(x => x.steps?.length && x.steps.every(s => s.grid?.length === COLS && s.grid.every(col => col.length === ROWS)) && x.won > 0 && x.bet > 0).slice(0, BEST_ROWS); } catch { /* none kept */ }
 const storeBests = () => { try { localStorage.setItem(BEST, JSON.stringify(bests)); } catch { /* nothing to be done */ } };
 function keepBest(result, stake, level) {
   if (result.won < BEST_FROM || (bests.length === BEST_ROWS && result.won <= bests.at(-1).won)) return;
@@ -268,15 +268,19 @@ async function watch(best) {
   ui();
   const was = grid.shown, sea = best.mode === 'free';
   replay = best;
-  $('game').classList.add('again');
-  $('jobs').children[1].textContent = 'Replay';
-  if (sea) await roll(() => { setScene('sea', true); audio.play('sea'); audio.air('sea'); });
-  setWin(0);
-  setTide(0);
-  sfx.spin();
-  await act({ ...best, grid: best.steps.at(-1).grid }, 0);
-  setWin(Math.round(best.won * best.bet));
-  if (best.won >= 15) await celebrate(best.won, Math.round(best.won * best.bet)); else await niceWin(Math.round(best.won * best.bet));
+  try {
+    $('game').classList.add('again');
+    $('jobs').children[1].textContent = 'Replay';
+    if (sea) await roll(() => { setScene('sea', true); audio.play('sea'); audio.air('sea'); });
+    setWin(0);
+    setTide(0);
+    clock.rate = 1;
+    sfx.spin();
+    await act({ ...best, grid: best.steps.at(-1).grid }, 0);
+    setWin(Math.round(best.won * best.bet));
+    clock.rate = 1;
+    if (best.won >= 15) await celebrate(best.won, Math.round(best.won * best.bet)); else await niceWin(Math.round(best.won * best.bet));
+  } catch (e) { console.error(e); bests = bests.filter(x => x !== best); storeBests(); } // kept by an older version and no longer playable
   if (sea) await roll(() => { setScene('day', true); audio.play(tuneOf(harbour)); audio.air(harbour); });
   replay = null;
   $('game').classList.remove('again');
@@ -525,7 +529,8 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
     paintKeg(keg = b.keg);
     tellJobs(jobsDone);
     clock.rate = 1;
-    if (win >= 25) await celebrate(win, Math.round(win * stake));
+    if (!b.left && b.won >= 15) await wait(500); // the whole trip is about to be celebrated
+    else if (win >= 25) await celebrate(win, Math.round(win * stake));
     else if (win >= 8) await niceWin(Math.round(win * stake));
     await wait(save.turbo ? 150 : 420);
   }

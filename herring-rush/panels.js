@@ -51,7 +51,7 @@ const PAGES = {
     ${li('bait', 'Bait bucket', 'If a skipper is there to catch, it adds 1 to 5 times your bet to every fish first.')}
     ${li('giant', 'Giant tuna', `Once a skipper is aboard, a giant may leap out and land on four symbols. It is one fish, worth ${GIANTS[0][0]} to ${GIANTS.at(-1)[0]} times your bet, and counts as four squares in a shoal.`)}</ul>
     <h3>The tide</h3><p>Every symbol you win in a spin raises the tide along the top of the grid. ${TIDE[0][0]} bring in a shoal of fish, ${TIDE[1][0]} a bait bucket and ${TIDE[2][0]} a skipper.</p>
-    <h3>Free games</h3><p>Skippers and fish land more often. Every ${CREW} skippers turn the smallest fish into the next size up and add ${MORE} games, until every fish pays at least ${FISH[TOP_LEVEL][1]}× your bet. If ${PATIENCE} free games pass without a skipper, Mags climbs aboard in the next one that has a fish in view. Lighthouses don't land in free games.</p>
+    <h3>Free games</h3><p>Skippers and fish land more often. Every ${CREW} skippers turn the smallest fish into the next size up and add ${MORE} games, until every fish pays at least ${FISH[TOP_LEVEL][1]}× your bet. If ${PATIENCE} free games pass without a skipper, Mags climbs aboard in the next one that has a fish in view. The last game ends in a herring rush, with a skipper there to catch it. Lighthouses don't land in free games.</p>
     <ul><li class="sym"><img src="img/bottle.webp" alt=""><p><b>Message in a bottle.</b> Before the first free game you open one of three bottles. One of five things is inside, and it lasts for the whole round: ${BOTTLE_GAMES} more games, fish that start one size bigger, bait buckets ${BOTTLE_MORE.bait} times as often, ${BOTTLE_CREW} skippers instead of ${CREW} for bigger fish, or a quarter more skippers. What you get is drawn before you pick.</p></li>
     <li class="sym"><img src="img/keg.webp" alt=""><p><b>Powder keg.</b> In free games, every winning block with a two by two square in it adds a stick of dynamite, up to ${KEG}. The next skipper aboard sets it off, and each stick turns up to ${KEG_FISH} symbols into fish.</p></li></ul>
     <h3>The harbour pots</h3><p>On any spin the bell can ring, about once in ${Math.round(1 / BELL)}. Turn barrels until three boats match and win that pot. The pots grow with every spin you play. The winner is drawn before your first barrel. The bell never rings in Fish only.</p>
@@ -172,7 +172,7 @@ $('boosts').onclick = () => {
     }
   });
 };
-const EXTRA_SAY = 'about twice';
+const EXTRA_SAY = 'more than twice';
 function outOfCoins() {
   const poor = save.bal < BETS[0] * 50;
   openPanel('Not enough coins', poor ? `<p>The harbour master stands you ${num(REFILL)} coins to get going again.</p><button class="cta" id="refill">Take the coins</button>` : `<p>That spin costs ${num(cost())} and you have ${num(save.bal)}. Lower your bet or turn off a boost.</p><button class="cta" id="lower">Change bet</button>`);

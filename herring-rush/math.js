@@ -30,21 +30,21 @@ const TOP_LEVEL = 6; // at the top every fish is a 50x tuna, or the king
 // How often each symbol lands, by way of playing.
 const WEIGHTS = {
   base: { puffin: 7, lobster: 9, reel: 11, ring: 13, ace: 16, king: 18, queen: 20, fish: 4, skipper: .1, light: .75 },
-  free: { puffin: 7, lobster: 9, reel: 11, ring: 13, ace: 16, king: 18, queen: 20, fish: 6, skipper: .43, bait: .3 },
-  only: { water: 77, fish: 14, skipper: 1.35, light: 1.5 }
+  free: { puffin: 7, lobster: 9, reel: 11, ring: 13, ace: 16, king: 18, queen: 20, fish: 5, skipper: .235, bait: .3 },
+  only: { water: 77, fish: 14, skipper: 1.35, light: 1.46 }
 };
 const CLUMP = .1; // how often a symbol lands as a copy of the one below it or beside it
 const GOLD = { base: .05, free: .1, only: .08 };                         // how many skippers are golden
 const MULTS = [[2, 50], [3, 28], [5, 15], [10, 7]];                      // what a golden skipper multiplies by
 const TURN = { base: .06, free: .05 };                                    // swept copies that turn into fish
 const TIDE = [[15, 'shoal'], [24, 'bait'], [36, 'skipper']];             // symbols won in one spin that raise the tide
-const BEAM = .0056, CLIMB = { base: 0, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
+const BEAM = .003, CLIMB = { base: 0, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
 // A giant tuna, two squares by two, may surface once a skipper is aboard. [value, how often]
 const GIANT = { base: .028, free: .024, only: .02 }, GIANTS = [[10, 48], [15, 28], [25, 16], [50, 7], [100, 1]];
-const CAST = { base: .038, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
-const RUSH = { base: .003, free: 0, only: 0 }, RUSH_FISH = [6, 9]; // a herring rush fills this many squares with fish and brings a skipper
+const CAST = { base: .033, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
+const RUSH = { base: .003, free: 0, only: 0 }, RUSH_FISH = [6, 9], LAST_FISH = [4, 6]; // a herring rush fills this many squares with fish and brings a skipper. The last game of a free round always has one
 const PATIENCE = 4; // free games without a skipper before one is sure to climb aboard
-const LAMP = 80; // lighthouses that fill the lamp, which then starts free games
+const LAMP = 90; // lighthouses that fill the lamp, which then starts free games
 const FREE = { 3: 10, 4: 15, 5: 20, 6: 30 }, CREW = 4, MORE = 5;
 
 // Before the free games one of three bottles is opened. [id, how often, ...]
@@ -55,10 +55,10 @@ const BOTTLE_GAMES = 5, BOTTLE_CREW = 3, BOTTLE_MORE = { bait: 4, skipper: 1.25 
 const KEG = 5, KEG_FISH = 2;
 
 // Other ways to stake. The extra bet makes lighthouses more common; Fish only plays on open water.
-const EXTRA = { cost: 1.5, light: 1.75 }, ONLY_COST = 4.4;
-const BUY = { free: 60, super: 150 }, SUPER_LEVEL = 2;
+const EXTRA = { cost: 1.5, light: 1.68 }, ONLY_COST = 4.4;
+const BUY = { free: 75, super: 195 }, SUPER_LEVEL = 2;
 // What each way of playing pays back in the long run, in percent. Measured with sim.js.
-const RETURNS = { play: 98, extra: 97, only: 96, free: 96, super: 98 };
+const RETURNS = { play: 98, extra: 97, only: 95, free: 97, super: 96 };
 
 function pick(list, rand, w = x => x[1]) {
   let t = rand() * list.reduce((a, x) => a + w(x), 0);
@@ -189,8 +189,10 @@ function playSpin(mode, rand, ctx = {}) {
     if (rescued) break;
     rescued = true;
     // The herring rush: a shoal storms in with a skipper behind it.
-    if (rand() < RUSH[mode]) {
-      const cells = swap(grid, between(...RUSH_FISH, rand), fish, rand), who = swap(grid, 1, () => newSkipper(mode, rand), rand);
+    const last = mode === 'free' && ctx.left === 1 && !ctx.ended;
+    if (last || rand() < RUSH[mode]) {
+      const cells = swap(grid, between(...(last ? LAST_FISH : RUSH_FISH), rand), fish, rand);
+      const who = last && all(grid, 'skipper').length ? [] : swap(grid, 1, () => newSkipper(mode, rand), rand);
       step('rush', { cells, who });
     }
     // The beam: one or two lighthouses may light up enough others to start the free games.
@@ -245,7 +247,7 @@ function playSpin(mode, rand, ctx = {}) {
     won += best.x.v;
     step('cast', { at: [best.c, best.r], total: best.x.v });
   }
-  return { mode, steps, grid, won: Math.min(CAP, round(won)), caught, lights, spins: FREE[Math.min(6, lights)] || 0, skippers: crew.length, swept, keg };
+  return { mode, steps, grid, won: Math.min(CAP, round(won)), caught, lights, spins: FREE[Math.min(6, lights)] || 0, skippers: crew.length, swept, keg, last: mode === 'free' && ctx.left === 1 };
 }
 const round = x => Math.round(x * 100) / 100;
 
@@ -283,6 +285,7 @@ function freeStep(b, spin) {
     up.push(b.level);
   }
   if (b.won >= CAP) b.left = 0;
+  b.ended ||= !!spin.last;
   return { win, up };
 }
 
@@ -305,6 +308,6 @@ function gamble(guess, rand) {
 }
 
 if (typeof module === 'object') {
-  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, RUSH, RUSH_FISH, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
+  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, RUSH, RUSH_FISH, LAST_FISH, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
     pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, newBottles, crewOf, BOTTLES, KEG, KEG_FISH, hasSquare, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
 }

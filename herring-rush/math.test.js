@@ -91,7 +91,7 @@ test('the keg gains a stick from each square block and only goes up with a skipp
   assert.ok(!m.hasSquare([[0, 0], [0, 1], [0, 2], [0, 3], [1, 3]]));
   const rand = seeded(13);
   let bangs = 0;
-  for (let i = 0; i < 8000; i++) {
+  for (let i = 0; i < 16000; i++) {
     const before = i % 4, s = m.playSpin('free', rand, { level: 1, keg: before });
     let sticks = before;
     for (const x of s.steps) {
@@ -152,7 +152,7 @@ test('after four free games without a skipper, one is sure to come once a fish i
     if (spin.skippers) seen++;
     else assert.ok(!spin.grid.flat().some(x => x.s === 'fish'));
   }
-  assert.ok(seen > 340, seen);
+  assert.ok(seen > 300, seen);
   const b = m.newFree(10);
   m.freeStep(b, { won: 0, skippers: 0 });
   m.freeStep(b, { won: 0, skippers: 0 });
@@ -196,6 +196,20 @@ test('a herring rush always brings a catch', () => {
     assert.ok(s.caught >= x.cells.length, `${s.caught} caught`);
   }
   assert.ok(seen > 80, `${seen} rushes`);
+});
+test('the last free game ends in one herring rush, with a skipper aboard to catch it', () => {
+  const rand = seeded(21);
+  for (let i = 0; i < 1500; i++) {
+    const b = m.newFree(5, i % 3, 'games');
+    let rushes = 0;
+    while (b.left > 0) {
+      const last = b.left === 1 && !b.ended, s = m.playSpin('free', rand, b), x = s.steps.find(y => y.type === 'rush');
+      assert.strictEqual(!!x, last);
+      if (x) { rushes++; assert.ok(s.caught >= x.cells.length && s.skippers >= 1); }
+      m.freeStep(b, s);
+    }
+    assert.strictEqual(rushes, 1);
+  }
 });
 test('Mags only casts on ordinary spins with fish in view and no skipper, and lands the best fish', () => {
   const rand = seeded(9);

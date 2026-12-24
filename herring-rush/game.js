@@ -8,7 +8,7 @@ const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
 const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, musicVol: 70, effectsVol: 70, seen: false,
-  grown: POTS.map(() => 0), lamp: BETS.map(() => 55), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
+  grown: POTS.map(() => 0), lamp: BETS.map(() => LAMP - 25), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
@@ -156,11 +156,10 @@ async function actOut(result, start) {
       if (step.what === 'skipper') { say('Spring tide: a skipper comes aboard'); sfx.reel(); await climbAboard(before, g, step.cells[0]); }
     } else if (step.type === 'rush') {
       const [who] = step.who, mid = g.map(col => [...col]);
-      mid[who[0]][who[1]] = before[who[0]][who[1]]; // she comes once the shoal is through
+      if (who) mid[who[0]][who[1]] = before[who[0]][who[1]]; // she comes once the shoal is through
       say('Herring rush!'); sfx.rush(); cheer(true);
       await herringRush(before, mid, step.cells);
-      sfx.reel();
-      await climbAboard(mid, g, who);
+      if (who) { sfx.reel(); await climbAboard(mid, g, who); }
     } else if (step.type === 'beam') {
       say('The beam is searching…'); sfx.tense(); await sweepBeam(before, g, step.cells);
     } else if (step.type === 'keg') {
@@ -368,8 +367,12 @@ function setOut(spins, level) {
   return { ...newFree(spins, level, win), others: rest, shut: true };
 }
 const FACES = i => `img/pic/${fishPic(i)}.webp`;
+function paintLeft(n) {
+  $('left').textContent = n || 'Last';
+  $('left').nextElementSibling.textContent = n > 1 ? 'free games left' : n ? 'free game left' : 'free game';
+}
 function paintTrip(b, now) {
-  $('left').textContent = b.left;
+  paintLeft(b.left);
   $('crew').lastElementChild.hidden = crewOf(b) < CREW;
   [...$('crew').children].forEach((li, i) => { li.classList.toggle('on', i < b.crew); li.classList.toggle('now', i === now); });
   $('leastPic').src = FACES(b.level);
@@ -404,7 +407,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   sfx.trigger();
   const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
   await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: String(b.left - extra),
-    say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
+    say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.${b.ended ? '' : ' A herring rush ends the trip.'}`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
   if (b.shut) { await openBottles(b); b.shut = false; keep(); }
   warm.now = true;
   await restReady;
@@ -418,7 +421,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
     keep();
     clock.rate = save.turbo ? 1.7 : 1;
     setTide(0);
-    $('left').textContent = Math.max(0, b.left - up.length * MORE);
+    paintLeft(Math.max(0, b.left - up.length * MORE));
     say(b.left > up.length * MORE ? `Free game ${b.played}` : 'Last free game');
     sfx.spin();
     turnRing();

@@ -137,8 +137,8 @@ async function actOut(result, start) {
       await dropGrid(g, { hold, onLand(c, col) { sfx.land(c); landing(c, col, step); col.forEach((x, r) => { if (x.s === 'light' || x.s === 'skipper') perform(symAt(g, c, r), 800); }); } });
       await wait(60);
     } else if (step.type === 'open') {
-      say('Mystery shells!'); sfx.tense();
-      await openShells(before, g, step.cells, () => { sfx.trigger(); say(`${step.cells.length} shells, all ${names[step.what]}!`); });
+      say('Mystery shells!'); sfx.rattle();
+      await openShells(before, g, step.cells, () => { sfx.pearl(); say(`${step.cells.length} shells, all ${names[step.what]}!`); });
       step.cells.forEach(([c, r]) => landing(c, [g[c][r]], step));
     } else if (step.type === 'win') {
       sfx.win(chain, 0);
@@ -180,7 +180,7 @@ async function actOut(result, start) {
       await blowKeg(before, g, step.cells, step.sticks, from, () => sfx.boom());
     } else if (step.type === 'bolt') {
       say('Lightning strikes!'); cheer();
-      await strikeGrid(before, g, step.cells, i => { audio.thunder(i ? .5 : 1, 0); sfx.hit(); });
+      await strikeGrid(before, g, step.cells, i => { audio.thunder(i ? .4 : .9, .08); sfx.zap(i); });
     } else if (step.type === 'climb') {
       say('Mags swings aboard'); sfx.reel(); cheer(); await climbAboard(before, g, step.cells[0]);
     } else if (step.type === 'net') {

@@ -20,7 +20,7 @@ const VOICE = {
   welcome: [.1, 2.05], reel: [2.27, .81], got: [3.2, .5], look: [3.82, .94], rush: [4.88, 1.08], free: [6.08, 2.02], deep: [8.22, 1.4], giant: [9.74, .88],
   big: [10.74, 1.08], huge: [11.94, 1.04], life: [13.1, 1.79], gold: [15.01, 2.08], last: [17.21, 1.27], trip: [18.6, .68], bell: [19.4, 2.04], more: [21.56, .83]
 };
-const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit', 'voice'];
+const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit', 'voice', 'rattle', 'pearl', 'zap'];
 const audio = (() => {
   let c, music, effects, voice, tune = null, playing = null, soft = null;
   const buffers = {}, bytes = {}, on = { music: true, effects: true, voice: true, musicVol: 1, effectsVol: 1, voiceVol: 1 };
@@ -138,7 +138,7 @@ const sfx = {
   tense: () => audio.hit('tense'), hit: () => audio.hit('hit'),
   coin: () => audio.hit('coins', .9, near()), tick: () => audio.hit('coin' + some(4), 1.3, near()),
   ding: () => audio.hit('ding'), lose: () => audio.hit('lose'), barrel: () => audio.hit('barrel'), fuse: () => audio.hit('fuse'), boom: () => audio.hit('boom'), lurk: () => audio.hit('lurk', 1.2), giant: () => audio.hit('giant'), rush: () => audio.hit('rush'),
-  reel: () => audio.sample('reel', 1.25), wave: () => audio.sample('wave', .95), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1),
+  reel: () => audio.sample('reel', 1.25), wave: () => audio.sample('wave', .95), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1), rattle: () => audio.sample('rattle'), pearl: () => audio.sample('pearl'), zap: i => audio.sample('zap', i ? .75 : 1, near()),
   big(level) { audio.sample('bigwin', 1, 1 + level * .06); }
 };
 // Mags speaks up at the big moments. On an ordinary catch she says something now and then, never twice the same in a row.

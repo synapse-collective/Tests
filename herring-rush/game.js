@@ -8,7 +8,7 @@ const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
 const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, voice: true, musicVol: 70, effectsVol: 70, voiceVol: 70, seen: false,
-  grown: POTS.map(() => 0), lamp: BETS.map((_, i) => LAMP - (i === 2 ? 12 : 25)), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), finds: freshFinds(), daily: { day: 0, streak: 0 }, round: null });
+  grown: POTS.map(() => 0), lamp: BETS.map((_, i) => LAMP - (i === 2 ? 12 : 25)), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), heavy: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), finds: freshFinds(), daily: { day: 0, streak: 0 }, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
@@ -23,6 +23,7 @@ if (!openPlaces(save.jobs.stars).includes(save.jobs.place)) save.jobs.place = 'd
 if (!Array.isArray(save.lamp) || save.lamp.length !== BETS.length || !save.lamp.every(n => n >= 0 && n < LAMP)) save.lamp = fresh().lamp;
 if (!Array.isArray(save.quiet) || save.quiet.length !== BETS.length || !save.quiet.every(n => n >= 0)) save.quiet = fresh().quiet;
 if (!Array.isArray(save.finds?.got) || !(save.finds.dry >= 0)) save.finds = freshFinds();
+if (!Array.isArray(save.heavy) || save.heavy.length !== HEFT.length || !save.heavy.every(n => n >= 0)) save.heavy = fresh().heavy;
 if (!Number.isFinite(save.daily?.day)) save.daily = fresh().daily;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* nothing to be done */ } };
 
@@ -210,14 +211,26 @@ async function actOut(result, start) {
   return won;
 }
 
+const fishName = kind => FISH[kind]?.[0].replace('king', 'king herring') || 'giant tuna';
 // The catch book. A first medal at 10 of a kind, then 100, then 1,000.
 const MEDALS = [[10, 500], [100, 2500], [1000, 20000]];
 function tally(kind) {
   if (replay) return;
   const n = save.caught[kind] = (save.caught[kind] || 0) + 1, medal = MEDALS.find(m => m[0] === n);
+  const grams = weigh(kind, rand), was = save.heavy[kind];
+  if (grams > was) {
+    save.heavy[kind] = grams;
+    // the first few of a kind beat each other all the time, and small fry isn't news
+    if (kind >= 2 && n > 4 && !medal && !(heaviest?.kind > kind)) heaviest = { kind, grams };
+  }
   if (!medal) return;
   save.bal += medal[1];
-  toast(`${num(n)} ${FISH[kind]?.[0] || 'giant tuna'} caught: ${num(medal[1])} coins`);
+  toast(`${num(n)} ${fishName(kind)} caught: ${num(medal[1])} coins`);
+}
+let heaviest = null; // the best new record of this spin or trip, told once it is over
+function tellWeight() {
+  if (heaviest) toast(`Your heaviest ${fishName(heaviest.kind)} yet: ${sayWeight(heaviest.grams)}`);
+  heaviest = null;
 }
 // Notices are pinned up one at a time, so two at once never cover each other.
 let notices = Promise.resolve();
@@ -325,7 +338,7 @@ async function spin() {
   record(result, win, bell ? 'The harbour bell' : noteOf(result));
   keepBest(result, b, 0);
   keep();
-  clock.rate = save.turbo ? 1.9 : 1;
+  clock.rate = held ? 2.6 : save.turbo ? 1.9 : 1;
   setWin(0);
   setTide(0);
   say(save.only ? 'Fish only. Where is Mags?' : 'Good luck');
@@ -336,7 +349,7 @@ async function spin() {
   setWin(win);
   if (!save.only && !result.spins && result.lights) { const fed = feedLamp(result.grid, had, lamp.full); if (lamp.full) await fed; }
   clock.rate = 1;
-  if (win >= 15 * b) await celebrate(win / b, win);
+  if (win >= 15 * b) { release(); await celebrate(win / b, win); }
   else if (win >= 5 * b) await niceWin(win);
   if (result.spins) say(`${result.lights} lighthouses: ${result.spins} free games!`);
   else if (lamp.full) say('The lamp is full: free games!');
@@ -347,10 +360,11 @@ async function spin() {
   }
   waiting = extra;
   tellJobs(jobsDone);
+  tellWeight();
   ui();
-  if (bell) { auto = 0; await potsRound(bell); waiting = 0; }
+  if (bell) { auto = 0; release(); await potsRound(bell); waiting = 0; }
   if (found) { await showFind(found); waiting = 0; }
-  if (save.round) { auto = 0; await freeGames(); } else lastWin = win;
+  if (save.round) { auto = 0; release(); await freeGames(); } else lastWin = win;
   keep();
   busy = false;
   ui();
@@ -576,6 +590,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   waiting = 0;
   setWin(total, 1);
   say(`Your free games paid ${num(total)}`);
+  tellWeight();
   ui();
 }
 // A line of news over the grid.
@@ -762,7 +777,7 @@ async function buy(kind) {
 // ---- controls
 // Left alone for a while, the spin button asks for attention.
 let idle = 0, tip = 0;
-const TIPS = ['Mags catches every fish in view', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'A rush can come on any spin', 'Fill the lamp for free games', '5 or more touching make a win'];
+const TIPS = ['Mags catches every fish in view', 'Hold the spin button to keep going', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'A rush can come on any spin', 'Fill the lamp for free games', '5 or more touching make a win'];
 setInterval(() => {
   idle = busy || auto || panel.open ? 0 : idle + 1;
   // With no win on show, the bar explains the game a line at a time. The last three lines aren't true of Fish only.
@@ -776,7 +791,28 @@ setInterval(() => {
 }, 1000);
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { idle = 0; if (app.renderer) rest(false); }, true);
 const hurry = () => { if (busy) clock.rate = 3.2; };
+// Keep the spin button pressed for one quick spin after another, until something bigger happens.
+let held = false, pressed = 0, swallow = false;
+const release = () => { clearTimeout(pressed); held = false; $('spin').classList.remove('held'); };
+$('spin').onpointerdown = e => {
+  swallow = false;
+  if (e.button || auto || replay) return;
+  pressed = setTimeout(async () => {
+    held = swallow = true;
+    $('spin').classList.add('held');
+    hurry();
+    while (held) {
+      if (busy) { await later(60); continue; }
+      if (save.bal < cost() || $('game').inert || document.querySelector('dialog[open], .cover:not([hidden])')) return release();
+      await spin();
+      await later(90);
+    }
+  }, 450);
+};
+for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, release);
+$('spin').oncontextmenu = e => e.preventDefault();
 $('spin').onclick = () => {
+  if (swallow) { swallow = false; return; }
   if (auto) { auto = 0; ui(); return; }
   if (busy) return hurry();
   sfx.tap();

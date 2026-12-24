@@ -67,3 +67,9 @@ test('the wheel is what the rules say: eight parts, from 1 to 10 times', () => {
   assert.strictEqual(k.WHEEL.length, 8);
   assert.deepStrictEqual([...new Set(k.WHEEL)].sort((a, b) => a - b), [1, 2, 3, 5, 10]);
 });
+test('every kind of fish has a weight range, and weights stay inside it', () => {
+  const rand = seeded(4);
+  assert.strictEqual(k.HEFT.length, FISH.length + 1);
+  k.HEFT.forEach(([lo, hi], kind) => { for (let i = 0; i < 500; i++) { const g = k.weigh(kind, rand); assert.ok(g >= lo && g <= hi); } });
+  assert.deepStrictEqual([950, 1240, 99960, 402600].map(k.sayWeight), ['950 g', '1.2 kg', '100.0 kg', '403 kg']);
+});

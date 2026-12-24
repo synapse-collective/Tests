@@ -238,3 +238,19 @@ test('after enough ordinary spins without a catch, Mags casts at the first fish 
   }
   assert.ok(seen > 2000, `${seen} spins with fish`);
 });
+
+test('lightning strikes only from the storm on, and turns plain symbols into fish that are big enough', () => {
+  const rand = seeded(12);
+  assert.deepStrictEqual([m.skyOf(m.newFree(10)), m.skyOf(m.newFree(10, 0, 'head')), m.skyOf(m.newFree(10, m.SUPER_LEVEL)), m.skyOf({ from: 2, level: 3 }), m.skyOf({ level: 1 })], [0, 1, 1, 2, 1]);
+  let struck = 0;
+  for (let i = 0; i < 4000; i++) {
+    assert.ok(!m.playSpin('free', rand, m.newFree(10)).steps.some(x => x.type === 'bolt'));
+    const spin = m.playSpin('free', rand, m.newFree(10, m.SUPER_LEVEL)), at = spin.steps.findIndex(x => x.type === 'bolt');
+    if (at < 0) continue;
+    struck++;
+    const { grid, cells } = spin.steps[at], was = spin.steps[at - 1].grid;
+    assert.ok(cells.length <= m.BOLT_FISH[1]);
+    for (const [c, r] of cells) { assert.ok(!['fish', 'skipper', 'bait'].includes(was[c][r].s)); assert.ok(grid[c][r].kind >= m.SUPER_LEVEL); }
+  }
+  assert.ok(Math.abs(struck / 4000 - m.BOLT) < .02);
+});

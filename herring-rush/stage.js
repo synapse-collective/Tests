@@ -857,6 +857,41 @@ async function castNet(before, after, cells) {
 }
 // The keg rolls in over the grid, burns down and goes off; every space it hits turns into a fish.
 // A stick of dynamite flies from a winning block to the keg.
+// Lightning runs down from the top of the screen into `p`: a jagged line that is drawn anew a few times, with side branches.
+function lightning(p, ms = 420) {
+  const top = -grid.y * UNIT / grid.size - 30, from = p.x + (Math.random() - .5) * 260, g = L.top.addChild(new PIXI.Container());
+  g.blendMode = 'add';
+  const path = (x0, y0, x1, y1, n, rough) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, w = rough * Math.sin(t * Math.PI); return [x0 + (x1 - x0) * t + (Math.random() - .5) * w, y0 + (y1 - y0) * t + (Math.random() - .5) * w * .4]; });
+  const draw = () => {
+    g.removeChildren().forEach(x => x.destroy());
+    const main = path(from, top, p.x, p.y, 13, 90), lines = [[main, 1]];
+    for (const i of [4, 7, 9]) { const [x, y] = main[i], way = Math.random() < .5 ? -1 : 1; lines.push([path(x, y, x + way * (50 + Math.random() * 70), y + 60 + Math.random() * 70, 5, 34), .5]); }
+    for (const [color, width, alpha] of [['#3f7dff', 26, .28], ['#8fc4ff', 11, .6], ['#ffffff', 4.5, 1]]) {
+      const o = g.addChild(new PIXI.Graphics());
+      for (const [pts, k] of lines) { o.moveTo(...pts[0]); pts.slice(1).forEach(q => o.lineTo(...q)); o.stroke({ color, width: width * k, alpha, cap: 'round', join: 'round' }); }
+    }
+  };
+  let drawn = -1;
+  return run(ms, t => { const k = calm ? 0 : Math.floor(t * 4); if (k !== drawn) { drawn = k; draw(); } g.alpha = t < .7 ? 1 : (1 - t) / .3; }).then(() => g.destroy({ children: true }));
+}
+async function strikeGrid(before, after, cells, onStrike) {
+  const dim = L.marks.addChild(new PIXI.Graphics().rect(0, 0, COLS * UNIT, ROWS * UNIT).fill({ color: '#020a1c', alpha: .6 }));
+  dim.alpha = 0;
+  await tween(dim, { alpha: 1 }, 260);
+  await Promise.all(cells.map(async ([c, r], i) => {
+    await wait(i * 330);
+    const p = at(c, r);
+    onStrike?.(i);
+    lightning(p);
+    if (!calm) run(260, t => { air.flash.alpha = .8 * (1 - t); });
+    shake(16, 300);
+    boom(p, 1);
+    sparkle(p, 12, 0x9fd0ff);
+    await become(before, after, c, r);
+  }));
+  await tween(dim, { alpha: 0 }, 200);
+  dim.destroy();
+}
 async function throwStick(from, to) {
   if (!tex.stick) return;
   const s = L.top.addChild(new PIXI.Sprite(tex.stick));

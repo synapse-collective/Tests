@@ -38,7 +38,7 @@ const GOLD = { base: .05, free: .1, only: .08 };                         // how 
 const MULTS = [[2, 50], [3, 28], [5, 15], [10, 7]];                      // what a golden skipper multiplies by
 const TURN = { base: .06, free: .05 };                                    // swept copies that turn into fish
 const TIDE = [[15, 'shoal'], [24, 'bait'], [36, 'skipper']];             // symbols won in one spin that raise the tide
-const BEAM = .0028, CLIMB = { base: 0, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
+const BEAM = .0028, CLIMB = { base: 0, free: .036, only: .03 }, NET = { base: .3, free: .45, only: .5 };
 // A giant tuna, two squares by two, may surface once a skipper is aboard. [value, how often]
 const GIANT = { base: .028, free: .024, only: .02 }, GIANTS = [[10, 48], [15, 28], [25, 16], [50, 7], [100, 1]];
 const CAST = { base: .005, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
@@ -55,11 +55,16 @@ const BOTTLE_GAMES = 5, BOTTLE_CREW = 3, BOTTLE_MORE = { bait: 4, skipper: 1.25 
 // with a skipper aboard sets it off, and each stick turns two symbols into fish.
 const KEG = 5, KEG_FISH = 2;
 
+// The sky over a trip turns once for each time the fish grow: sunset, storm, northern lights. Big trips start in the storm.
+// From the storm on, lightning may strike and turn a few symbols into fish. [fewest, most]
+const skyOf = (b, level = b.level) => Math.min(2, Math.max(0, level - (b.from || 0) + (b.from ? 1 : 0)));
+const BOLT = .15, BOLT_FISH = [2, 4];
+
 // Other ways to stake. The extra bet makes lighthouses more common; Fish only plays on open water.
 const EXTRA = { cost: 1.5, light: 1.68 }, ONLY_COST = 4.4;
-const BUY = { free: 75, super: 195 }, SUPER_LEVEL = 2;
+const BUY = { free: 75, super: 205 }, SUPER_LEVEL = 2;
 // What each way of playing pays back in the long run, in percent. Measured with sim.js.
-const RETURNS = { play: 98, extra: 97, only: 95, free: 97, super: 96 };
+const RETURNS = { play: 98, extra: 97, only: 95, free: 97, super: 97 };
 
 function pick(list, rand, w = x => x[1]) {
   let t = rand() * list.reduce((a, x) => a + w(x), 0);
@@ -199,6 +204,7 @@ function playSpin(mode, rand, ctx = {}) {
     // The beam: one or two lighthouses may light up enough others to start the free games.
     const lit = all(grid, 'light').length;
     if (lit && lit < 3 && rand() < BEAM) step('beam', { cells: swap(grid, 3 - lit + (rand() < .15 ? 1 : 0), () => cell('light'), rand) });
+    if (mode === 'free' && skyOf(ctx) && rand() < BOLT) step('bolt', { cells: swap(grid, between(...BOLT_FISH, rand), fish, rand) });
     if (keg && all(grid, 'skipper').length) {
       const sticks = keg;
       keg = 0;
@@ -264,7 +270,7 @@ function fillLamp(oil, spin) {
 // Free games. Every fourth skipper retires the smallest fish and adds five spins.
 const newFree = (spins, level = 0, perk = null) => {
   const n = spins + (perk === 'games' ? BOTTLE_GAMES : 0);
-  return { spins: n, left: n, level: level + (perk === 'head' ? 1 : 0), crew: 0, won: 0, played: 0, perk, keg: 0, dry: 0 };
+  return { spins: n, left: n, from: level, level: level + (perk === 'head' ? 1 : 0), crew: 0, won: 0, played: 0, perk, keg: 0, dry: 0 };
 };
 const crewOf = b => b.perk === 'crew' ? BOTTLE_CREW : CREW;
 // What the opened bottle holds, and what was in the other two.
@@ -312,5 +318,5 @@ function gamble(guess, rand) {
 
 if (typeof module === 'object') {
   module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, QUIET, caughtOne, RUSH, RUSH_FISH, LAST_FISH, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
-    pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, newBottles, crewOf, BOTTLES, KEG, KEG_FISH, hasSquare, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
+    pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, newBottles, crewOf, BOTTLES, KEG, KEG_FISH, skyOf, BOLT, BOLT_FISH, hasSquare, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
 }

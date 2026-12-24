@@ -174,6 +174,9 @@ async function actOut(result, start) {
       const from = kegAt();
       paintKeg(keg = 0);
       await blowKeg(before, g, step.cells, step.sticks, from, () => sfx.boom());
+    } else if (step.type === 'bolt') {
+      say('Lightning strikes!'); cheer();
+      await strikeGrid(before, g, step.cells, i => { audio.thunder(i ? .5 : 1, 0); sfx.hit(); });
     } else if (step.type === 'climb') {
       say('Mags swings aboard'); sfx.reel(); cheer(); await climbAboard(before, g, step.cells[0]);
     } else if (step.type === 'net') {
@@ -286,7 +289,7 @@ async function watch(best) {
   try {
     $('game').classList.add('again');
     $('jobs').children[1].textContent = 'Replay';
-    if (sea) await roll(() => { setScene('sea', true); audio.play('sea'); audio.air('sea'); });
+    if (sea) { await Promise.race([loadSkies(), later(2500)]); await roll(() => { sail(best.steps.some(x => x.type === 'bolt') ? 1 : 0, true); audio.play('sea'); }); }
     setWin(0);
     setTide(0);
     clock.rate = 1;
@@ -501,10 +504,8 @@ async function openBottles(b) {
 // A new round with its bottle already drawn.
 function setOut(spins, level) {
   const { win, rest } = newBottles(rand);
-  return { ...newFree(spins, level, win), others: rest, shut: true, from: level };
+  return { ...newFree(spins, level, win), others: rest, shut: true };
 }
-// How far the sky has turned: one step for each time the fish grew, and the big trips start in the storm.
-const skyOf = (b, level = b.level) => Math.min(2, Math.max(0, level - (b.from || 0) + (b.from ? 1 : 0)));
 const FACES = i => `img/pic/${fishPic(i)}.webp`;
 function sail(sky, quick) { setSky(sky, quick); audio.air(sceneName); }
 // What the trip has caught so far, kept with the round: how many of each kind, the giant last.

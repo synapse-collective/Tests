@@ -82,8 +82,12 @@ function dredge(finds, rand) {
   const whole = !again && Object.keys(set[2]).every(k => finds.got.includes(k));
   return { id, name: set[2][id], again, set: whole ? set[0] : null, coins: again ? FIND.again : whole ? set[1] : 0 };
 }
+// Christmas: from 24 to 26 December Mags brings three presents a day, and you open one.
+const GIFTS = [2000, 5000, 15000];
+const isGiftDay = (d = new Date()) => d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26;
+const newGifts = rand => shuffle([...GIFTS], rand);
 // What each kind can weigh in grams, in the order of FISH with the giant tuna last. Heavy ones are rare, and weight never changes the pay.
 const HEFT = [[8, 34], [90, 680], [180, 2400], [400, 8600], [700, 26000], [1200, 32000], [4000, 88000], [2000, 14000], [210000, 680000]];
 const weigh = (kind, rand) => { const [lo, hi] = HEFT[kind]; return Math.round(lo * (hi / lo) ** (rand() ** 1.8)); };
 const sayWeight = g => g < 1000 ? `${g} g` : `${g < 100000 ? (g / 1000).toFixed(1) : Math.round(g / 1000)} kg`;
-if (typeof module !== 'undefined') module.exports = { HEFT, weigh, sayWeight, WHEEL, SETS, FIND, freshFinds, dredge, JOBS, JOB_PAY, JOB_SLOTS, RANKS, PLACES, rankOf, openPlaces, isChristmas, DAILY, DAILY_TOP, dayOf, dailyStreak, dailyReady, newJob, freshJobs, goalOf, countJobs, collectJob };
+if (typeof module !== 'undefined') module.exports = { GIFTS, isGiftDay, newGifts, HEFT, weigh, sayWeight, WHEEL, SETS, FIND, freshFinds, dredge, JOBS, JOB_PAY, JOB_SLOTS, RANKS, PLACES, rankOf, openPlaces, isChristmas, DAILY, DAILY_TOP, dayOf, dailyStreak, dailyReady, newJob, freshJobs, goalOf, countJobs, collectJob };

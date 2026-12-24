@@ -223,6 +223,7 @@ button:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.
 .barrel b { position: absolute; font: 900 clamp(44px, 13vw, 70px)/1 var(--display); color: var(--yellow); -webkit-text-stroke: 9px #8a1408; paint-order: stroke fill; }
 .barrel.dull { filter: brightness(.45) saturate(.6); }
 .barrel.hit { filter: drop-shadow(0 0 12px #ffe24a); }
+.gift { aspect-ratio: .95; width: 31%; } .gift:not(.open) img { animation: bob 1.9s ease-in-out infinite alternate; } .gift:nth-child(2) img { animation-delay: -.8s; } #chooseRow:has(.gift) { flex-wrap: nowrap; gap: 5px; } .gift { container-type: inline-size; } .gift b { font-size: 34cqw; bottom: 2%; -webkit-text-stroke-width: 7px; } .gift.dull { filter: brightness(.7) saturate(.7); }
 .bottle.dull { filter: brightness(.62) saturate(.6); }
 .bottle { aspect-ratio: .66; width: 30%; } .bottle:not(.open) img { animation: bob 2.4s ease-in-out infinite alternate; } .bottle:nth-child(2) img { animation-delay: -1s; }
 .bottle:nth-child(3) img { animation-delay: -1.7s; }

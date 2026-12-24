@@ -231,12 +231,17 @@ const dressed = {};
 // Out at sea the sky changes as the trip gets better: sunset, then a storm, then the northern lights.
 const SKIES = ['sea', 'storm', 'aurora'];
 const atSea = () => SKIES.includes(sceneName);
-let skies;
-// The two later skies load during the first trip, the one for this way up first. Until a sky is in, the last one stays.
-const loadSkies = () => skies ||= (async () => {
-  const wide = +(innerWidth > innerHeight);
-  for (const i of [wide, 1 - wide]) for (const n of SKIES.slice(1)) await picture(`img/${n + SIDES[i]}.jpg`).then(warm).then(t => putPicture(n, i, n, t)).catch(console.error);
-})();
+// The two later skies load as a trip starts, for the way the phone is held. Until a sky is in, the last one stays.
+const skyAsked = new Set();
+async function loadSkies() {
+  const i = +(innerWidth > innerHeight);
+  for (const n of SKIES.slice(1)) {
+    const src = `img/${n + SIDES[i]}.jpg`;
+    if (skyAsked.has(src)) continue;
+    skyAsked.add(src);
+    await picture(src).then(warm).then(t => putPicture(n, i, n, t)).catch(e => { skyAsked.delete(src); console.error(e); });
+  }
+}
 const setSky = (i, quick) => { const name = SKIES.slice(0, i + 1).findLast(n => scenes[n].pics.some(Boolean)) || 'sea'; if (!quick && name !== sceneName && !calm) strike(); return setScene(name, quick); };
 const dressFor = () => atSea() ? 'sea' : harbour;
 async function dressFrame(name = dressFor()) {

@@ -73,3 +73,10 @@ test('every kind of fish has a weight range, and weights stay inside it', () => 
   k.HEFT.forEach(([lo, hi], kind) => { for (let i = 0; i < 500; i++) { const g = k.weigh(kind, rand); assert.ok(g >= lo && g <= hi); } });
   assert.deepStrictEqual([950, 1240, 99960, 402600].map(k.sayWeight), ['950 g', '1.2 kg', '100.0 kg', '403 kg']);
 });
+test('presents come on three days of Christmas, with every sum in one of them', () => {
+  assert.deepStrictEqual([23, 24, 25, 26, 27].map(d => k.isGiftDay(new Date(2026, 11, d))), [false, true, true, true, false]);
+  assert.ok(!k.isGiftDay(new Date(2026, 0, 25)));
+  const rand = seeded(6), first = {};
+  for (let i = 0; i < 3000; i++) { const g = k.newGifts(rand); assert.deepStrictEqual([...g].sort((a, b) => a - b), k.GIFTS); first[g[0]] = (first[g[0]] || 0) + 1; }
+  assert.ok(Object.values(first).every(n => n > 850 && n < 1150));
+});

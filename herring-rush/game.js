@@ -8,7 +8,7 @@ const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
 const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, voice: true, musicVol: 70, effectsVol: 70, voiceVol: 70, seen: false,
-  grown: POTS.map(() => 0), lamp: BETS.map((_, i) => LAMP - (i === 2 ? 12 : 25)), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), heavy: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), finds: freshFinds(), daily: { day: 0, streak: 0 }, round: null });
+  grown: POTS.map(() => 0), lamp: BETS.map((_, i) => LAMP - (i === 2 ? 12 : 25)), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), heavy: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), finds: freshFinds(), daily: { day: 0, streak: 0 }, gift: 0, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
@@ -24,6 +24,7 @@ if (!Array.isArray(save.lamp) || save.lamp.length !== BETS.length || !save.lamp.
 if (!Array.isArray(save.quiet) || save.quiet.length !== BETS.length || !save.quiet.every(n => n >= 0)) save.quiet = fresh().quiet;
 if (!Array.isArray(save.finds?.got) || !(save.finds.dry >= 0)) save.finds = freshFinds();
 if (!Array.isArray(save.heavy) || save.heavy.length !== HEFT.length || !save.heavy.every(n => n >= 0)) save.heavy = fresh().heavy;
+if (!Number.isFinite(save.gift)) save.gift = 0;
 if (!Number.isFinite(save.daily?.day)) save.daily = fresh().daily;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* nothing to be done */ } };
 
@@ -364,10 +365,40 @@ async function spin() {
   ui();
   if (bell) { auto = 0; release(); await potsRound(bell); waiting = 0; }
   if (found) { await showFind(found); waiting = 0; }
+  if (++since >= 5 && !bell && !save.round && isGiftDay() && save.gift !== dayOf()) { release(); await openGift(); }
   if (save.round) { auto = 0; release(); await freeGames(); } else lastWin = win;
   keep();
   busy = false;
   ui();
+}
+let since = 0; // spins since the game was opened
+// The Christmas presents. What is in each is settled before one is picked, and the coins are banked at once.
+async function openGift() {
+  await Promise.race([Promise.all(['gift', 'gift_open'].map(n => Object.assign(new Image(), { src: `img/${n}.webp` }).decode().catch(() => {}))), later(4000)]);
+  const gifts = newGifts(rand);
+  sfx.trigger();
+  openChoose('Happy Christmas', 'Mags has three presents. Open one.', [0, 1, 2].map(i => `<button class="barrel gift" aria-label="Present ${i + 1}"><img src="img/gift.webp" alt=""></button>`).join(''), false, 'winter');
+  const buttons = [...$('chooseRow').children];
+  buttons[0].focus({ preventScroll: true });
+  const mine = await new Promise(done => {
+    const t = setTimeout(() => done(1), 15000);
+    buttons.forEach((x, i) => { x.onclick = () => { clearTimeout(t); done(i); }; });
+  });
+  const show = (x, i) => { x.classList.add('open', i === mine ? 'hit' : 'dull'); x.innerHTML = `<img src="img/gift_open.webp" alt=""><b>${num(gifts[i])}</b>`; };
+  save.gift = dayOf();
+  save.bal += gifts[mine];
+  waiting = gifts[mine];
+  keep();
+  buttons.forEach(x => { x.disabled = true; });
+  sfx.barrel(); sfx.level();
+  show(buttons[mine], mine);
+  $('chooseSay').textContent = `${num(gifts[mine])} coins for you`;
+  await later(900);
+  sfx.coin();
+  buttons.forEach((x, i) => { if (i !== mine) show(x, i); });
+  await later(1700);
+  $('choose').hidden = true;
+  waiting = 0;
 }
 // A treasure comes up over the grid, and the last of a set is paid in full view.
 async function showFind({ id, name, again, set, coins }) {

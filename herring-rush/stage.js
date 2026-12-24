@@ -54,6 +54,15 @@ function picture(src, plain) {
   img.src = src;
   return img.decode().then(() => plain ? img : PIXI.Texture.from(img));
 }
+// Hands a picture to the graphics chip between spins, so its first showing never stutters.
+let warming = Promise.resolve();
+function warm(texture) {
+  return warming = warming.then(async () => {
+    for (let i = 0; i < 20 && busy && !warm.now; i++) await later(100);
+    app.renderer.texture.initSource(texture.source);
+    return texture;
+  });
+}
 // Small soft shapes, painted once.
 function paint(w, h, draw) {
   const c = document.createElement('canvas');
@@ -843,8 +852,15 @@ function shake(power = 8, ms = 380) {
 }
 // Polished gold for the big letters: pale at the top, a hard shine line in the middle.
 const gilt = () => new PIXI.FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, colorStops: [[0, '#fffdf0'], [.3, '#ffe88a'], [.5, '#ffc62e'], [.52, '#f09a10'], [.72, '#ffd75a'], [1, '#fff3b8']].map(([offset, color]) => ({ offset, color })), textureSpace: 'local' });
+// The whole screen lights up for a moment.
+function flash(layer, color) {
+  const f = layer.addChild(new PIXI.Graphics().rect(0, 0, air.W, air.H).fill(color));
+  f.blendMode = 'add'; f.alpha = .5;
+  tween(f, { alpha: 0 }, 380).then(() => f.destroyed || f.destroy());
+}
 // Counts a win up over the whole screen. Resolves when it is over; tapping hurries it along.
-const TITLES = [[15, 'Big win', 0xffffff], [40, 'Huge win', 0xffe24a], [100, 'Monster catch', 0xff9a3a], [500, 'Harbour legend', 0xff6a5a]];
+// Each title from its size of win up, with the edge of its letters and the light behind them.
+const TITLES = [[15, 'Big win', '#8a0f0a', 0xffa928], [40, 'Huge win', '#0a3f9a', 0x3fc4ff], [100, 'Monster\ncatch', '#5a1190', 0xd06bff], [500, 'Harbour\nlegend', '#a3003c', 0xffd23c]];
 async function bigWin(times, coins, fmt, onTitle, onTick) {
   const { W, H } = air, box = L.over.addChild(new PIXI.Container()), mid = H > W ? W / 2 : grid.x + grid.w / 2, wide = Math.min(W, H * .9, H > W ? W : grid.w);
   const dim = box.addChild(new PIXI.Graphics().rect(0, 0, W, H).fill({ color: '#04142a', alpha: .74 }));
@@ -853,8 +869,8 @@ async function bigWin(times, coins, fmt, onTitle, onTick) {
   const hero = box.addChild(new PIXI.AnimatedSprite(plays.big || plays.skipper || [tex.sym.skipper]));
   hero.anchor.set(.5, 1); hero.animationSpeed = .2; hero.play(); hero.scale.set(Math.min(wide * .7 / hero.width, H * .43 / hero.height)); hero.position.set(mid, H * .46);
   const plate = box.addChild(new PIXI.Container());
-  const big = new PIXI.Text({ text: '', style: { fontFamily: 'Passion One', fontWeight: '900', fontSize: 120, fill: gilt(), stroke: { color: '#8a0f0a', width: 22, join: 'round' }, dropShadow: { color: '#04142a', distance: 8, blur: 6, alpha: .8, angle: Math.PI / 2 }, padding: 24 } });
-  big.anchor.set(.5); plate.addChild(big); plate.position.set(mid, H * .5);
+  const big = new PIXI.Text({ text: '', style: { fontFamily: 'Passion One', fontWeight: '900', fontSize: 120, align: 'center', lineHeight: 98, fill: gilt(), stroke: { color: '#8a0f0a', width: 22, join: 'round' }, dropShadow: { color: '#04142a', distance: 8, blur: 6, alpha: .8, angle: Math.PI / 2 }, padding: 24 } });
+  big.anchor.set(.5); plate.addChild(big); plate.position.set(mid, H * .475);
   const sum = box.addChild(label('0', 110, '#ffe24a', '#8a1408'));
   sum.anchor.set(.5); sum.position.set(mid, H * .5 + wide * .2);
   box.alpha = 0;
@@ -866,16 +882,20 @@ async function bigWin(times, coins, fmt, onTitle, onTick) {
   const raise = () => {
     level++;
     big.text = TITLES[level][1];
-    const k = Math.min(1.6, wide * .86 / big.width);
+    big.style.stroke = { color: TITLES[level][2], width: 22, join: 'round' };
+    rays.tint = TITLES[level][3]; rays.alpha = .5 + level * .12;
+    if (level) flash(box, TITLES[level][3]);
+    const k = Math.min(1.6, wide * .86 / big.width, H * .25 / big.height);
+    plate.y = H * .52 - big.height * k / 2;
     plate.scale.set(k * 2.1);
     tween(plate, { 'scale.x': k, 'scale.y': k }, 420, ease.back);
-    coinBurst(mid, H * .5, 26, box);
-    shake(14);
+    coinBurst(mid, H * .5, 26 + level * 10, box);
+    shake(14 + level * 4);
     onTitle?.(level);
   };
   raise();
   const top = TITLES.findLastIndex(t => times >= t[0]), length = 1700 + top * 1500, from = clock.now;
-  let shown = 0, ticked = 0;
+  let shown = 0, ticked = 0, rained = 0;
   while (shown < 1) {
     await wait(16);
     if (clock.now - ticked > 85) { ticked = clock.now; onTick?.(); }
@@ -885,7 +905,7 @@ async function bigWin(times, coins, fmt, onTitle, onTick) {
     sum.text = fmt(Math.round(coins * e));
     sum.scale.set(Math.min(1.6, wide * .17 / 110 * 1.25, wide * .88 / (sum.width / sum.scale.x)) * (1 + .03 * Math.sin(clock.now / 60)));
     rays.rotation = clock.now / 2600;
-    if (Math.random() < .3) coinBurst(W * Math.random(), H + 10, 1, box);
+    if (clock.now - rained > 110 - level * 25) { rained = clock.now; for (const x of level ? [0, W] : [W * Math.random()]) coinBurst(x, H + 10, 1, box); }
   }
   coinBurst(mid, H * .55, 40, box);
   hurry = true;

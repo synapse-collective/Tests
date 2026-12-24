@@ -34,7 +34,7 @@ async function load() {
 }
 // A picture that fails here is only missed: its moment plays without it.
 async function loadRest(wide) {
-  const get = (src, use) => picture('img/' + src).then(use).catch(console.error), home = harbour;
+  const get = (src, use) => picture('img/' + src).then(warm).then(use).catch(console.error), home = harbour;
   audio.load('day'); audio.load('air');
   SAMPLES.forEach(audio.load);
   await Promise.all([get('sea' + SIDES[wide] + '.jpg', t => putPicture('sea', wide, 'sea', t)), ...Object.entries(LATER).map(([k, f]) => get(f, t => { tex[k] = t; })),

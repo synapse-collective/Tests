@@ -316,9 +316,10 @@ async function freeGames(resumed) {
   sfx.trigger();
   if (!resumed) syms.forEach(s => { if (s.cell.s === 'light') perform(s, 1200); });
   const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
-  await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: b.left - extra,
+  await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: String(b.left - extra),
     say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
   if (b.shut) { await openBottles(b); b.shut = false; keep(); }
+  warm.now = true;
   await restReady;
   await roll(() => { setScene('sea', true); $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); });
   audio.duck(false);
@@ -370,7 +371,7 @@ async function freeGames(resumed) {
   keep();
   audio.duck(true);
   if (b.won >= 15) await celebrate(b.won, total);
-  await award({ pic: 'img/net.webp', title: 'The catch is in', big: num(total), say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9 });
+  await award({ pic: 'img/net.webp', title: 'The catch is in', big: b.won >= 15 ? num(total) : total, say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9 });
   await roll(() => { setScene('day', true); $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); audio.air(harbour); });
   audio.duck(false);
   waiting = 0;
@@ -399,18 +400,26 @@ async function banner(title, sub, pic) {
 
 // ---- full-screen moments made of page parts
 // Shows a prize and waits for the button, or for `after` seconds.
+// `big` as a number counts up; as text it just stands there.
 function award({ pic, title, big, say: text, go, after }) {
   $('awardPic').src = pic;
   $('awardTitle').textContent = title;
-  $('awardBig').textContent = big;
+  const total = typeof big === 'number' && big, from = performance.now();
+  let shown = !total;
+  const count = now => {
+    const k = shown ? 1 : Math.min(1, Math.max(0, (now - from - 250) / 1100));
+    $('awardBig').textContent = num(Math.round(total * (1 - (1 - k) ** 3)));
+    if (k < 1) requestAnimationFrame(count); else if (!shown) { shown = true; sfx.hit(); }
+  };
+  if (total) count(from); else $('awardBig').textContent = big;
   $('awardSay').textContent = text;
   $('awardGo').textContent = go;
   $('award').hidden = false;
   $('awardGo').focus({ preventScroll: true });
   return new Promise(done => {
-    const close = () => { clearTimeout(timer); $('award').hidden = true; $('awardGo').onclick = null; sfx.tap(); done(); };
+    const close = () => { shown = true; clearTimeout(timer); $('award').hidden = true; $('awardGo').onclick = null; sfx.tap(); done(); };
     const timer = after && setTimeout(close, after * 1000);
-    $('awardGo').onclick = close;
+    $('awardGo').onclick = () => { if (shown) close(); else shown = true; }; // a tap during the count only finishes it
   });
 }
 const barrel = i => `<button class="barrel" data-i="${i}" aria-label="Barrel ${i + 1}"><img src="img/barrel.webp" alt=""></button>`;

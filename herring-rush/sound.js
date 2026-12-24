@@ -15,7 +15,7 @@ const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit'];
 const audio = (() => {
   let c, music, effects, tune = null, playing = null, soft = null;
   const buffers = {}, bytes = {}, on = { music: true, effects: true, musicVol: 1, effectsVol: 1 };
-  const load = name => bytes[name] ??= fetch(`sound/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  const load = name => bytes[name] ??= fetch(`sound/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => { delete bytes[name]; return null; }); // a failed one is asked for again next time
   const decode = async name => {
     if (buffers[name] || !c) return buffers[name];
     const b = await load(name);

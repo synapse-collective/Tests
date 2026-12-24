@@ -206,6 +206,7 @@ button:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.
 .card.up { background: linear-gradient(135deg, #fff, #f1ead8); color: #14213a; animation: flip .35s; } .card.up.red { color: #cf1f18; } .card.up::before { border-color: #d9cba8; border-width: 1px; }
 .card.up svg { width: 58%; height: auto; } .card.up .c { position: absolute; width: 17%; left: 9%; top: 6%; } .card.up .c + .c { left: auto; top: auto; right: 9%; bottom: 6%; rotate: 180deg; }
 @keyframes flip { from { transform: rotateY(90deg); } }
+#choose:has(.bets) p { min-height: 2.5em; } .bets button:disabled { opacity: .4; }
 .bets { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .bets button[data-g] { min-height: 58px; font: 700 20px/1 var(--display); background: linear-gradient(#fff4 0 5%, #fff1 46%, #0000 47%), linear-gradient(#3b4557, #0b1220); display: grid; place-content: center; justify-items: center; gap: 2px; } .bets .red[data-g] { background: linear-gradient(#fff5 0 5%, #fff2 46%, #0000 47%), linear-gradient(#e2362a, #7c0b08); } .bets .two[data-g] { grid-column: span 2; font-size: 26px; }
 .bets svg { width: 27px; height: 27px; } .pip { fill: currentColor; display: block; }
@@ -240,7 +241,7 @@ dialog header button { width: 50px; height: 50px; font: 700 27px/1 var(--text); 
 #sheet { scrollbar-width: none; mask: linear-gradient(#0000, #000 12px calc(100% - 26px), #0000); -webkit-mask: linear-gradient(#0000, #000 12px calc(100% - 26px), #0000); padding: 14px 4px 26px; overflow-y: auto; overscroll-behavior: contain; font-size: 18px; display: grid; grid-auto-rows: max-content; gap: 12px; }
 #sheet h3 { font: 700 23px/1 var(--display); color: var(--yellow); margin-top: 6px; }
 #sheet ul { list-style: none; padding: 0; display: grid; gap: 8px; }
-.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .chips button { flex: 0 0 calc(25% - 8px); }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .chips button { flex: 0 0 calc(25% - 8px); } #spins button { flex-basis: calc(33.3% - 7px); }
 .plain { justify-self: center; min-width: 170px; }
 .chips button, .plain, .row, .bets button { border-radius: 11px; border: 2px solid #f0c46a; border-color: #ffe7a6 #c98f36 #7d5015; background: linear-gradient(#fff4 0 5%, #fff1 46%, #0000 47%), linear-gradient(#2b77b4, #0c2f57); box-shadow: 0 0 0 1px #3d2204, 0 4px 6px #0009, inset 0 -3px 5px #0005; text-shadow: 0 2px 2px #0009; min-height: 52px; font: 700 23px/1 var(--display); }
 .chips [aria-pressed=true] { background: linear-gradient(#fff9 0 5%, #fff4 46%, #0000 47%), linear-gradient(#ffd23c, #e08a0c); color: #4a1c00; text-shadow: 0 1px 0 #fff9; }

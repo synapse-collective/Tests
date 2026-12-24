@@ -289,11 +289,13 @@ async function spin() {
   if (!save.only && !result.spins && result.lights) { const fed = feedLamp(result.grid, had, lamp.full); if (lamp.full) await fed; }
   clock.rate = 1;
   if (win >= 15 * b) await celebrate(win / b, win);
-  else if (result.spins) say(`${result.lights} lighthouses: ${result.spins} free games!`);
+  else if (win >= 5 * b) await niceWin(win);
+  if (result.spins) say(`${result.lights} lighthouses: ${result.spins} free games!`);
   else if (lamp.full) say('The lamp is full: free games!');
   else if (!win) {
     const fish = result.grid.flat().filter(x => x.s === 'fish').length;
-    say(result.lights === 2 ? 'So close: two lighthouses' : fish > 2 ? `${fish} fish got away` : 'No win this time');
+    const left = !save.only && result.lights && LAMP - lamp.oil <= 20 && LAMP - lamp.oil;
+    say(result.lights === 2 ? 'So close: two lighthouses' : left ? `The lamp needs ${left} more` : fish > 2 ? `${fish} fish got away` : ['No win this time', 'No bites', 'Quiet water'][some(3)]);
   }
   waiting = bell?.prize || 0;
   tellJobs(jobsDone);
@@ -303,6 +305,15 @@ async function spin() {
   keep();
   busy = false;
   ui();
+}
+// Between an ordinary win and a big one: the sum stands on the grid for a moment in a shower of coins.
+async function niceWin(coins) {
+  const x = COLS * UNIT / 2, y = ROWS * UNIT / 2;
+  cheer(); sfx.coin(); sfx.win(4);
+  coinBurst(x, y, 22);
+  pop('Nice win', x, y - 74, 74, '#ffffff', '#0a3f9a', 760);
+  pop(num(coins), x, y + 36, 120, '#ffe24a', '#8a1408', 760);
+  await wait(save.turbo ? 350 : 1000);
 }
 async function celebrate(times, coins) {
   audio.duck(true);
@@ -462,6 +473,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
     tellJobs(jobsDone);
     clock.rate = 1;
     if (win >= 25) await celebrate(win, Math.round(win * stake));
+    else if (win >= 8) await niceWin(Math.round(win * stake));
     await wait(save.turbo ? 150 : 420);
   }
   const total = Math.round(b.won * stake);

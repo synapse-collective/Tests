@@ -76,6 +76,7 @@ test('every kind of fish has a weight range, and weights stay inside it', () => 
 test('presents come on three days of Christmas, with every sum in one of them', () => {
   assert.deepStrictEqual([23, 24, 25, 26, 27].map(d => k.isGiftDay(new Date(2026, 11, d))), [false, true, true, true, false]);
   assert.ok(!k.isGiftDay(new Date(2026, 0, 25)));
+  assert.deepStrictEqual([[11, 30], [11, 31], [0, 1], [0, 2]].map(([a, b]) => k.isNewYear(new Date(2026, a, b))), [false, true, true, false]);
   const rand = seeded(6), first = {};
   for (let i = 0; i < 3000; i++) { const g = k.newGifts(rand); assert.deepStrictEqual([...g].sort((a, b) => a - b), k.GIFTS); first[g[0]] = (first[g[0]] || 0) + 1; }
   assert.ok(Object.values(first).every(n => n > 850 && n < 1150));

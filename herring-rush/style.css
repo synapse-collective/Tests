@@ -43,6 +43,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #hero:has(#trip:not([hidden])) #jobs { display: none; }
 #trip { position: absolute; right: 3px; bottom: calc(var(--border) + 2px); width: 62%; max-width: 300px; padding: 0 4px 2px; border: 16px solid; border-image: url(img/panel.webp) 104 fill/22px; filter: drop-shadow(0 5px 8px #000a); display: grid; grid-template-columns: 1fr auto; justify-items: start; align-items: center; gap: 4px 6px; }
 #trip .left, #crew, #least { grid-column: 1; }
+#trip .left, #least { white-space: nowrap; }
 #trip .left { display: flex; align-items: center; gap: 7px; font-size: 17px; line-height: 1; }
 #left { font: 900 40px/.85 var(--display); color: var(--yellow); }
 #crew { display: flex; gap: 5px; padding: 0; list-style: none; }
@@ -359,6 +360,7 @@ body:not(.keys) :focus-visible { outline: none; }
   #splash { gap: 5px; } #splash li { grid-template-rows: 28px auto auto; gap: 0; border-width: 14px 13px 17px; padding: 0; } #splash li img { height: 28px; } #splash li b { font-size: 16px; } #splash li span { font-size: 13.5px; } #splash .logo { max-height: 28dvh; } .past { min-height: 0; }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 350px) {
+  #trip { border-width: 10px; border-image-width: 16px; gap: 2px 4px; padding: 0 3px 1px; } #left { font-size: 25px; } #trip .left { font-size: 15px; } #crew { gap: 3px; } #crew li { width: 20px; border-width: 1.5px; } #least { font-size: 13px; gap: 4px; } #leastPic { height: 14px; } #keg { gap: 1px; } #keg img { height: 42px; } #sticks i { height: 10px; }
   #splash li span { display: none; } .cover { gap: 4px; padding-block: 4px; } .cover p { font-size: 16px; } .cover h2 { font-size: 28px; } #awardBig { font-size: 56px; } #awardPic { max-height: 22dvh; } .cta, #splash .cta { min-height: 44px; font-size: 22px; }
   .bottle { width: 21%; } .card { width: 11dvh; } .past { min-height: 0; }
 }

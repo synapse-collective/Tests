@@ -354,6 +354,7 @@ const GLINT = { day: 0xfff0c0, night: 0xcfe2ff, winter: 0xb8ffe2, island: 0xffff
 const WATER = { night: 0x9ca8ff, winter: 0xc9c4ff, wreck: 0xd2ea86, festival: 0xe39cff }; // the sea behind the grid takes the colour of the place
 // What drifts through the air of a place: snow falls, fireflies wander and lanterns rise.
 const DRIFT = { winter: { up: -.085, size: 1, tint: 0xffffff, blend: 'normal' }, wreck: { up: .012, size: .9, tint: 0xe4ff8a, blend: 'add' }, festival: { up: .03, size: 1.7, tint: 0xff9a3c, blend: 'add' } };
+const newYear = isNewYear();
 const DARK = ['night', 'festival'];
 const FIREWORKS = ['#ffd75a', '#ff4a5e', '#7fd0ff', '#ff9ae0', '#9affb0'];
 function firework(x, y) {
@@ -440,7 +441,7 @@ function live(ms) {
     f.alpha = harbour === 'wreck' ? Math.max(0, Math.sin(time * 1.1 * f.k + f.k * 40)) : .85;
     f.scale.set((.05 + f.k * .055) * drift.size);
   }
-  if (harbour === 'festival' && !sea && !calm) {
+  if ((harbour === 'festival' || newYear) && !sea && !calm) {
     air.rocket = (air.rocket ?? 1.5) - ms / 1000;
     if (air.rocket < 0) { air.rocket = 1.6 + Math.random() * 3; firework(W * (.12 + Math.random() * .76), H * (.05 + Math.random() * .13)); }
   }

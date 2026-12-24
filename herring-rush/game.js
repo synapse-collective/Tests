@@ -373,7 +373,7 @@ async function spin() {
   ui();
   if (bell) { auto = 0; release(); await potsRound(bell); waiting = 0; }
   if (found) { await showFind(found); waiting = 0; }
-  if (++since >= 5 && !bell && !save.round && isGiftDay() && save.gift !== dayOf()) { release(); await openGift(); }
+  if (++since >= 5 && !bell && !save.round && (isGiftDay() || isNewYear()) && save.gift !== dayOf()) { release(); await openGift(); }
   if (save.round) { auto = 0; release(); await freeGames(); } else lastWin = win;
   keep();
   busy = false;
@@ -385,7 +385,7 @@ async function openGift() {
   await Promise.race([Promise.all(['gift', 'gift_open'].map(n => Object.assign(new Image(), { src: `img/${n}.webp` }).decode().catch(() => {}))), later(4000)]);
   const gifts = newGifts(rand);
   sfx.trigger();
-  openChoose('Happy Christmas', 'Mags has three presents. Open one.', [0, 1, 2].map(i => `<button class="barrel gift" aria-label="Present ${i + 1}"><img src="img/gift.webp" alt=""></button>`).join(''), false, 'winter');
+  openChoose(isNewYear() ? 'Happy New Year' : 'Happy Christmas', 'Mags has three presents. Open one.', [0, 1, 2].map(i => `<button class="barrel gift" aria-label="Present ${i + 1}"><img src="img/gift.webp" alt=""></button>`).join(''), false, 'winter');
   const buttons = [...$('chooseRow').children];
   buttons[0].focus({ preventScroll: true });
   const mine = await new Promise(done => {
@@ -828,12 +828,12 @@ async function buy(kind) {
 // ---- controls
 // Left alone for a while, the spin button asks for attention.
 let idle = 0, tip = 0;
-const TIPS = ['Mags catches every fish in view', 'Hold the spin button to keep going', 'Tap a symbol to see what it pays', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'A rush can come on any spin', 'Fill the lamp for free games', '5 or more touching make a win'];
+const TIPS = ['Mags catches every fish in view', 'Hold the spin button to keep going', 'Tap a symbol to see what it pays', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'A rush can come on any spin', 'Fill the lamp for free games', 'Mystery shells all open to one symbol', '5 or more touching make a win'];
 setInterval(() => {
   idle = busy || auto || panel.open ? 0 : idle + 1;
   // With no win on show, the bar explains the game a line at a time. The last three lines aren't true of Fish only.
   if (idle > 5 && idle % 5 === 1 && $('bar').classList.contains('zero')) {
-    say(TIPS[tip++ % (TIPS.length - (save.only ? 3 : 0))]);
+    say(TIPS[tip++ % (TIPS.length - (save.only ? 4 : 0))]);
     $('info').ariaLive = 'off';
     $('info').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], 350);
   }

@@ -309,3 +309,6 @@ body:not(.keys) :focus-visible { outline: none; }
   #splash li span { display: none; } .cover { gap: 4px; padding-block: 4px; } .cover p { font-size: 16px; } .cover h2 { font-size: 28px; } #awardBig { font-size: 56px; } #awardPic { max-height: 22dvh; } .cta, #splash .cta { min-height: 44px; font-size: 22px; }
   .bottle { width: 21%; } .card { width: 11dvh; } .past { min-height: 0; }
 }
+/* a long line in the bar keeps clear of the lamp */
+#bar.zero #info.long { padding-left: 46px; }
+@media (max-height: 340px) { #bar.zero #info.long { font-size: 14.5px; } }

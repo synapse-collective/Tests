@@ -30,7 +30,7 @@ const potOf = i => Math.floor((POTS[i][1] + save.grown[i]) * bet());
 let busy = false, auto = 0, waiting = 0, lastWin = 0, winShown = 0; // waiting: coins banked but not shown yet
 
 // ---- the words and numbers around the grid
-const say = text => { $('info').textContent = text; $('info').classList.toggle('long', text.length > 21); };
+const say = text => { $('info').ariaLive = 'polite'; $('info').textContent = text; $('info').classList.toggle('long', text.length > 21); };
 function setWin(n, how = 260) {
   const from = winShown, id = setWin.id = (setWin.id || 0) + 1;
   winShown = n;
@@ -386,7 +386,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   if (b.shut) { await openBottles(b); b.shut = false; keep(); }
   warm.now = true;
   await restReady;
-  await roll(() => { setScene('sea', true); $('lamp').hidden = true; $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); });
+  await roll(() => { setScene('sea', true); $('lamp').hidden = true; $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); say('Out to sea'); });
   audio.duck(false);
   winShown = Math.round(b.won * stake);
   $('win').textContent = num(winShown);
@@ -627,9 +627,16 @@ async function buy(kind) {
 
 // ---- controls
 // Left alone for a while, the spin button asks for attention.
-let idle = 0;
+let idle = 0, tip = 0;
+const TIPS = ['5 or more touching make a win', 'Mags catches every fish in view', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'Fill the lamp for free games', 'The king herring pays 1,000×'];
 setInterval(() => {
   idle = busy || auto || panel.open ? 0 : idle + 1;
+  // with no win on show, the bar explains the game a line at a time
+  if (idle > 5 && idle % 5 === 1 && $('bar').classList.contains('zero')) {
+    say(TIPS[tip++ % TIPS.length]);
+    $('info').ariaLive = 'off';
+    $('info').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], 350);
+  }
   $('spin').classList.toggle('call', idle > 9);
   if (app.renderer) rest(idle > 19 || panel.open);
 }, 1000);

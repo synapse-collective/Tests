@@ -2,7 +2,7 @@
 const cutSheet = (texture, cols, n, w, h) => Array.from({ length: n }, (_, i) => new PIXI.Texture({ source: texture.source, frame: new PIXI.Rectangle(i % cols * w, Math.floor(i / cols) * h, w, h) }));
 
 // The first screen waits only for what it shows. The rest arrives behind the title.
-const HAVE = { frame: 'frame.webp', gull: 'gull.webp', net: 'net.webp', wave: 'wave.webp', symbols: 'symbols.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', panel: 'panel.webp' };
+const HAVE = { frame: 'frame.webp', gull: 'gull.webp', net: 'net.webp', wave: 'wave.webp', symbols: 'symbols.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', ribbon: 'ribbon.webp', panel: 'panel.webp' };
 const LATER = { keg: 'keg.webp', stick: 'stick.webp', booms: 'boom.jpg' };
 let restReady;
 async function load() {

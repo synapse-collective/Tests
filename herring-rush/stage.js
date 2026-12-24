@@ -432,6 +432,13 @@ function makeSym(x) {
     s.idle = t => { g.rotation = t * .5; g.alpha = .55 + .2 * Math.sin(t * 3); };
   }
   s.addChild(pic);
+  if (x.s === 'light' || x.s === 'skipper') {
+    // what it does, on a ribbon that also hides where the picture ends
+    const r = new PIXI.Sprite(tex.ribbon), name = label(x.s === 'light' ? 'Bonus' : 'Wild', 21, '#fff', '#5a1a04');
+    r.anchor.set(.5); r.scale.set(98 / TILE); r.y = 36;
+    name.anchor.set(.5); name.y = 35;
+    s.addChild(r, name);
+  }
   if (x.s === 'fish') {
     s.base = .92 * 96 / TILE;
     pic.scale.set(s.base);
@@ -517,7 +524,7 @@ function perform(s, ms = 900) {
     a.anchor.set(.5);
     a.scale.set(k * p.k);
     a.position.set(p.x * k, p.y * k);
-    s.addChild(a);
+    s.addChildAt(a, s.getChildIndex(s.pic) + 1); // under the ribbon
     s.pic.visible = false;
     return run(ms, t => { if (!a.destroyed) a.texture = plays[name][Math.min(p.n - 1, Math.floor(t * p.n))]; })
       .then(() => { if (!s.destroyed) { a.destroy(); s.pic.visible = true; s.acting = false; } });

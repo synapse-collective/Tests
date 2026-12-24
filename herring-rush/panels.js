@@ -40,9 +40,9 @@ const PAGES = {
     const b = BETS[save.bi], li = (pic, name, text) => `<li class="sym">${img(pic)}<p><b>${name}.</b> ${text}</p></li>`;
     return `<p>Five or more of a symbol touching side by side or up and down make a block and pay. Paid blocks burst with every other copy of that symbol, new ones drop in, and it goes on until nothing pays. Some of the copies swept off turn into fish.</p>
     <h3>Special symbols</h3><ul>
-    ${li('skipper', 'Mags the skipper', 'She stands in for everything but fish, bait and lighthouses. Once the blocks are done she pays the value of every fish in view. Two skippers each pay for all of them.')}
+    ${li('skipper', 'Mags the skipper', 'She is wild: she stands in for everything but fish, bait and lighthouses. Once the blocks are done she pays the value of every fish in view. Two skippers each pay for all of them.')}
     ${li('gold', 'Golden skipper', `The same, but you pick one of three barrels to multiply her catch by ${MULTS.map(m => m[0]).join(', ').replace(/, (\d+)$/, ' or $1')}. Your barrel is settled before you pick.`)}
-    ${li('light', 'Lighthouse', `3, 4, 5 or 6 anywhere start ${FREE[3]}, ${FREE[4]}, ${FREE[5]} or ${FREE[6]} free games. With one or two in view, the beam sometimes finds the rest.`)}
+    ${li('light', 'Lighthouse', `The bonus symbol. 3, 4, 5 or 6 anywhere start ${FREE[3]}, ${FREE[4]}, ${FREE[5]} or ${FREE[6]} free games. With one or two in view, the beam sometimes finds the rest.`)}
     ${li('bait', 'Bait bucket', 'If a skipper is there to catch, it adds 1 to 5 times your bet to every fish first.')}</ul>
     <h3>The tide</h3><p>Every symbol you win in a spin raises the tide along the top of the grid. ${TIDE[0][0]} bring in a shoal of fish, ${TIDE[1][0]} a bait bucket and ${TIDE[2][0]} a skipper.</p>
     <h3>Free games</h3><p>Skippers and fish land more often. Every ${CREW} skippers turn the smallest fish into the next size up and add ${MORE} games, until every fish pays at least ${FISH[TOP_LEVEL][1]}× your bet. Lighthouses don't land in free games.</p>

@@ -35,7 +35,7 @@ async function load() {
 // A picture that fails here is only missed: its moment plays without it.
 async function loadRest(wide) {
   const get = (src, use) => picture('img/' + src).then(warm).then(use).catch(console.error), home = harbour;
-  audio.load('day'); audio.load('air');
+  audio.load(tuneOf(harbour)); audio.load('air');
   SAMPLES.forEach(audio.load);
   await Promise.all([get('sea' + SIDES[wide] + '.jpg', t => putPicture('sea', wide, 'sea', t)), ...Object.entries(LATER).map(([k, f]) => get(f, t => { tex[k] = t; })),
     ...Object.keys(PLAYS).map(k => get(k + '_play.webp', t => { plays[k] = cutSheet(t, PLAYS[k].cols, PLAYS[k].n, 200, 200); }))]);
@@ -70,9 +70,10 @@ async function begin() {
   $('game').inert = false;
   save.seen = true;
   keep();
-  audio.play('day');
+  audio.play(tuneOf(harbour));
   audio.air(harbour);
   if (!save.round) speak('welcome', .5);
+  if (isChristmas() && !save.wintered && harbour !== 'winter') setTimeout(() => toast('The winter harbour is open. Find it in Jobs'), 1800);
   $('spin').focus({ preventScroll: true });
   if (!save.round) return;
   busy = true;

@@ -480,7 +480,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   if (b.won >= 15) speak('trip', .3);
   await award({ pic: 'img/net.webp', title: 'The catch is in', big: b.won >= 15 ? num(total) : total, say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9,
     fish: (b.fish || []).map((n, kind) => [kind, n]).filter(x => x[1]).slice(-5).reverse() });
-  await roll(() => { setScene('day', true); $('lamp').hidden = false; $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); audio.air(harbour); });
+  await roll(() => { setScene('day', true); $('lamp').hidden = false; $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play(tuneOf(harbour)); audio.air(harbour); });
   audio.duck(false);
   waiting = 0;
   setWin(total, 1);

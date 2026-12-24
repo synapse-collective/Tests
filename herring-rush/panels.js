@@ -79,7 +79,7 @@ function openMenu(page) {
   const again = $('again');
   if (again) again.onclick = () => {
     if (busy) { again.textContent = 'Finish this spin first'; return; }
-    if (again.dataset.sure) { const { music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily } = save; save = { ...fresh(), music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily, seen: true }; placePics('day').then(p => { usePlace('day', p); audio.air('day'); }).catch(console.error); lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
+    if (again.dataset.sure) { const { music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily } = save; save = { ...fresh(), music, effects, voice, musicVol, effectsVol, voiceVol, turbo, daily, seen: true }; placePics('day').then(p => { usePlace('day', p); audio.play('day'); audio.air('day'); }).catch(console.error); lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
   };
 }
 $('menu').onclick = () => { sfx.tap(); openMenu('Settings'); };
@@ -122,7 +122,7 @@ async function moveTo(place) {
   say('Setting sail…');
   try {
     const pics = await placePics(place);
-    await roll(() => { usePlace(place, pics); audio.air(place); save.jobs.place = place; keep(); say(PLACES[place]); });
+    await roll(() => { usePlace(place, pics); audio.play(tuneOf(place)); audio.air(place); save.jobs.place = place; if (place === 'winter') save.wintered = true; keep(); say(PLACES[place]); });
   } catch (e) { console.error(e); say('That place could not load. Try again in a moment.'); }
   busy = false;
   ui();

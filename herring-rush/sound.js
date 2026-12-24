@@ -1,4 +1,4 @@
-// Herring Rush sound. The two tunes and the five big effects are recordings in sound/. The small effects all sit in one file,
+// Herring Rush sound. The tunes, the five big effects and what Mags says are recordings in sound/. The small effects all sit in one file,
 // sound/kit.mp3, and KIT says where: [start, length] in seconds.
 const KIT = {
   tap: [0.06, 0.28], spin: [0.4, 0.9], land0: [1.36, 0.55], land1: [1.97, 0.55], land2: [2.58, 0.55], light0: [3.19, 2.8], light1: [6.05, 2.8], light2: [8.91, 2.8],
@@ -9,7 +9,9 @@ const KIT = {
   fuse: [54.539, 1.25], boom: [55.849, 2.6], lurk: [58.509, 2], giant: [60.569, 2.3], rush: [62.929, 3.2]
 };
 const KIT_LEAD = .06; // the silence before the first sound; decoders add a little of their own, which is measured and skipped
-const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211] }; // where each tune loops, in seconds
+const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211], winter: [.2, 46.87714], night: [.2, 61.9805] }; // where each tune loops, in seconds
+const TUNE_OF = { winter: 'winter', night: 'night', wreck: 'night' }; // the other places share the day tune
+const tuneOf = place => TUNE_OF[place] || 'day';
 const AIR = { day: .15, night: 12.75, winter: 25.35, island: 37.95, sea: 50.55, wreck: 63.15, festival: 75.75 }, AIR_LONG = 12; // sound/air.mp3: where the waves, wind and birds of each place start
 // What Mags says, in sound/voice.mp3: [start, length] in seconds.
 const VOICE = {

@@ -217,15 +217,17 @@ function usePlace(name, pics) {
   pics.forEach((t, i) => putPicture('day', i, name, t));
   dressFrame();
 }
-// What the frame wears: snow in the winter harbour, lanterns at the festival, nets and storm lamps out at sea.
-// h: height against the width, up: how much of that is above the grid, top: hangs from the frame's upper edge.
-const DRESS = { winter: { pic: 'snow', h: .135, up: .62 }, festival: { pic: 'lanterns', h: .1, top: true }, sea: { pic: 'nets', h: .102, top: true } };
+// What the frame wears in each place, and nets with storm lamps out at sea.
+// h: height against the width, up: how much of that is above the grid, top: hangs from the frame's upper edge,
+// ends: only the corners are dressed, and these are their widths in the picture.
+const DRESS = { winter: { pic: 'snow', h: .135, up: .62 }, festival: { pic: 'lanterns', h: .1, top: true }, sea: { pic: 'nets', h: .102, top: true },
+  night: { pic: 'bulbs', h: .09, top: true }, wreck: { pic: 'chain', h: .117, top: true }, island: { pic: 'palms', up: .6, ends: [248, 277] } };
 const dressed = {};
 const dressFor = () => sceneName === 'sea' ? 'sea' : harbour;
 async function dressFrame(name = dressFor()) {
   if (DRESS[name] && !dressed[name]) {
     const t = await picture(`img/${DRESS[name].pic}.webp`).catch(() => null);
-    if (t && !dressed[name]) { dressed[name] = L.board.addChild(DRESS[name].top ? new PIXI.TilingSprite({ texture: t }) : new PIXI.Sprite(t)); layout(); }
+    if (t && !dressed[name]) { dressed[name] = L.board.addChild(DRESS[name].top ? new PIXI.TilingSprite({ texture: t }) : DRESS[name].ends ? new PIXI.NineSliceSprite({ texture: t, leftWidth: DRESS[name].ends[0], rightWidth: DRESS[name].ends[1], topHeight: 1, bottomHeight: 1 }) : new PIXI.Sprite(t)); layout(); }
   }
   showDress();
 }
@@ -300,6 +302,10 @@ function layout() {
       const size = grid.w / Math.max(1, Math.round(grid.w * d.h / (b * 2.6))), t = o.texture;
       o.tileScale.set(size / t.width); o.width = grid.w; o.height = t.height * size / t.width;
       o.position.set(grid.x, grid.y - b * .92);
+    } else if (d.ends) {
+      const k = b * 5.2 / o.texture.height;
+      o.scale.set(k); o.width = (grid.w + 3 * b) / k; o.height = o.texture.height;
+      o.position.set(grid.x - 1.5 * b, grid.y - b * 5.2 * d.up);
     } else {
       o.width = grid.w * .985; o.height = Math.min(grid.w * d.h, b * 2.7);
       o.position.set(grid.x + grid.w * .0075, grid.y + 2 - o.height * d.up);

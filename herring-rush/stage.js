@@ -284,6 +284,7 @@ addEventListener('resize', () => { app.renderer && (app.resize(), layout()); });
 // ---- the air: glints on the water, gulls, rain and the lighthouse beam
 const air = { glints: [], gulls: [], rain: [], snow: [] };
 const GLINT = { day: 0xfff0c0, night: 0xcfe2ff, winter: 0xb8ffe2, island: 0xffffff, wreck: 0xd8ffc0, festival: 0xffb45a };
+const WATER = { night: 0x9ca8ff, winter: 0xc9c4ff, wreck: 0xd2ea86, festival: 0xe39cff }; // the sea behind the grid takes the colour of the place
 // What drifts through the air of a place: snow falls, fireflies wander and lanterns rise.
 const DRIFT = { winter: { up: -.085, size: 1, tint: 0xffffff, blend: 'normal' }, wreck: { up: .012, size: .9, tint: 0xe4ff8a, blend: 'add' }, festival: { up: .03, size: 1.7, tint: 0xff9a3c, blend: 'add' } };
 const DARK = ['night', 'festival'];
@@ -384,7 +385,7 @@ function live(ms) {
       run(700, t => { air.star.position.set(x + t * W * .22, y + t * W * .12); air.star.scale.set(1.6, .5); air.star.alpha = Math.sin(t * Math.PI) * .9; }).then(() => { air.star.alpha = 0; });
     }
   }
-  water.tint = sea ? 0xa89aff : harbour === 'night' ? 0xc4ccff : 0xffffff;
+  water.tint = sea ? 0xa89aff : WATER[harbour] || 0xffffff;
   for (const s of shafts) {
     s.position.set(grid.x + grid.w * (.5 + .34 * Math.sin(time * .13 + s.seed * 1.7)), grid.y);
     s.rotation = Math.sin(time * .17 + s.seed) * .3;

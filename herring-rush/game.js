@@ -136,7 +136,7 @@ async function actOut(result, start) {
         const all = step.wins.filter(w => hasSquare(w.cells)).slice(0, step.keg - keg);
         thrown = Promise.all(all.map((w, i) => { const n = ++keg; return wait(i * 160).then(() => throwStick(middle(w.cells), kegAt())).then(() => { paintKeg(n, true); sfx.light(1); }); }));
       }
-      chain++;
+      if (++chain >= 3) pop(`${chain} tumbles in a row!`, COLS * UNIT / 2, 60, 40, '#bff4ff', '#0a2f52', 700);
     } else if (step.type === 'fall') {
       const fell = g.map(col => col.filter(x => !syms.has(x.id)));
       await fallTo(g);
@@ -192,9 +192,20 @@ function tally(kind) {
   save.bal += medal[1];
   toast(`${num(n)} ${FISH[kind][0]} caught: ${num(medal[1])} coins`);
 }
-function toast(text) { sfx.ding(); pop(text, COLS * UNIT / 2, 60, 34, '#fff', '#0a2f52', 1300); }
+// Notices are pinned up one at a time, so two at once never cover each other.
+let notices = Promise.resolve();
+function toast(text) {
+  notices = notices.then(async () => {
+    $('notice').textContent = text;
+    $('notice').hidden = false;
+    sfx.ding();
+    await later(1700);
+    $('notice').hidden = true;
+    await later(120);
+  });
+}
 
-const tellJobs = done => done.forEach((j, i) => { const text = `Job done: ${JOBS[j.id].say(goalOf(j))}`; i ? wait(i * 700).then(() => toast(text)) : toast(text); });
+const tellJobs = done => done.forEach(j => toast(`Job done: ${JOBS[j.id].say(goalOf(j))}`));
 
 function record(result, win, note) {
   save.log.unshift({ bet: cost(), win, note });
@@ -253,7 +264,10 @@ async function spin() {
   if (win >= 15 * b) await celebrate(win / b, win);
   else if (result.spins) say(`${result.lights} lighthouses: ${result.spins} free games!`);
   else if (lamp.full) say('The lamp is full: free games!');
-  else if (!win) say(result.lights === 2 ? 'So close: two lighthouses' : 'No win this time');
+  else if (!win) {
+    const fish = result.grid.flat().filter(x => x.s === 'fish').length;
+    say(result.lights === 2 ? 'So close: two lighthouses' : fish > 2 ? `${fish} fish got away` : 'No win this time');
+  }
   waiting = bell?.prize || 0;
   tellJobs(jobsDone);
   ui();
@@ -608,6 +622,10 @@ async function buy(kind) {
 }
 
 // ---- controls
+// Left alone for a while, the spin button asks for attention.
+let idle = 0;
+setInterval(() => { idle = busy || auto || panel.open ? 0 : idle + 1; $('spin').classList.toggle('call', idle > 9); }, 1000);
+addEventListener('pointerdown', () => { idle = 0; });
 const hurry = () => { if (busy) clock.rate = 3.2; };
 $('spin').onclick = () => {
   if (auto) { auto = 0; ui(); return; }

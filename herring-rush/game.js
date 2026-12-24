@@ -28,7 +28,7 @@ const say = text => { $('info').textContent = text; };
 function setWin(n, how = 260) {
   const from = winShown, id = setWin.id = (setWin.id || 0) + 1;
   winShown = n;
-  $('winBox').classList.toggle('zero', !n);
+  $('bar').classList.toggle('zero', !n);
   if (n <= from) { $('win').textContent = num(n); return; }
   run(how, t => { if (setWin.id === id) $('win').textContent = num(from + (n - from) * t); });
 }
@@ -42,7 +42,9 @@ function ui() {
   $('spinSay').textContent = auto ? auto : '';
   $('spin').firstElementChild.nextElementSibling.style.visibility = auto ? 'hidden' : '';
   $('spin').setAttribute('aria-label', auto ? 'Stop autoplay' : busy ? 'Hurry up' : 'Spin');
-  for (const id of ['boosts', 'betBox']) $(id).disabled = busy || auto > 0;
+  for (const id of ['boosts', 'betBox', 'less', 'more']) $(id).disabled = busy || auto > 0;
+  $('less').disabled ||= save.bi === 0;
+  $('more').disabled ||= save.bi === BETS.length - 1;
   $('auto').disabled = busy && !auto;
   $('gambleGo').hidden = busy || auto > 0 || !lastWin || lastWin > 2000 * bet();
   paintPots();
@@ -208,11 +210,11 @@ async function spin() {
 async function celebrate(times, coins) {
   audio.duck(true);
   sfx.big(0);
-  $('hero').classList.add('away');
+  ['hero', 'tide'].forEach(id => $(id).classList.add('away'));
   mags.visible = false;
-  await bigWin(times, coins, num, level => { if (level) sfx.big(level); });
+  await bigWin(times, coins, num, level => { if (level) sfx.big(level); }, sfx.tick);
   mags.visible = true;
-  $('hero').classList.remove('away');
+  ['hero', 'tide'].forEach(id => $(id).classList.remove('away'));
   audio.duck(false);
 }
 let turns = 0;
@@ -363,7 +365,7 @@ async function pickBarrel(by) {
   buttons.forEach(b => { b.disabled = true; });
   const show = (b, m, dull) => { b.classList.add('open', dull ? 'dull' : 'hit'); b.insertAdjacentHTML('beforeend', `<b>×${m}</b>`); };
   show(buttons[mine], by);
-  sfx.hit(); sfx.level();
+  sfx.barrel(); sfx.hit(); sfx.level();
   await later(650);
   buttons.forEach((b, i) => { if (i !== mine) show(b, rest.pop(), true); });
   await later(1000);
@@ -386,6 +388,7 @@ async function potsRound(bell) {
         if (n >= bell.order.length || b.disabled) return;
         const pot = bell.order[n++];
         turn(b, pot);
+        sfx.barrel();
         found[pot]++;
         $('chooseRow').querySelector('.tally').outerHTML = head();
         found[pot] === 2 ? sfx.tense() : sfx.light(found[pot] + pot);
@@ -406,18 +409,23 @@ async function potsRound(bell) {
   audio.duck(false);
 }
 
-// The card gamble on the last win.
+// The card gamble on the last win. The suits are drawn, because phones swap the typed ones for emoji.
+const PIPS = {
+  hearts: 'M16 29C6 20 2 15 2 9.500A7.200 7.200 0 0 1 16 7a7.200 7.200 0 0 1 14 2.500C30 15 26 20 16 29z', diamonds: 'M16 1.500 27 16 16 30.500 5 16z',
+  spades: 'M16 2C10 9 3 13 3 19a6.300 6.300 0 0 0 11.200 3.900C14 26 13 28.500 10.500 30h11C19 28.500 18 26 17.800 22.900A6.300 6.300 0 0 0 29 19C29 13 22 9 16 2z',
+  clubs: 'M16 2a6.500 6.500 0 0 0-5.600 9.800A6.500 6.500 0 1 0 14.300 22C14 25.500 13 28.500 10.500 30h11C19 28.500 18 25.500 17.700 22a6.500 6.500 0 1 0 3.900-10.200A6.500 6.500 0 0 0 16 2z',
+};
 async function gambleRound() {
   if (busy || !lastWin) return;
   busy = true;
   let stake = lastWin, rounds = 0;
-  const past = [], mark = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' }, red = s => s === 'hearts' || s === 'diamonds';
+  const past = [], mark = Object.fromEntries(Object.entries(PIPS).map(([s, d]) => [s, `<svg class="pip" viewBox="0 0 32 32" aria-hidden="true"><path d="${d}"/></svg>`])), red = s => s === 'hearts' || s === 'diamonds';
   const draw = card => {
     openChoose(stake ? `Gamble ${num(stake)}` : 'Gone', card ? card.text : 'Red or black doubles it. The right suit pays four times.', `
-      <div class="card ${card ? 'up ' + (red(card.suit) ? 'red' : '') : ''}">${card ? mark[card.suit] : ''}</div>
+      <div class="card ${card ? 'up ' + (red(card.suit) ? 'red' : '') : ''}">${card ? mark[card.suit].replace('pip', 'pip c').repeat(2) + mark[card.suit] : '<img src="img/logo.webp" alt="">'}</div>
       <div class="past">${past.map(s => `<span class="${red(s) ? 'red' : ''}">${mark[s]}</span>`).join('')}</div>
       <div class="bets"><button class="two red" data-g="red">Red ×2</button><button class="two" data-g="black">Black ×2</button>
-      ${SUITS.map(s => `<button class="suit ${red(s) ? 'red' : ''}" data-g="${s}" aria-label="${s}, times 4">${mark[s]}<br><small>×4</small></button>`).join('')}</div>
+      ${SUITS.map(s => `<button class="suit ${red(s) ? 'red' : ''}" data-g="${s}" aria-label="${s}, times 4">${mark[s]}<span>×4</span></button>`).join('')}</div>
       <button class="cta" data-g="">${stake ? 'Collect' : 'Back'}</button>`);
   };
   draw();

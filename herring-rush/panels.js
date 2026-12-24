@@ -6,6 +6,9 @@ const ICONS = {
   auto: '<path d="M20 11a8 8 0 0 0-14.500-3.500M4 4v4h4M4 13a8 8 0 0 0 14.500 3.500M20 20v-4h-4"/>', spin: '<path d="M20 11.500A8 8 0 1 0 17.500 18M20.500 5.500v6h-6"/>'
 };
 $('menu').innerHTML = svg(ICONS.menu);
+$('less').innerHTML = svg('<path d="M6 12h12"/>');
+$('more').innerHTML = svg('<path d="M12 6v12M6 12h12"/>');
+$('rules').firstElementChild.innerHTML = svg('<path d="M12 11v7M12 6.200v.1"/>');
 for (const id of ['boosts', 'fast', 'auto']) $(id).firstElementChild.innerHTML = svg(ICONS[id]);
 $('spin').querySelector('i').innerHTML = svg(ICONS.spin);
 function paintSound() {
@@ -18,13 +21,15 @@ function paintSound() {
 
 const panel = $('panel');
 function openPanel(title, html, tabs) {
+  if (!panel.open) sfx.open();
   $('panelTitle').textContent = title;
   $('tabs').hidden = !tabs;
   $('sheet').innerHTML = html;
   $('sheet').scrollTop = 0;
   if (!panel.open) panel.showModal();
 }
-panel.addEventListener('click', e => { if (e.target === panel) panel.close(); });
+// A tap outside the board closes it; its painted frame belongs to the board.
+panel.addEventListener('click', e => { const r = panel.getBoundingClientRect(); if (e.clientX && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) panel.close(); });
 const each = (sel, fn) => $('sheet').querySelectorAll(sel).forEach(b => { b.onclick = () => { sfx.tap(); fn(b); }; });
 const img = name => `<img src="img/pic/${name}.webp" alt="">`;
 const title = s => s[0].toUpperCase() + s.slice(1);
@@ -65,7 +70,11 @@ function openMenu(page) {
     if (again.dataset.sure) { const { music, effects, turbo } = save; save = { ...fresh(), music, effects, turbo, seen: true }; lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
   };
 }
-$('menu').onclick = () => { sfx.tap(); openMenu('Rules'); };
+$('menu').onclick = () => { sfx.tap(); openMenu('Settings'); };
+$('rules').onclick = () => { sfx.tap(); openMenu('Rules'); };
+const nudge = by => { sfx.tap(); save.bi = Math.max(0, Math.min(BETS.length - 1, save.bi + by)); lastWin = 0; keep(); ui(); relabel(); };
+$('less').onclick = () => nudge(-1);
+$('more').onclick = () => nudge(1);
 $('pots').onclick = () => { sfx.tap(); openPanel('Harbour pots', `<ul>${POTS.map(([name, seed], i) => `<li class="sym"><img src="img/${name}.webp" alt=""><p><b>${title(name)}: ${num(potOf(i))}</b><br>Starts at ${seed}× your bet and grows with every spin.</p></li>`).join('')}</ul><p>The bell can ring on any spin. Turn barrels until three boats match, and that pot is yours.</p>`); };
 
 $('betBox').onclick = () => {
@@ -74,7 +83,7 @@ $('betBox').onclick = () => {
   each('[data-i]', b => { save.bi = +b.dataset.i; lastWin = 0; keep(); ui(); relabel(); panel.close(); });
 };
 // Fish on the grid show what they would pay at the new bet.
-function relabel() { syms.forEach(s => { if (s.tag) { s.tag.text = fishLabel(s.cell.v); s.tag.scale.set(1); if (s.tag.width > 94) s.tag.scale.set(94 / s.tag.width); } }); }
+function relabel() { syms.forEach(s => { if (s.tag) { s.tag.text = fishLabel(s.cell.v); s.tag.scale.set(1); if (s.tag.width > 84) s.tag.scale.set(84 / s.tag.width); } }); }
 $('auto').onclick = () => {
   sfx.tap();
   if (auto) { auto = 0; return ui(); }

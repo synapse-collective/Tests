@@ -1,6 +1,15 @@
-// Herring Rush sound. The two tunes and the five big effects are recordings in sound/; the small ones are made here.
+// Herring Rush sound. The two tunes and the five big effects are recordings in sound/. The small effects all sit in one file,
+// sound/kit.mp3, and KIT says where: [start, length] in seconds.
+const KIT = {
+  tap: [0.06, 0.28], spin: [0.4, 0.9], land0: [1.36, 0.55], land1: [1.97, 0.55], land2: [2.58, 0.55], light0: [3.19, 2.8], light1: [6.05, 2.8], light2: [8.91, 2.8],
+  skipper: [11.77, 1.6], win0: [13.43, 1.75], win1: [15.24, 1.75], win2: [17.05, 1.75], win3: [18.86, 1.75], win4: [20.67, 1.75], win5: [22.48, 1.75], win6: [24.29, 1.75],
+  win7: [26.1, 1.75], burst: [27.91, 1], fish0: [28.97, 1.05], fish1: [30.08, 1.05], fish2: [31.19, 1.05], fish3: [32.3, 1.05], fish4: [33.41, 1.05], fish5: [34.52, 1.05],
+  fish6: [35.63, 1.05], fish7: [36.74, 1.05], fish8: [37.849, 1.05], fish9: [38.959, 1.05], coin0: [40.069, 0.5], coin1: [40.63, 0.5], coin2: [41.19, 0.5], coin3: [41.749, 0.5],
+  coins: [42.309, 1.4], tense: [43.77, 1.3], hit: [45.13, 1.6], ding: [46.789, 2.9], lose: [49.749, 1.3], open: [51.109, 0.75], splash: [51.919, 1.2], barrel: [53.179, 1.3]
+};
+const KIT_LEAD = .06; // the silence before the first sound; decoders add a little of their own, which is measured and skipped
 const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211] }; // where each tune loops, in seconds
-const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level'];
+const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit'];
 const audio = (() => {
   let c, music, effects, tune = null, playing = null, soft = null;
   const buffers = {}, bytes = {}, on = { music: true, effects: true };
@@ -39,7 +48,7 @@ const audio = (() => {
     if (!b || tune !== name || playing?.name === name) return;
     const old = playing, s = c.createBufferSource(), g = c.createGain();
     s.buffer = b; s.loop = true; [s.loopStart, s.loopEnd] = TUNES[name];
-    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + .6);
+    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(name === 'sea' ? .88 : 1, c.currentTime + .6);
     s.connect(g).connect(music); s.start(0, TUNES[name][0]);
     playing = { name, s, g };
     if (old) { old.g.gain.setTargetAtTime(0, c.currentTime, .25); old.s.stop(c.currentTime + 1.5); }
@@ -50,43 +59,39 @@ const audio = (() => {
     s.buffer = buffers[name]; s.playbackRate.value = rate; g.gain.value = vol;
     s.connect(g).connect(effects); s.start();
   }
-  function note(f, d = .2, { type = 'triangle', vol = .16, to, at = 0, attack = .004 } = {}) {
-    if (!c || !on.effects) return;
-    const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    o.connect(g).connect(effects); o.start(t); o.stop(t + d + .02);
-  }
-  let hissing;
-  function hiss(d, from, to, vol, at = 0, type = 'bandpass') {
-    if (!c || !on.effects) return;
-    if (!hissing) { hissing = c.createBuffer(1, c.sampleRate, c.sampleRate); const x = hissing.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; }
-    const t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = hissing; s.loop = true; f.type = type; f.Q.value = .8; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + d);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    s.connect(f).connect(g).connect(effects); s.start(t, Math.random() * .5); s.stop(t + d);
+  // One effect from the kit. `bend` shifts the pitch a little so repeats never sound identical.
+  let lead = null;
+  function hit(name, vol = 1, bend = 1, at = 0) {
+    const b = buffers.kit;
+    if (!c || !on.effects || !b) return;
+    if (lead === null) {
+      const x = b.getChannelData(0), end = Math.min(x.length, b.sampleRate * .2);
+      let i = 0;
+      while (i < end && Math.abs(x[i]) < .012) i++;
+      lead = Math.max(0, Math.min(.12, i / b.sampleRate - KIT_LEAD));
+    }
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = b; s.playbackRate.value = bend; g.gain.value = vol;
+    s.connect(g).connect(effects); s.start(c.currentTime + at, KIT[name][0] + lead, KIT[name][1]);
   }
   document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend().catch(() => {}) : c.resume().catch(() => {}); });
   for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(e, open, { passive: true });
-  return { load, play, sample, note, hiss, on, volumes, duck(x) { soft = x; volumes(); }, get state() { return c?.state; }, get tune() { return playing?.name; } };
+  return { load, play, sample, hit, on, volumes, duck(x) { soft = x; volumes(); }, get state() { return c?.state; }, get tune() { return playing?.name; } };
 })();
 
-const D = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.5, 1480, 1760]; // D major, five notes to the octave
-const bell = (f, d, vol, at = 0) => { audio.note(f, d, { type: 'sine', vol, at }); audio.note(f * 2.76, d * .5, { type: 'sine', vol: vol * .35, at }); audio.note(f * 5.4, d * .25, { type: 'sine', vol: vol * .15, at }); };
+const some = n => Math.floor(Math.random() * n), near = () => .96 + Math.random() * .08;
 const sfx = {
-  tap: () => audio.note(520, .07, { vol: .1, to: 380 }),
-  spin() { audio.hiss(.3, 900, 2600, .12); audio.note(180, .16, { to: 320, vol: .12 }); },
-  land(c) { audio.note(150 - c * 5, .13, { type: 'sine', to: 62, vol: .34 }); audio.hiss(.08, 1500, 500, .1); },
-  light(n) { bell(D[Math.min(12, 3 + n * 2)], 1.3, .24); },
-  skipper() { [0, 2, 5].forEach((n, i) => audio.note(D[n + 3], .24, { type: 'sawtooth', vol: .06, at: i * .07 })); },
-  win(chain, i) { [0, 2, 4].forEach((n, k) => { const f = D[Math.min(13, chain + n + i)]; audio.note(f, .36, { at: k * .06, vol: .15 }); audio.note(f * 2, .2, { type: 'sine', at: k * .06, vol: .06 }); }); },
-  burst() { audio.hiss(.24, 3200, 600, .17); audio.note(420, .12, { type: 'sine', to: 900, vol: .1 }); },
-  fish(i) { const f = D[Math.min(13, i)]; audio.note(f, .2, { type: 'square', vol: .045 }); audio.note(f * 2, .28, { type: 'sine', vol: .14 }); audio.hiss(.09, 1800, 700, .12); },
-  tense() { for (let i = 0; i < 7; i++) audio.note(196 * 2 ** (i / 12), .11, { type: 'sawtooth', vol: .035 + i * .005, at: i * .09 }); },
-  hit() { audio.note(90, .5, { type: 'sine', to: 38, vol: .5 }); audio.hiss(.3, 700, 120, .3, 0, 'lowpass'); },
-  coin() { audio.note(1480, .07, { type: 'square', vol: .03 }); audio.note(1976, .2, { type: 'square', vol: .035, at: .05 }); },
-  ding: () => bell(880, 1.8, .3), lose() { audio.note(330, .22, { vol: .14 }); audio.note(247, .42, { vol: .14, at: .16 }); },
-  reel: () => audio.sample('reel', .55), wave: () => audio.sample('wave', .8), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1),
+  tap: () => audio.hit('tap', 1, near()), open: () => audio.hit('open'),
+  spin: () => audio.hit('spin', .9, near()),
+  land: c => audio.hit('land' + some(3), .85, near() - c * .012),
+  light: n => audio.hit('light' + Math.min(2, n)),
+  skipper: () => audio.hit('skipper', .8),
+  win: (chain, i = 0) => audio.hit('win' + Math.min(7, Math.max(0, chain + i))),
+  burst: () => audio.hit('burst', .9, near()),
+  fish: i => audio.hit('fish' + Math.min(9, i)),
+  tense: () => audio.hit('tense'), hit: () => audio.hit('hit'),
+  coin: () => audio.hit('coins', .9, near()), tick: () => audio.hit('coin' + some(4), .55, near()),
+  ding: () => audio.hit('ding'), lose: () => audio.hit('lose'), barrel: () => audio.hit('barrel'),
+  reel: () => audio.sample('reel', .85), wave: () => audio.sample('wave', .95), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1),
   big(level) { audio.sample('bigwin', 1, 1 + level * .06); }
 };

@@ -26,6 +26,7 @@ async function load() {
   plays.mags = cutSheet(tex.mags, 8, 48, 480, 526);
   buildStage();
   putPicture('day', wide, harbour, view);
+  dressFrame();
   // a first grid to look at, with nothing on it that pays
   let g;
   do g = playSpin('base', rand).steps[0].grid; while (evaluate(g).length || all(g, 'light').length > 1 || all(g, 'skipper').length || all(g, 'fish').length < 2);

@@ -169,8 +169,8 @@ async function actOut(result, start) {
       say('A net full of fish'); sfx.reel(); wait(900).then(sfx.hit); await castNet(before, g, step.cells);
     } else if (step.type === 'giant') {
       const [c, r] = step.cells[0];
-      say('Something big is down there…'); sfx.tense(); wait(900).then(sfx.wave);
-      await surface(before, g, [c, r], () => { sfx.boom(); say(`A giant tuna worth ${coins(g[c][r].v)}`); cheer(); });
+      say('Something big is down there…'); sfx.lurk(); wait(900).then(sfx.wave);
+      await surface(before, g, [c, r], () => { sfx.giant(); say(`A giant tuna worth ${coins(g[c][r].v)}`); cheer(); });
     } else if (step.type === 'shoal') {
       sfx.win(chain + 1, 1);
       say(`A shoal of ${step.wins[0].cells.length} pays ${coins(step.wins[0].amount)}`);

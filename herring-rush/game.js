@@ -335,6 +335,20 @@ function paintTrip(b, now) {
   $('leastPic').src = FACES(b.level);
   $('leastSay').textContent = `Fish from ${short(FISH[b.level][1] * bet())}`;
 }
+// A skipper leaves the grid for her place on the sign, which lies above the canvas, so she flies as part of the page.
+async function takeSeat({ x, y, pic }, seat) {
+  const k = grid.size / UNIT, to = seat.getBoundingClientRect(), size = 1.1 * grid.size, fly = new Image();
+  const from = { x: grid.x + x * k - size / 2, y: grid.y + y * k - size / 2 }, end = { x: to.left + to.width / 2 - size / 2, y: to.top + to.height / 2 - size / 2 };
+  fly.src = `img/pic/${pic}.webp`;
+  fly.className = 'flyer';
+  fly.style.width = fly.style.height = size + 'px';
+  document.body.append(fly);
+  await run(420, t => {
+    const e = t * t * (3 - 2 * t);
+    fly.style.transform = `translate(${from.x + (end.x - from.x) * e}px, ${from.y + (end.y - from.y) * e - Math.sin(t * Math.PI) * 40}px) scale(${1 + .25 * Math.sin(t * Math.PI) - (1 - to.width / size) * e})`;
+  });
+  fly.remove();
+}
 async function roll(change) {
   sfx.wave();
   $('roll').hidden = false;
@@ -365,14 +379,16 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
     clock.rate = save.turbo ? 1.7 : 1;
     setTide(0);
     $('left').textContent = Math.max(0, b.left - up.length * MORE);
-    say(`Free game ${b.played}`);
+    say(b.left > up.length * MORE ? `Free game ${b.played}` : 'Last free game');
     sfx.spin();
     turnRing();
     await act(result, Math.round(was * stake));
     setWin(Math.round(b.won * stake));
     // the skippers climb onto the meter one at a time
     let l = level, n = crew;
+    const aboard = result.grid.flatMap((col, c) => col.flatMap((x, r) => x.s === 'skipper' ? [{ ...at(c, r), pic: x.gold ? 'gold' : 'skipper' }] : []));
     for (let i = 0; i < result.skippers && l < TOP_LEVEL; i++) {
+      await takeSeat(aboard[i], $('crew').children[n]);
       n++;
       paintTrip({ left: b.left - up.length * MORE, crew: n, level: l, perk: b.perk }, n - 1);
       sfx.light(n);

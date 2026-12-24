@@ -110,6 +110,7 @@ button:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.
 
 /* short phones, and browsers with thick bars: smaller controls, so the grid keeps the full width */
 @media (max-aspect-ratio: 1/1) and (max-height: 730px) {
+  #left { font-size: 34px; }
   #game { --rest: 338px; grid-template-rows: auto minmax(66px, 1fr) auto auto auto auto; padding-top: max(3px, env(safe-area-inset-top)); }
   #bar { height: 44px; margin-top: var(--border); } #lamp { width: 42px; height: 42px; top: -5px; } #lamp img { width: 34px; inset: 2px 0 0 4px; } #lamp b { font-size: 11px; bottom: -3px; padding: 1px 4px; } #bar.zero #info.long { font-size: 17px; } #winBox b { font-size: 30px; } #winBox { font-size: 22px; } #info { font-size: 15px; }
   #hero #logo { right: 46px; }
@@ -350,6 +351,7 @@ body:not(.keys) :focus-visible { outline: none; }
   dialog { border-width: 26px 24px; border-image-width: 32px; } #tabs button { padding: 0 4px; font-size: 15px; } .cover { padding-inline: 8px; } .sign { border-width: 24px; } .tally b { font-size: 21px; } .tally i { width: 11px; height: 11px; }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 600px) {
+  #trip { border-width: 10px; border-image-width: 16px; gap: 2px 4px; padding: 0 3px 1px; } #left { font-size: 25px; } #trip .left { font-size: 15px; } #crew { gap: 3px; } #crew li { width: 20px; border-width: 1.5px; } #least { font-size: 13px; gap: 4px; } #leastPic { height: 14px; } #keg { gap: 1px; } #keg img { height: 42px; } #sticks i { height: 10px; }
   #splash .logo { width: 66vw; } .card { width: 15dvh; border-width: 4px; } .cover h2 { font-size: 32px; } .cover p { font-size: 17px; } .cover .cta { min-height: 50px; font-size: 25px; } #chooseRow { gap: 8px; } .past { min-height: 0; } .many .barrel { max-width: 11.5dvh; }
 }
 /* the shortest phones held sideways */

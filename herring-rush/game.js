@@ -596,6 +596,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
         speak('more', .3);
         sail(skyOf(b, l));
         await banner(`${FISH[l][0][0].toUpperCase() + FISH[l][0].slice(1)} or bigger`, `Smallest fish now pays ${short(FISH[l][1] * stake)}\n${MORE} more games`, fishPic(l));
+        if (skyOf(b, l) === 1) say('A storm! Watch for lightning'); else if (skyOf(b, l) === 2) say('The northern lights!');
       }
     }
     sail(skyOf(b));

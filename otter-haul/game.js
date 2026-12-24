@@ -27,7 +27,7 @@ function cell(x) {
   if (x.deck) return deckCell(x);
   if (x.s === 'part') return el('div', 'cell');
   const id = x.s === 'fish' ? speciesOf(x.v) : x.open ? x.power : x.s;
-  const node = el('div', 'cell', (x.big ? `<span class="actor">${pic(`big/${id}`, NAMES[id])}</span>` : actor(id, NAMES[id])) + (x.v ? `<b>${short(x.v * BETS[bi])}</b>` : x.by ? `<b class="by">×${x.by}</b>` : ''));
+  const node = el('div', 'cell', (x.big ? `<span class="actor">${pic(`big/${dressed(id)}`, NAMES[dressed(id)])}</span>` : actor(id, NAMES[dressed(id)])) + (x.v ? `<b>${short(x.v * BETS[bi])}</b>` : x.by ? `<b class="by">×${x.by}</b>` : ''));
   node.dataset.s = x.s;
   if (x.v) node.dataset.fish = id;
   if (x.big) node.dataset.big = x.big;
@@ -264,7 +264,7 @@ async function giantFish(t) {
   sfx.giant();
   shake();
   sparkle(node, 46, '#8fe9ff');
-  say(`A giant ${NAMES[speciesOf(fish.v)].replace(/^The /, '')} worth ${fmt(fish.v * BETS[bi])}!`);
+  say(`A giant ${NAMES[dressed(speciesOf(fish.v))].replace(/^The /, '')} worth ${fmt(fish.v * BETS[bi])}!`);
   await wait(900);
 }
 
@@ -470,6 +470,7 @@ async function playBonus(round, resumed) {
     const result = bonusStep(state, spin, Math.random), { gained, more } = result;
     otters += result.otters.length;
     log.otters += result.otters.length;
+    record('tide', state.level);
     countScreen(result, result.line);
     if (result.catchWin) fresh.push(...logCatch(result.fish));
     if (!state.left) settle(round, Math.round(state.won * bet), 'bonus');
@@ -536,6 +537,7 @@ function finish(round) {
   count({ win: round.total > 0, big: round.total >= 10 * round.bet });
   save.history = [{ at: Date.now(), bet: round.bet, cost: round.cost, won: round.total, how: round.how }, ...save.history].slice(0, HISTORY);
   record('bestWin', round.total);
+  record('bestTimes', round.total / round.bet);
 }
 
 // Plays whatever features are left in the round.
@@ -649,7 +651,7 @@ async function trigger(cells, text) {
   await wait(1700);
 }
 // Between spins the message bar passes on a few tips.
-const TIPS = ['Spin to win!', 'The whole Captain may step onto a reel', 'Storms make fish worth more', 'Two lanterns may wash up bottles', 'The Leviathan pays 1,000× your bet', 'Giant fish leap in during free spins', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
+const TIPS = ['Spin to win!', 'Tap the map pin to fish somewhere else', 'Every place has a fish of its own', 'Your catch swims in the log. Feed it!', 'The whole Captain may step onto a reel', 'Storms make fish worth more', 'Two lanterns may wash up bottles', 'The Leviathan pays 1,000× your bet', 'Giant fish leap in during free spins', '3 lanterns start free spins', 'The Captain reels in every fish he sees', '3 chests start a treasure dive', 'The Lagoon King pays 50× your bet', 'Tap your bet to change it', 'The extra bet brings more lanterns and chests'];
 let tipTimer = 0, tip = 0;
 function chat() {
   clearInterval(tipTimer);

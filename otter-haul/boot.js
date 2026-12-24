@@ -2,21 +2,23 @@
 const PICTURES = [...Object.keys(NAMES), 'logo', 'hero', 'captain', 'coin', 'hook', 'pelican', 'shut', 'gold', 'pearl', 'crab', 'wave', 'storm', 'medal', 'bottle', 'cannon', 'card', ...POWERS].map(x => `img/${x}.webp`);
 const BLURS = [...SYMBOLS.map(x => x[0]).filter(x => x !== 'fish'), 'minnow'].map(x => `img/blur/${x}.webp`);
 const tall = matchMedia('(max-aspect-ratio: 1/1)');
-const SCENES = ['day', 'night', 'wreck'].map(x => `img/${x}_${tall.matches ? 'p' : 'l'}.jpg`);
+const scene = name => `img/${name}_${tall.matches ? 'p' : 'l'}.jpg`;
 const kept = []; // held on to, so the browser keeps the decoded pictures ready
 
+const picture = src => { const img = new Image(); img.src = src; kept.push(img); return img.decode().catch(() => {}); };
+
 async function load() {
-  const picture = src => { const img = new Image(); img.src = src; kept.push(img); return img.decode().catch(() => {}); };
-  // the tunes are big, so the game does not wait for them
-  const jobs = [...[...PICTURES, ...BLURS, ...SCENES].map(picture), ...SAMPLES.map(audio.load)];
+  // the tunes are big, so the game does not wait for them. The one for the place is on its way already.
+  const jobs = [...[...PICTURES, ...BLURS, ...['night', 'wreck'].map(scene), ...placePictures(place)].map(picture), ...SAMPLES.map(audio.load)];
   let ready = 0;
   jobs.forEach(job => job.then(() => {
     ready++;
     $('loaded').style.width = `${ready / jobs.length * 100}%`;
-    $('loadSay').textContent = ready < jobs.length ? `Heading out to the lagoon ${Math.round(ready / jobs.length * 100)}%` : 'Ready';
+    $('loadSay').textContent = ready < jobs.length ? `Heading out to ${placeName(place)} ${Math.round(ready / jobs.length * 100)}%` : 'Ready';
   }));
-  Object.keys(TUNES).forEach(audio.load);
+  audio.load('night');
   SPECIES.forEach(([id]) => picture(`img/big/${id}.webp`));
+  PLACES.forEach(([id]) => picture(`img/place/${id}.jpg`));
   jobs.push(alive.ready());
   // a slow or broken connection still gets to play after a while
   await Promise.race([Promise.all(jobs), new Promise(go => setTimeout(go, 25000))]);
@@ -39,6 +41,7 @@ async function start(data = {}) {
   turbo = !!prefs.turbo;
   // older saves only had sound on or off
   extra = !!prefs.extra;
+  setPlace(PLACES.some(p => p[0] === prefs.place) ? prefs.place : null);
   soundMode = ['all', 'sfx', 'off'].includes(prefs.soundMode) ? prefs.soundMode : prefs.sound === false ? 'off' : 'all';
   $('skipTitle').checked = !!prefs.skipTitle;
   show();
@@ -51,6 +54,6 @@ async function start(data = {}) {
   setTimeout(() => { $('load').hidden = true; }, 500);
   if (straightIn) play(); else $('go').focus({ preventScroll: true });
 }
-window.claude?.hot?.snapshot?.(() => ({ bi, turbo, extra, soundMode, seen: $('intro').hidden && $('load').hidden }));
+window.claude?.hot?.snapshot?.(() => ({ bi, turbo, extra, soundMode, place: chosen, seen: $('intro').hidden && $('load').hidden }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start);
 else start(window.claude?.hot?.data ?? {});

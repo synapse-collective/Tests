@@ -3,7 +3,9 @@
 // or the player asked for less motion, the still picture stays.
 
 // A picture that can move. It is a plain picture until alive.add() finds it.
-const actor = (name, alt = '') => `<span class="actor" data-rig="${name}">${pic(name, alt)}</span>`;
+const puppet = (name, alt = '') => `<span class="actor" data-rig="${name}">${pic(name, alt)}</span>`;
+// the same, dressed for the place the player is in
+const actor = (name, alt) => puppet(dressed(name), alt);
 
 /* ---------- how each picture moves ---------- */
 // A rig returns what to bend at time t. Places are fractions of the picture, from its top left corner.
@@ -15,7 +17,7 @@ const sin = Math.sin, beat = (t, every, length) => { const k = (t % every) / len
 const swing = (k, turns = 3) => k * k * sin((1 - k) * Math.PI * 2 * turns);
 const EVERYWHERE = { at: [.5, .5], size: [9, 9] };
 
-const face = ({ neck, head, hat, brim, jaw, nose, lids, chest, tail }) => (t, m) => {
+const face = ({ neck, head, hat, brim, pom, jaw, nose, lids, chest, tail }) => (t, m) => {
   const laugh = Math.max(m.win, Math.min(1, m.cheer * 1.6)), ha = laugh * Math.abs(sin(t * 9));
   const tip = Math.min(1, m.cheer * 2) * (.7 + .3 * sin(t * 5)), breath = sin(t * 1.7), lean = swing(m.cast, 1);
   return {
@@ -25,6 +27,7 @@ const face = ({ neck, head, hat, brim, jaw, nose, lids, chest, tail }) => (t, m)
       ...(tail ? [{ ...tail, turn: sin(t * 1.3) * .1 + sin(t * 9) * laugh * .08, scale: [1, 1 + sin(t * 1.3 + 1) * .05] }] : []),
       { at: head[0], size: head[1], pivot: neck, soft: .62, turn: sin(t * .83) * .028 + sin(t * .37) * .022 - laugh * .05 * sin(t * 4.5) - lean * .09 + m.gulp * .05, move: [sin(t * .6) * .004, -breath * .005 - ha * .008 + m.gulp * .012] },
       { at: hat[0], size: hat[1], pivot: brim, soft: .72, turn: -tip * .1, move: [0, -tip * .025 - m.land * .05 * Math.abs(sin(m.land * 7))] },
+      ...(pom ? [{ at: pom[0], size: pom[1], pivot: pom[2], soft: .7, turn: sin(t * 2.3) * .1 + sin(t * 9) * laugh * .16 + swing(m.land) * .4 + lean * .3 }] : []),
       { at: jaw[0], size: jaw[1], soft: .35, move: [0, jaw[2] * (ha * .8 + Math.sin(Math.min(1, m.gulp * 1.4) * Math.PI) * 1.2)] },
       { at: nose[0], size: nose[1], soft: .2, scale: [1 + beat(t + 1, 3.1, .5) * .07 * sin(t * 40), 1], move: [0, -beat(t + 1, 3.1, .5) * .004] }
     ],
@@ -57,12 +60,19 @@ const RIGS = {
   otter: face({ neck: [.48, .62], head: [[.48, .2], [.62, .47]], hat: [[.5, .1], [.44, .26]], brim: [.36, .27], jaw: [[.47, .555], [.15, .075], .03], nose: [[.475, .41], [.1, .06]], lids: [[.388, .344, .029, .024, .3], [.58, .344, .029, .024, -.3]], chest: [[.5, .95], [.75, .45]] }),
   hero: face({ neck: [.48, .62], head: [[.48, .2], [.62, .47]], hat: [[.5, .1], [.44, .26]], brim: [.36, .27], jaw: [[.47, .545], [.15, .075], .03], nose: [[.48, .41], [.1, .06]], lids: [[.388, .344, .029, .024, .3], [.583, .344, .029, .024, -.3]], chest: [[.5, .95], [.75, .45]] }),
   captain: face({ neck: [.4, .24], head: [[.4, .1], [.5, .16]], hat: [[.4, .05], [.42, .105]], brim: [.3, .11], jaw: [[.395, .2], [.09, .025], .008], nose: [[.395, .172], [.06, .02]], lids: [[.33, .1445, .021, .0095, .3], [.478, .1445, .021, .0095, -.3]], chest: [[.42, .42], [.55, .3]], tail: { at: [.92, .82], size: [.3, .14], pivot: [.72, .87], soft: .1 } }),
+  // the same three in a Santa hat, with a pompom that swings
+  otter_x: face({ neck: [.48, .66], head: [[.48, .22], [.62, .5]], hat: [[.5, .13], [.44, .27]], brim: [.34, .29], pom: [[.81, .31], [.15, .2], [.74, .2]], jaw: [[.495, .59], [.15, .07], .03], nose: [[.483, .486], [.1, .06]], lids: [[.394, .398, .029, .025, .3], [.586, .398, .029, .025, -.3]], chest: [[.5, .95], [.75, .4]] }),
+  hero_x: face({ neck: [.48, .66], head: [[.48, .22], [.62, .5]], hat: [[.5, .13], [.44, .27]], brim: [.34, .29], pom: [[.81, .31], [.15, .2], [.74, .2]], jaw: [[.495, .59], [.15, .07], .03], nose: [[.483, .486], [.1, .06]], lids: [[.394, .398, .029, .025, .3], [.586, .398, .029, .025, -.3]], chest: [[.5, .95], [.75, .4]] }),
+  captain_x: face({ neck: [.35, .28], head: [[.36, .13], [.5, .19]], hat: [[.4, .08], [.4, .11]], brim: [.24, .13], pom: [[.635, .065], [.09, .06], [.57, .045]], jaw: [[.342, .24], [.09, .022], .007], nose: [[.328, .202], [.06, .018]], lids: [[.27, .172, .021, .0095, .3], [.436, .172, .021, .0095, -.2]], chest: [[.42, .42], [.55, .3]], tail: { at: [.88, .82], size: [.3, .14], pivot: [.72, .87], soft: .1 } }),
   minnow: swimmer({ speed: 1.35, jaw: [[.07, .62], [.16, .2], .22], hinge: [.16, .5], fins: [[[.46, .52], [.13, .16], [.34, .53], .16], [[.45, .82], [.12, .2], [.39, .7], .18], [[.66, .71], [.1, .18], [.62, .6], .12]] }),
   perch: swimmer({ speed: 1.1, jaw: [[.09, .62], [.18, .17], .16], hinge: [.2, .56], fins: [[[.49, .53], [.13, .15], [.39, .54], .2], [[.47, .84], [.12, .19], [.41, .74], .16], [[.71, .75], [.12, .18], [.65, .64], .12]] }),
   koi: swimmer({ speed: .85, tail: .5, jaw: [[.09, .62], [.13, .14], .12], hinge: [.17, .58], fins: [[[.46, .82], [.15, .22], [.38, .68], .2], [[.66, .62], [.1, .14], [.62, .56], .12]] }),
   sturgeon: swimmer({ speed: .8, jaw: [[.08, .63], [.17, .13], .13], hinge: [.2, .58], fins: [[[.45, .82], [.13, .22], [.38, .68], .18], [[.72, .66], [.1, .16], [.67, .58], .12]] }),
   legend: swimmer({ speed: .75, jaw: [[.12, .66], [.24, .16], .2], hinge: [.27, .56], fins: [[[.53, .55], [.16, .15], [.41, .55], .16], [[.52, .82], [.18, .2], [.4, .7], .14], [[.65, .74], [.1, .13], [.62, .68], .14]],
     extra: (t, m) => [{ at: [.28, .18], size: [.14, .16], pivot: [.28, .32], soft: .55, turn: sin(t * 2.3) * .05, move: [0, -Math.abs(sin(t * 6)) * .02 * Math.max(m.win, m.hooked)] }] }),
+  frost: swimmer({ speed: .95, jaw: [[.09, .66], [.13, .13], .14], hinge: [.18, .6], fins: [[[.45, .57], [.13, .16], [.36, .6], .2], [[.45, .87], [.12, .18], [.39, .77], .16], [[.72, .74], [.1, .15], [.67, .64], .12]] }),
+  ember: swimmer({ speed: .9, jaw: [[.09, .64], [.14, .1], .16], hinge: [.19, .63], fins: [[[.51, .54], [.14, .15], [.39, .6], .2], [[.5, .86], [.12, .2], [.4, .74], .16], [[.7, .77], [.1, .16], [.64, .68], .12]] }),
+  ghost: swimmer({ speed: .7, jaw: [[.07, .59], [.12, .09], .14], hinge: [.14, .58], fins: [[[.48, .51], [.14, .15], [.38, .6], .2], [[.5, .85], [.17, .2], [.35, .7], .18], [[.61, .68], [.09, .14], [.56, .6], .12]] }),
   leviathan: swimmer({ speed: .6, tail: .5, jaw: [[.1, .55], [.2, .12], .16], hinge: [.24, .5], fins: [[[.56, .5], [.14, .14], [.45, .48], .16], [[.56, .72], [.12, .12], [.48, .62], .16]],
     extra: (t, m) => [{ at: [.46, .14], size: [.2, .2], pivot: [.4, .34], soft: .55, turn: sin(t * 2.1) * .04 }] }),
   lantern: (t, m) => {
@@ -110,9 +120,12 @@ const RIGS = {
     { at: [.82, .5], size: [.3, .36], pivot: [.64, .55], soft: .5, turn: -flap * .05 }, { at: [.84, .66], size: [.18, .16], pivot: [.72, .47], soft: .2, turn: .06 + sin(t * 5) * .06 }] }; }
 };
 
+// These belong to one place only and are fetched on the way there.
+const AWAY = ['frost', 'ember', 'ghost', 'otter_x', 'hero_x', 'captain_x'];
+
 /* ---------- drawing ---------- */
 const alive = (() => {
-  const PAD = .12, SHEET = 1280, BONES = 8, MOMENTS = { land: .8, gulp: .4, cheer: 1.8, cast: .9 };
+  const PAD = .12, SHEET = 1280, BONES = 9, MOMENTS = { land: .8, gulp: .4, cheer: 1.8, cast: .9 };
   const sheet = document.createElement('canvas'), actors = new Map(), pictures = {}, spare = [];
   sheet.width = sheet.height = SHEET;
   // A device that cannot keep up gets softer pictures and fewer frames, then still ones: [sharpness, energetic, idle].
@@ -206,7 +219,7 @@ const alive = (() => {
     a.canvas = null;
   }
   function fit(a, p) {
-    const w = a.node.offsetWidth, h = a.node.offsetHeight, size = Math.min(w / p.w, h / p.h), foot = a.name === 'hero' || a.name === 'captain';
+    const w = a.node.offsetWidth, h = a.node.offsetHeight, size = Math.min(w / p.w, h / p.h), foot = /^(hero|captain)/.test(a.name);
     a.w = p.w * size * (1 + 2 * PAD);
     a.h = p.h * size * (1 + 2 * PAD);
     a.x = (w - a.w) / 2;
@@ -352,6 +365,7 @@ const alive = (() => {
     async ready() {
       for (const name in RIGS) {
         if (!gl) return;
+        if (AWAY.includes(name)) continue;
         await (picture(name), pictures[name].img.decode().catch(() => {}));
         if (gl) picture(name);
         await new Promise(go => setTimeout(go, 15));

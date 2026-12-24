@@ -13,7 +13,7 @@
 <div id="load" role="status">
  <img src="img/logo.webp" alt="Otter Haul">
  <div class="track"><i id="loaded"></i></div>
- <p id="loadSay">Heading out to the lagoon</p>
+ <p id="loadSay">Heading out</p>
 </div>
 
 <div id="scene" aria-hidden="true"><i class="day"></i><i class="night"></i><i class="rays"></i><i class="tint"></i></div>
@@ -23,6 +23,7 @@
  <nav id="tools" aria-label="Menu">
   <button id="mute" class="icon" aria-label="Sound"></button>
   <button id="book" class="icon" aria-label="Captain's log"></button>
+  <button id="map" class="icon" aria-label="Places to fish"></button>
   <button id="help" class="icon" aria-label="Rules and paytable"></button>
  </nav>
 
@@ -142,7 +143,7 @@
   <button role="tab" id="tabOrders" aria-controls="pageOrders" aria-selected="true">Orders</button>
   <button role="tab" id="tabFish" aria-controls="pageFish" aria-selected="false">Fish</button>
   <button role="tab" id="tabSpins" aria-controls="pageSpins" aria-selected="false">Last spins</button>
-  <button role="tab" id="tabBest" aria-controls="pageBest" aria-selected="false">Records</button>
+  <button role="tab" id="tabBest" aria-controls="pageBest" aria-selected="false">Trophies</button>
  </div>
  <div class="sheet">
   <div role="tabpanel" id="pageOrders" aria-labelledby="tabOrders">
@@ -150,9 +151,19 @@
    <ul class="orders" id="orders"></ul>
    <button id="dailyRow"></button>
   </div>
-  <div role="tabpanel" id="pageFish" aria-labelledby="tabFish"><ul class="species" id="species"></ul></div>
+  <div role="tabpanel" id="pageFish" aria-labelledby="tabFish">
+   <div id="tank"></div>
+   <p id="tankSay" role="status"></p>
+   <button id="feed">Feed them</button>
+   <ul class="species" id="species"></ul>
+  </div>
   <div role="tabpanel" id="pageSpins" aria-labelledby="tabSpins" hidden><ol class="history" id="history"></ol></div>
-  <div role="tabpanel" id="pageBest" aria-labelledby="tabBest" hidden><dl id="records"></dl></div>
+  <div role="tabpanel" id="pageBest" aria-labelledby="tabBest" hidden>
+   <h3 id="trophyCount"></h3>
+   <ul class="orders" id="trophies"></ul>
+   <h3>Records</h3>
+   <dl id="records"></dl>
+  </div>
  </div>
 </dialog>
 
@@ -180,6 +191,11 @@
  <div class="sheet"><div id="dailyArt"></div><ol id="days"></ol><p id="dailyText"></p><button id="dailyGo" class="cta" autofocus></button></div>
 </dialog>
 
+<dialog id="places" aria-labelledby="placesTitle">
+ <header><h2 id="placesTitle">Where to fish</h2><form method="dialog"><button aria-label="Close">×</button></form></header>
+ <div class="sheet"><ul id="placeList"></ul></div>
+</dialog>
+
 <dialog id="ask" class="small" aria-labelledby="askTitle">
  <header><h2 id="askTitle"></h2><form method="dialog"><button aria-label="Close">×</button></form></header>
  <div class="sheet"><div id="askArt"></div><p id="askText"></p><button id="askYes" class="cta" autofocus></button></div>
@@ -191,8 +207,11 @@
 <script src="fx.js"></script>
 <script src="alive.js"></script>
 <script src="game.js"></script>
+<script src="places.js"></script>
 <script src="log.js"></script>
 <script src="orders.js"></script>
+<script src="trophies.js"></script>
+<script src="tank.js"></script>
 <script src="dive.js"></script>
 <script src="panels.js"></script>
 <script src="boot.js"></script>

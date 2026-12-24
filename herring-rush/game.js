@@ -1,5 +1,6 @@
 // Herring Rush play: the coins, the spin, the free games, the pots and the gamble.
 const $ = id => document.getElementById(id);
+// a new player's lamps start well filled (see fresh), so the first free games are never far off
 const START = 20000, REFILL = 10000, KEY = 'herringRush';
 const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const num = n => Math.round(n).toLocaleString('en-GB');
@@ -7,7 +8,7 @@ const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
 const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, musicVol: 70, effectsVol: 70, seen: false,
-  grown: POTS.map(() => 0), caught: FISH.map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
+  grown: POTS.map(() => 0), lamp: BETS.map(() => 45), caught: FISH.map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
@@ -19,6 +20,7 @@ if (save.extra && save.only) save.extra = false;
 const soundJobs = j => j && Array.isArray(j.list) && j.list.length === JOB_SLOTS && j.list.every(x => JOBS[x.id] && JOB_PAY[x.size] && x.done >= 0);
 if (!soundJobs(save.jobs)) save.jobs = freshJobs(rand);
 if (!openPlaces(save.jobs.stars).includes(save.jobs.place)) save.jobs.place = 'day';
+if (!Array.isArray(save.lamp) || save.lamp.length !== BETS.length || !save.lamp.every(n => n >= 0 && n < LAMP)) save.lamp = fresh().lamp;
 if (!Number.isFinite(save.daily?.day)) save.daily = fresh().daily;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* nothing to be done */ } };
 
@@ -28,7 +30,7 @@ const potOf = i => Math.floor((POTS[i][1] + save.grown[i]) * bet());
 let busy = false, auto = 0, waiting = 0, lastWin = 0, winShown = 0; // waiting: coins banked but not shown yet
 
 // ---- the words and numbers around the grid
-const say = text => { $('info').textContent = text; };
+const say = text => { $('info').textContent = text; $('info').classList.toggle('long', text.length > 21); };
 function setWin(n, how = 260) {
   const from = winShown, id = setWin.id = (setWin.id || 0) + 1;
   winShown = n;
@@ -46,7 +48,7 @@ function ui() {
   $('spinSay').textContent = auto ? auto : '';
   $('spin').firstElementChild.nextElementSibling.style.visibility = auto ? 'hidden' : '';
   $('spin').setAttribute('aria-label', auto ? 'Stop autoplay' : busy ? 'Hurry up' : 'Spin');
-  for (const id of ['boosts', 'betBox', 'less', 'more', 'jobs']) $(id).disabled = busy || auto > 0;
+  for (const id of ['boosts', 'betBox', 'less', 'more', 'jobs', 'lamp']) $(id).disabled = busy || auto > 0;
   const ready = save.jobs.list.filter(j => j.done === goalOf(j)).length + dailyReady(save.daily, dayOf());
   $('jobsDone').textContent = ready || '';
   $('jobs').setAttribute('aria-label', ready ? `Harbour jobs, ${ready} to collect` : 'Harbour jobs');
@@ -55,6 +57,32 @@ function ui() {
   $('auto').disabled = busy && !auto;
   $('gambleGo').hidden = busy || auto > 0 || !lastWin || lastWin > 2000 * bet();
   paintPots();
+  if (!busy) paintLamp();
+}
+// Each bet has a lamp of its own, so what was gathered at one bet pays out at that bet.
+function paintLamp(n = save.lamp[save.bi]) {
+  const l = $('lamp');
+  l.style.setProperty('--full', n / LAMP);
+  l.classList.toggle('near', n >= LAMP * .85);
+  l.setAttribute('aria-label', `The lamp: ${n} of ${LAMP} lighthouses`);
+  $('oil').textContent = `${n}/${LAMP}`;
+}
+// The lighthouses in view send their light to the lamp.
+async function feedLamp(grid, had, full) {
+  const from = grid.flatMap((col, c) => col.flatMap((x, r) => x.s === 'light' ? [at(c, r)] : [])), to = onGrid('lamp');
+  await Promise.all(from.map(async (p, i) => {
+    await wait(i * 170);
+    await flyLight(p, to);
+    sfx.coin();
+    paintLamp(Math.min(LAMP, had + i + 1));
+    $('lamp').animate([{ scale: 1 }, { scale: 1.25 }, { scale: 1 }], 260);
+  }));
+  if (!full) return;
+  say('The lamp is full: free games!');
+  sfx.level();
+  sparkle(to, 26, 0xffd84a);
+  cheer(true);
+  await wait(1100);
 }
 function paintPots() {
   $('pots').innerHTML = POTS.map(([name], i) => `<span>${name[0].toUpperCase() + name.slice(1)}<b>${short(potOf(i))}</b></span>`).join('');
@@ -193,6 +221,8 @@ async function spin() {
   save.stats.spins++;
   const result = playSpin(save.only ? 'only' : 'base', rand, { extra: save.extra }), win = Math.round(result.won * b);
   const jobsDone = countJobs(save.jobs, result);
+  const had = save.lamp[save.bi], lamp = fillLamp(had, result);
+  save.lamp[save.bi] = lamp.oil;
   let bell = null;
   if (!save.only) {
     POTS.forEach((p, i) => { save.grown[i] += p[2]; });
@@ -205,7 +235,7 @@ async function spin() {
   }
   save.bal += win + (bell?.prize || 0);
   waiting = win + (bell?.prize || 0);
-  if (result.spins) save.round = { b: setOut(result.spins), bet: b };
+  if (result.spins || lamp.full) save.round = { b: setOut(result.spins || FREE[3]), bet: b };
   record(result, win, bell ? 'The harbour bell' : noteOf(result));
   keep();
   clock.rate = save.turbo ? 1.9 : 1;
@@ -217,9 +247,11 @@ async function spin() {
   ui();
   await act(result, 0);
   setWin(win);
+  if (!save.only && !result.spins && result.lights) { const fed = feedLamp(result.grid, had, lamp.full); if (lamp.full) await fed; }
   clock.rate = 1;
   if (win >= 15 * b) await celebrate(win / b, win);
   else if (result.spins) say(`${result.spins} free games`);
+  else if (lamp.full) say('The lamp is full: free games!');
   else if (!win) say(result.lights === 2 ? 'So close: two lighthouses' : 'No win this time');
   waiting = bell?.prize || 0;
   tellJobs(jobsDone);
@@ -300,7 +332,7 @@ function paintTrip(b, now) {
   $('crew').lastElementChild.hidden = crewOf(b) < CREW;
   [...$('crew').children].forEach((li, i) => { li.classList.toggle('on', i < b.crew); li.classList.toggle('now', i === now); });
   $('leastPic').src = FACES(b.level);
-  $('leastSay').textContent = b.level >= TOP_LEVEL ? `All fish: ${short(FISH[b.level][1] * bet())} or more` : `Smallest fish: ${short(FISH[b.level][1] * bet())}`;
+  $('leastSay').textContent = `Fish from ${short(FISH[b.level][1] * bet())}`;
 }
 async function roll(change) {
   sfx.wave();
@@ -321,7 +353,7 @@ async function freeGames(resumed) {
   if (b.shut) { await openBottles(b); b.shut = false; keep(); }
   warm.now = true;
   await restReady;
-  await roll(() => { setScene('sea', true); $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); });
+  await roll(() => { setScene('sea', true); $('lamp').hidden = true; $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); });
   audio.duck(false);
   winShown = Math.round(b.won * stake);
   $('win').textContent = num(winShown);
@@ -372,7 +404,7 @@ async function freeGames(resumed) {
   audio.duck(true);
   if (b.won >= 15) await celebrate(b.won, total);
   await award({ pic: 'img/net.webp', title: 'The catch is in', big: b.won >= 15 ? num(total) : total, say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9 });
-  await roll(() => { setScene('day', true); $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); audio.air(harbour); });
+  await roll(() => { setScene('day', true); $('lamp').hidden = false; $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play('day'); audio.air(harbour); });
   audio.duck(false);
   waiting = 0;
   setWin(total, 1);

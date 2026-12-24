@@ -842,6 +842,17 @@ async function feedFish(step, before) {
     await tween(s.tag, { 'scale.x': k, 'scale.y': k }, 320, ease.back);
   }));
 }
+async function flyLight(from, to) {
+  const s = L.top.addChild(new PIXI.Sprite(tex.glow));
+  s.anchor.set(.5); s.blendMode = 'add'; s.tint = 0xffd25e;
+  await run(520, t => {
+    const e = ease.inOut(t);
+    s.position.set(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e - Math.sin(t * Math.PI) * 60);
+    s.scale.set(.9 - .5 * e);
+    if (Math.random() < .6) sparkle(s, 1, 0xffe08a);
+  });
+  s.destroy();
+}
 async function flyCoin(from, to) {
   const s = L.top.addChild(new PIXI.Sprite(tex.sym.coin)), side = (Math.random() - .5) * 150, k = .17 + Math.random() * .08, a = Math.random() * 6;
   s.anchor.set(.5);

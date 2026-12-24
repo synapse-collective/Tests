@@ -134,3 +134,29 @@ test('the gamble is even', () => {
 test('the returns on the rules page are filled in and below 100%', () => {
   for (const [way, r] of Object.entries(m.RETURNS)) assert.ok(r > 90 && r < 100, `${way} ${r}`);
 });
+
+test('the lamp keeps lighthouses, and starts free games once it is full', () => {
+  const spin = (lights, spins = 0, mode = 'base') => ({ mode, lights, spins });
+  assert.deepStrictEqual(m.fillLamp(5, spin(2)), { oil: 7, full: false });
+  assert.deepStrictEqual(m.fillLamp(m.LAMP - 1, spin(2)), { oil: 1, full: true });
+  // a spin that starts free games by itself keeps its lighthouses, and Fish only never fills the lamp
+  assert.deepStrictEqual(m.fillLamp(m.LAMP - 1, spin(3, 10)), { oil: m.LAMP - 1, full: false });
+  assert.deepStrictEqual(m.fillLamp(m.LAMP - 1, spin(2, 0, 'only')), { oil: m.LAMP - 1, full: false });
+});
+
+test('after four free games without a skipper, one is sure to come once a fish is in view', () => {
+  const rand = seeded(8);
+  let seen = 0;
+  for (let i = 0; i < 400; i++) {
+    const spin = m.playSpin('free', rand, { dry: m.PATIENCE });
+    if (spin.skippers) seen++;
+    else assert.ok(!spin.grid.flat().some(x => x.s === 'fish'));
+  }
+  assert.ok(seen > 340, seen);
+  const b = m.newFree(10);
+  m.freeStep(b, { won: 0, skippers: 0 });
+  m.freeStep(b, { won: 0, skippers: 0 });
+  assert.strictEqual(b.dry, 2);
+  m.freeStep(b, { won: 0, skippers: 1 });
+  assert.strictEqual(b.dry, 0);
+});

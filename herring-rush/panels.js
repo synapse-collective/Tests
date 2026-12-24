@@ -42,10 +42,10 @@ const PAGES = {
     <h3>Special symbols</h3><ul>
     ${li('skipper', 'Mags the skipper', 'She is wild: she stands in for everything but fish, bait and lighthouses. Once the blocks are done she pays the value of every fish in view. Two skippers each pay for all of them.')}
     ${li('gold', 'Golden skipper', `The same, but you pick one of three barrels to multiply her catch by ${MULTS.map(m => m[0]).join(', ').replace(/, (\d+)$/, ' or $1')}. Your barrel is settled before you pick.`)}
-    ${li('light', 'Lighthouse', `The bonus symbol. 3, 4, 5 or 6 anywhere start ${FREE[3]}, ${FREE[4]}, ${FREE[5]} or ${FREE[6]} free games. With one or two in view, the beam sometimes finds the rest.`)}
+    ${li('light', 'Lighthouse', `The bonus symbol. 3, 4, 5 or 6 anywhere start ${FREE[3]}, ${FREE[4]}, ${FREE[5]} or ${FREE[6]} free games. With one or two in view, the beam sometimes finds the rest. If not, they go to the lamp beside the win meter, and ${LAMP} of them fill it and start ${FREE[3]} free games. Each bet has its own lamp, and Fish only doesn't fill it.`)}
     ${li('bait', 'Bait bucket', 'If a skipper is there to catch, it adds 1 to 5 times your bet to every fish first.')}</ul>
     <h3>The tide</h3><p>Every symbol you win in a spin raises the tide along the top of the grid. ${TIDE[0][0]} bring in a shoal of fish, ${TIDE[1][0]} a bait bucket and ${TIDE[2][0]} a skipper.</p>
-    <h3>Free games</h3><p>Skippers and fish land more often. Every ${CREW} skippers turn the smallest fish into the next size up and add ${MORE} games, until every fish pays at least ${FISH[TOP_LEVEL][1]}× your bet. Lighthouses don't land in free games.</p>
+    <h3>Free games</h3><p>Skippers and fish land more often. Every ${CREW} skippers turn the smallest fish into the next size up and add ${MORE} games, until every fish pays at least ${FISH[TOP_LEVEL][1]}× your bet. If ${PATIENCE} free games pass without a skipper, Mags climbs aboard in the next one that has a fish in view. Lighthouses don't land in free games.</p>
     <ul><li class="sym"><img src="img/bottle.webp" alt=""><p><b>Message in a bottle.</b> Before the first free game you open one of three bottles. One of five things is inside, and it lasts for the whole round: ${BOTTLE_GAMES} more games, fish that start one size bigger, bait buckets ${BOTTLE_MORE.bait} times as often, ${BOTTLE_CREW} skippers instead of ${CREW} for bigger fish, or a quarter more skippers. What you get is drawn before you pick.</p></li>
     <li class="sym"><img src="img/keg.webp" alt=""><p><b>Powder keg.</b> In free games, every winning block with a two by two square in it adds a stick of dynamite, up to ${KEG}. The next skipper aboard sets it off, and each stick turns up to ${KEG_FISH} symbols into fish.</p></li></ul>
     <h3>What blocks pay</h3><p>In coins, at your bet of ${num(b)}.</p>
@@ -84,6 +84,7 @@ $('rules').onclick = () => { sfx.tap(); openMenu('Rules'); };
 const nudge = by => { sfx.tap(); save.bi = Math.max(0, Math.min(BETS.length - 1, save.bi + by)); lastWin = 0; keep(); ui(); relabel(); };
 $('less').onclick = () => nudge(-1);
 $('more').onclick = () => nudge(1);
+$('lamp').onclick = () => { sfx.tap(); openPanel('The lamp', `<ul><li class="sym">${img('light')}<p>Every lighthouse that lands is kept here. ${LAMP} of them fill the lamp and start ${FREE[3]} free games.</p></li></ul><p>You have ${save.lamp[save.bi]} of ${LAMP} at your bet of ${num(BETS[save.bi])}. Each bet has a lamp of its own. Fish only doesn't fill it.</p>`); };
 $('pots').onclick = () => { sfx.tap(); openPanel('Harbour pots', `<ul>${POTS.map(([name, seed], i) => `<li class="sym"><img src="img/${name}.webp" alt=""><p><b>${title(name)}: ${num(potOf(i))}</b><br>Starts at ${seed}× your bet and grows with every spin.</p></li>`).join('')}</ul><p>The bell can ring on any spin. Turn barrels until three boats match, and that pot is yours.</p>`); };
 
 // The jobs board: three jobs, your rank, and the places it opens.
@@ -168,7 +169,7 @@ $('boosts').onclick = () => {
     }
   });
 };
-const EXTRA_SAY = 'about two and a half times';
+const EXTRA_SAY = 'about twice';
 function outOfCoins() {
   const poor = save.bal < BETS[0] * 50;
   openPanel('Not enough coins', poor ? `<p>The harbour master stands you ${num(REFILL)} coins to get going again.</p><button class="cta" id="refill">Take the coins</button>` : `<p>That spin costs ${num(cost())} and you have ${num(save.bal)}. Lower your bet or turn off a boost.</p><button class="cta" id="lower">Change bet</button>`);

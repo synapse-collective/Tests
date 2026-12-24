@@ -179,8 +179,9 @@ async function actOut(result, start) {
       paintKeg(keg = 0);
       await blowKeg(before, g, step.cells, step.sticks, from, () => sfx.boom());
     } else if (step.type === 'bolt') {
-      say('Lightning strikes!'); cheer();
-      await strikeGrid(before, g, step.cells, i => { audio.thunder(i ? .4 : .9, .08); sfx.zap(i); });
+      cheer();
+      if (sceneName === 'aurora') { say('The northern lights bring fish!'); await lightGrid(before, g, step.cells, i => { if (!i) sfx.pearl(); }); }
+      else { say('Lightning strikes!'); await strikeGrid(before, g, step.cells, i => { audio.thunder(i ? .4 : .9, .08); sfx.zap(i); }); }
     } else if (step.type === 'climb') {
       say('Mags swings aboard'); sfx.reel(); cheer(); await climbAboard(before, g, step.cells[0]);
     } else if (step.type === 'net') {

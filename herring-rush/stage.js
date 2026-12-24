@@ -929,6 +929,36 @@ async function openShells(before, after, cells, onOpen) {
   }));
   await wait(240);
 }
+// Under the northern lights a curtain of green light sinks over each square instead.
+function curtain(p, ms = 900) {
+  const top = -grid.y * UNIT / grid.size - 30, g = L.top.addChild(new PIXI.Container()), high = p.y + 48 - top;
+  g.blendMode = 'add';
+  const rays = Array.from({ length: 9 }, (_, i) => {
+    const s = g.addChild(new PIXI.Sprite(tex.shaft));
+    s.anchor.set(.5, 0); s.position.set(p.x + (i - 4) * 13, top); s.tint = [0x3dffa0, 0x7dffd8, 0x9a7dff][i % 3]; s.width = 46; s.height = 1;
+    return s;
+  });
+  return run(ms, t => {
+    rays.forEach((s, i) => { s.x = p.x + (i - 4) * 13 + Math.sin(t * 5 + i) * 9; s.height = Math.max(1, high * ease.out(Math.min(1, t * 2.2))) * (.9 + .1 * Math.sin(i * 2.4 + t * 6)); s.alpha = .42 + .2 * Math.sin(t * 9 + i * 1.7); });
+    g.alpha = t < .6 ? 1 : (1 - t) / .4;
+  }).then(() => g.destroy({ children: true }));
+}
+async function lightGrid(before, after, cells, onLight) {
+  const dim = L.marks.addChild(new PIXI.Graphics().rect(0, 0, COLS * UNIT, ROWS * UNIT).fill({ color: '#02141c', alpha: .55 }));
+  dim.alpha = 0;
+  await tween(dim, { alpha: 1 }, 260);
+  await Promise.all(cells.map(async ([c, r], i) => {
+    await wait(i * 260);
+    const p = at(c, r);
+    onLight?.(i);
+    curtain(p);
+    await wait(330);
+    sparkle(p, 14, 0x9dffd0);
+    await become(before, after, c, r);
+  }));
+  await tween(dim, { alpha: 0 }, 240);
+  dim.destroy();
+}
 async function strikeGrid(before, after, cells, onStrike) {
   const dim = L.marks.addChild(new PIXI.Graphics().rect(0, 0, COLS * UNIT, ROWS * UNIT).fill({ color: '#020a1c', alpha: .6 }));
   dim.alpha = 0;

@@ -149,8 +149,16 @@ async function openStage() {
 }
 // Full sharpness until the phone can't hold the pace, then a step down.
 let slow = 0;
+// Half the frames are enough while nobody plays, which spares a phone's battery.
+let resting = false;
+function rest(on) {
+  if (on === resting) return;
+  resting = on;
+  slow = 0;
+  app.ticker.maxFPS = on ? 30 : 60;
+}
 function keepUp(ms) {
-  if (ms > 200) return;
+  if (ms > 200 || resting) return;
   slow = Math.max(0, slow + (ms > 24 ? ms : -ms * .5));
   if (slow < 2500 || app.renderer.resolution <= 1.5) return;
   slow = 0;

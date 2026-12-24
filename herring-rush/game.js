@@ -624,8 +624,12 @@ async function buy(kind) {
 // ---- controls
 // Left alone for a while, the spin button asks for attention.
 let idle = 0;
-setInterval(() => { idle = busy || auto || panel.open ? 0 : idle + 1; $('spin').classList.toggle('call', idle > 9); }, 1000);
-addEventListener('pointerdown', () => { idle = 0; });
+setInterval(() => {
+  idle = busy || auto || panel.open ? 0 : idle + 1;
+  $('spin').classList.toggle('call', idle > 9);
+  if (app.renderer) rest(idle > 19 || panel.open);
+}, 1000);
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { idle = 0; if (app.renderer) rest(false); }, true);
 const hurry = () => { if (busy) clock.rate = 3.2; };
 $('spin').onclick = () => {
   if (auto) { auto = 0; ui(); return; }

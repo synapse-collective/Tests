@@ -319,6 +319,7 @@ async function freeGames(resumed) {
   await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: b.left - extra,
     say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
   if (b.shut) { await openBottles(b); b.shut = false; keep(); }
+  await restReady;
   await roll(() => { setScene('sea', true); $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); });
   audio.duck(false);
   winShown = Math.round(b.won * stake);

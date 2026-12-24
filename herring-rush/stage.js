@@ -48,10 +48,11 @@ const PLATE = [0, 1, 2, 3, 3, 4, 4, 5];
 const fishPic = kind => FISH[kind][0] === 'king' ? 'kingfish' : FISH[kind][0];
 const picOf = x => x.s === 'fish' ? fishPic(x.kind) : x.s === 'skipper' && x.gold ? 'gold' : x.s;
 
-function picture(src) {
+// `plain` only waits for the picture, without making a texture of it.
+function picture(src, plain) {
   const img = new Image();
   img.src = src;
-  return img.decode().then(() => PIXI.Texture.from(img));
+  return img.decode().then(() => plain ? img : PIXI.Texture.from(img));
 }
 // Small soft shapes, painted once.
 function paint(w, h, draw) {
@@ -181,20 +182,23 @@ function moving(texture, moves) {
 }
 // The harbour can be another place: its two pictures, upright and wide, load when it is first needed.
 let harbour = 'day';
-const placePics = name => Promise.all(['_p', '_l'].map(k => picture(`img/${name + k}.jpg`)));
-function usePlace(name, pics) {
-  const s = scenes.day;
-  harbour = name;
-  if (s) for (const p of s.removeChildren()) { const t = p.texture; p.destroy(); t.destroy(true); }
-  tex.day = pics[0]; tex.day_l = pics[1];
-  if (!s) return;
-  s.pics = [name, name + '_l'].map((k, i) => s.addChild(moving(pics[i], MOVES[k])));
+const SIDES = ['_p', '_l'];
+const placePics = name => Promise.all(SIDES.map(k => picture(`img/${name + k}.jpg`)));
+// Gives a scene its upright (0) or wide (1) picture. `name` picks how that picture moves.
+function putPicture(scene, i, name, texture) {
+  const s = scenes[scene], old = s.pics[i], key = name + (i ? '_l' : '');
+  if (old) { const t = old.texture; old.destroy(); t.destroy(true); }
+  s.pics[i] = s.addChild(moving(texture, MOVES[key]));
   layout();
+}
+function usePlace(name, pics) {
+  harbour = name;
+  pics.forEach((t, i) => putPicture('day', i, name, t));
 }
 function buildStage() {
   for (const n of ['day', 'sea']) {
     const s = scenes[n] = new PIXI.Container();
-    s.pics = [n, n + '_l'].map(k => s.addChild(moving(tex[k], MOVES[n === 'day' ? k.replace('day', harbour) : k])));
+    s.pics = [];
     s.alpha = n === 'day' ? 1 : 0;
     s.visible = n === 'day';
     L.scene.addChild(s);
@@ -233,8 +237,10 @@ function layout() {
   const W = app.screen.width, H = app.screen.height, well = $('well').getBoundingClientRect(), hero = $('hero').getBoundingClientRect();
   const tall = H > W;
   for (const [n, s] of Object.entries(scenes)) {
-    s.pics.forEach((p, i) => { p.visible = i === (tall ? 0 : 1); });
-    s.pic = s.pics[tall ? 0 : 1];
+    // until the picture for this way up has arrived, the other one is cropped to fit
+    s.pic = s.pics[tall ? 0 : 1] || s.pics[tall ? 1 : 0];
+    if (!s.pic) continue;
+    for (const p of s.pics) if (p) p.visible = p === s.pic;
     const t = s.pic.texture, k = Math.max(W / t.width, H / t.height);
     s.pic.scale.set(k);
     s.pic.position.set((W - t.width * k) / 2, tall ? 0 : (H - t.height * k) / 2);
@@ -298,7 +304,7 @@ function live(ms) {
   if (!frame) return;
   time += ms / 1000;
   const sea = sceneName === 'sea', { W, H } = air;
-  if (!calm) for (const s of Object.values(scenes)) if (s.visible) s.pic.move(time);
+  if (!calm) for (const s of Object.values(scenes)) if (s.visible) s.pic?.move(time);
   // lightning far out at sea
   if (sea && !calm) {
     air.next = (air.next ?? 4) - ms / 1000;
@@ -706,6 +712,7 @@ async function castNet(before, after, cells) {
 // The keg rolls in over the grid, burns down and goes off; every space it hits turns into a fish.
 // A stick of dynamite flies from a winning block to the keg.
 async function throwStick(from, to) {
+  if (!tex.stick) return;
   const s = L.top.addChild(new PIXI.Sprite(tex.stick));
   s.anchor.set(.5); s.scale.set(0);
   await run(220, t => { s.scale.set(.42 * ease.back(t)); s.position.set(from.x, from.y); });
@@ -714,7 +721,7 @@ async function throwStick(from, to) {
   s.destroy();
 }
 async function blowKeg(before, after, cells, sticks, from, onBang) {
-  const k = new PIXI.Sprite(tex.keg), mid = { x: COLS * UNIT / 2, y: ROWS * UNIT / 2 };
+  const k = new PIXI.Sprite(tex.keg || tex.sym.barrel), mid = { x: COLS * UNIT / 2, y: ROWS * UNIT / 2 };
   k.anchor.set(.5); k.scale.set(.2); k.position.set(from.x, from.y);
   L.top.addChild(k);
   await run(520, t => { const e = ease.out(t); k.x = from.x + (mid.x - from.x) * e; k.y = from.y + (mid.y - from.y) * e - Math.sin(t * Math.PI) * 60; k.rotation = (1 - e) * -5; k.scale.set(.2 + e * .8); });
@@ -735,6 +742,7 @@ async function blowKeg(before, after, cells, sticks, from, onBang) {
 }
 // The painted explosion, played as light so its black background vanishes.
 function boom(p, size) {
+  if (!tex.boom) return splash(p, 12, 2);
   const s = new PIXI.Sprite(tex.boom[0]);
   s.anchor.set(.5); s.position.set(p.x, p.y); s.blendMode = 'add'; s.rotation = Math.random() * 6;
   L.top.addChild(s);
@@ -842,7 +850,7 @@ async function bigWin(times, coins, fmt, onTitle, onTick) {
   const dim = box.addChild(new PIXI.Graphics().rect(0, 0, W, H).fill({ color: '#04142a', alpha: .74 }));
   const rays = box.addChild(new PIXI.Sprite(tex.rays));
   rays.anchor.set(.5); rays.position.set(mid, H * .42); rays.scale.set(Math.max(W, H) / 330); rays.blendMode = 'add'; rays.tint = 0xffa928; rays.alpha = .55;
-  const hero = box.addChild(new PIXI.AnimatedSprite(plays.big || plays.skipper));
+  const hero = box.addChild(new PIXI.AnimatedSprite(plays.big || plays.skipper || [tex.sym.skipper]));
   hero.anchor.set(.5, 1); hero.animationSpeed = .2; hero.play(); hero.scale.set(Math.min(wide * .7 / hero.width, H * .43 / hero.height)); hero.position.set(mid, H * .46);
   const plate = box.addChild(new PIXI.Container());
   const big = new PIXI.Text({ text: '', style: { fontFamily: 'Passion One', fontWeight: '900', fontSize: 120, fill: gilt(), stroke: { color: '#8a0f0a', width: 22, join: 'round' }, dropShadow: { color: '#04142a', distance: 8, blur: 6, alpha: .8, angle: Math.PI / 2 }, padding: 24 } });

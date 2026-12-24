@@ -38,13 +38,14 @@ const GOLD = { base: .05, free: .1, only: .08 };                         // how 
 const MULTS = [[2, 50], [3, 28], [5, 15], [10, 7]];                      // what a golden skipper multiplies by
 const TURN = { base: .06, free: .05 };                                    // swept copies that turn into fish
 const TIDE = [[15, 'shoal'], [24, 'bait'], [36, 'skipper']];             // symbols won in one spin that raise the tide
-const BEAM = .003, CLIMB = { base: 0, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
+const BEAM = .0028, CLIMB = { base: 0, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
 // A giant tuna, two squares by two, may surface once a skipper is aboard. [value, how often]
 const GIANT = { base: .028, free: .024, only: .02 }, GIANTS = [[10, 48], [15, 28], [25, 16], [50, 7], [100, 1]];
-const CAST = { base: .033, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
+const CAST = { base: .005, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
+const QUIET = 18; // ordinary spins without a catch before she is sure to cast at the first fish in view
 const RUSH = { base: .003, free: 0, only: 0 }, RUSH_FISH = [6, 9], LAST_FISH = [4, 6]; // a herring rush fills this many squares with fish and brings a skipper. The last game of a free round always has one
 const PATIENCE = 4; // free games without a skipper before one is sure to climb aboard
-const LAMP = 90; // lighthouses that fill the lamp, which then starts free games
+const LAMP = 100; // lighthouses that fill the lamp, which then starts free games
 const FREE = { 3: 10, 4: 15, 5: 20, 6: 30 }, CREW = 4, MORE = 5;
 
 // Before the free games one of three bottles is opened. [id, how often, ...]
@@ -242,7 +243,7 @@ function playSpin(mode, rand, ctx = {}) {
     won += caught;
     step('catch', { hauls, sum, total: caught, fish: all(grid, 'fish').map(({ c, r }) => [c, r]) });
   }
-  if (!crew.length && catchable.length && rand() < CAST[mode]) {
+  if (!crew.length && catchable.length && (mode === 'base' && ctx.quiet >= QUIET || rand() < CAST[mode])) {
     const best = catchable.reduce((a, o) => o.x.v > a.x.v ? o : a);
     won += best.x.v;
     step('cast', { at: [best.c, best.r], total: best.x.v });
@@ -251,6 +252,8 @@ function playSpin(mode, rand, ctx = {}) {
 }
 const round = x => Math.round(x * 100) / 100;
 
+// Did Mags land anything on this spin?
+const caughtOne = result => result.steps.some(x => x.type === 'catch' || x.type === 'cast');
 // The lamp keeps the lighthouses of ordinary spins that did not start free games by themselves.
 function fillLamp(oil, spin) {
   if (spin.mode !== 'base' || spin.spins) return { oil, full: false };
@@ -308,6 +311,6 @@ function gamble(guess, rand) {
 }
 
 if (typeof module === 'object') {
-  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, RUSH, RUSH_FISH, LAST_FISH, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
+  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, QUIET, caughtOne, RUSH, RUSH_FISH, LAST_FISH, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
     pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, newBottles, crewOf, BOTTLES, KEG, KEG_FISH, hasSquare, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
 }

@@ -215,7 +215,7 @@ test('Mags only casts on ordinary spins with fish in view and no skipper, and la
   const rand = seeded(9);
   let casts = 0;
   for (const mode of ['base', 'free', 'only']) for (let i = 0; i < 20000; i++) {
-    const s = m.playSpin(mode, rand), x = s.steps.at(-1);
+    const s = m.playSpin(mode, rand, { quiet: i % 25 }), x = s.steps.at(-1);
     if (x.type !== 'cast') continue;
     casts++;
     assert.strictEqual(mode, 'base');
@@ -224,4 +224,17 @@ test('Mags only casts on ordinary spins with fish in view and no skipper, and la
     assert.strictEqual(s.grid[x.at[0]][x.at[1]].v, x.total);
   }
   assert.ok(casts > 400, `${casts} casts`);
+});
+
+test('after enough ordinary spins without a catch, Mags casts at the first fish in view', () => {
+  const rand = seeded(77);
+  let seen = 0;
+  for (let i = 0; i < 4000; i++) {
+    const s = m.playSpin('base', rand, { quiet: m.QUIET }), end = s.steps.at(-1).grid.flat();
+    const had = end.some(x => x.s === 'fish');
+    if (!had && !m.caughtOne(s)) continue;
+    seen++;
+    assert.ok(m.caughtOne(s), 'fish in view were left');
+  }
+  assert.ok(seen > 2000, `${seen} spins with fish`);
 });

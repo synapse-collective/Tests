@@ -27,16 +27,17 @@ if (way === 'free' || way === 'super') {
   const avg = t.free / N;
   console.log(JSON.stringify({ way, avg: +avg.toFixed(2), rtp: +(avg / m.BUY[way]).toFixed(4), kegs: +(kegs / N).toFixed(2), error: +(Math.sqrt(square / N - avg * avg) / Math.sqrt(N) / m.BUY[way]).toFixed(4), top, levels: levels.map(x => +(x / N).toFixed(4)) }));
 } else {
-  let oil = 0, lamps = 0;
+  let oil = 0, lamps = 0, quiet = 0, lands = 0;
   const cost = way === 'extra' ? m.EXTRA.cost : way === 'only' ? m.ONLY_COST : 1;
   for (let i = 0; i < N; i++) {
-    const s = m.playSpin(way === 'only' ? 'only' : 'base', rand, { extra: way === 'extra' });
+    const s = m.playSpin(way === 'only' ? 'only' : 'base', rand, { extra: way === 'extra', quiet });
     let w = s.won;
     s.steps.forEach(x => {
       if (x.type === 'win') t.block += x.total; else if (x.type === 'shoal') t.shoal += x.total; else if (x.type === 'catch') { t.catch += x.total; catches++; } else if (x.type === 'cast') t.cast += x.total;
       const k = x.type + (x.what ? ' ' + x.what : '');
       events[k] = (events[k] || 0) + 1;
     });
+    if (m.caughtOne(s)) { quiet = 0; lands++; } else quiet++;
     if (w) hits++;
     const lamp = m.fillLamp(oil, s);
     oil = lamp.oil;
@@ -47,6 +48,6 @@ if (way === 'free' || way === 'super') {
     top = Math.max(top, w); square += w * w;
   }
   const paid = Object.fromEntries(Object.entries(t).map(([k, x]) => [k, +(x / N / cost).toFixed(4)])), sum = Object.values(t).reduce((a, x) => a + x) / N;
-  console.log(JSON.stringify({ way, rtp: +(sum / cost).toFixed(4), error: +(Math.sqrt(square / N) / Math.sqrt(N) / cost).toFixed(4), ...paid, hitRate: +(hits / N).toFixed(3), catchOneIn: Math.round(N / catches), bonusOneIn: Math.round(N / bonuses), lampOneIn: Math.round(N / lamps), bonusAvg: +(t.free / bonuses).toFixed(1), top,
+  console.log(JSON.stringify({ way, rtp: +(sum / cost).toFixed(4), error: +(Math.sqrt(square / N) / Math.sqrt(N) / cost).toFixed(4), ...paid, hitRate: +(hits / N).toFixed(3), catchOneIn: Math.round(N / catches), fishOneIn: +(N / lands).toFixed(1), bonusOneIn: Math.round(N / bonuses), lampOneIn: Math.round(N / lamps), bonusAvg: +(t.free / bonuses).toFixed(1), top,
     oneIn: Object.fromEntries(Object.entries(events).map(([k, n]) => [k, +(N / n).toFixed(1)])), levels: levels.map(x => +(x / Math.max(1, bonuses)).toFixed(3)) }));
 }

@@ -361,7 +361,7 @@ async function showFind({ id, name, again, set, coins }) {
   pic.src = `img/find/${id}.webp`;
   await Promise.race([pic.decode().catch(() => {}), later(1500)]);
   box.children[1].textContent = `A ${name}!`;
-  box.children[2].textContent = again ? `You have one, so it sells for ${num(coins)}` : 'New in your treasures';
+  box.children[2].textContent = again ? `You have one, so it sells for ${num(coins)}` : 'Kept in your catch book';
   box.hidden = false;
   sfx.wave(); sfx.level(); cheer();
   const mid = { x: COLS * UNIT / 2, y: ROWS * UNIT * .42 };

@@ -155,13 +155,13 @@ $('auto').onclick = () => {
 };
 $('boosts').onclick = () => {
   sfx.tap();
-  const b = BETS[save.bi], row = (id, pic, name, text, price, on) => `<button class="row" data-b="${id}" ${on === undefined ? '' : `aria-pressed="${on}"`} ${on === undefined && save.bal < price ? 'disabled' : ''}>${img(pic)}<b>${name}</b><span>${text}</span><em>${short(price)}</em></button>`;
+  const b = BETS[save.bi], card = (id, name, text, price, on) => `<button class="boost" style="--pic:url(img/boost_${id}.webp)" data-b="${id}" ${on === undefined ? '' : `aria-pressed="${on}"`} ${on === undefined && save.bal < price ? 'disabled' : ''}><b>${name}</b><span>${text}</span><em>${short(price)}</em></button>`;
   openPanel('Boosts', `<h3>On every spin</h3>
-    ${row('extra', 'light', 'Extra bet', `Free games come ${EXTRA_SAY} as often.`, b * EXTRA.cost, save.extra)}
-    ${row('only', 'salmon', 'Fish only', 'Only fish, skippers and lighthouses land. No blocks.', b * ONLY_COST, save.only)}
+    ${card('extra', 'Extra bet', `Free games come ${EXTRA_SAY} as often.`, b * EXTRA.cost, save.extra)}
+    ${card('only', 'Fish only', 'Only fish, skippers and lighthouses land. No blocks.', b * ONLY_COST, save.only)}
     <h3>Go straight to sea</h3>
-    ${row('free', 'skipper', `${FREE[3]} free games`, 'The usual start, with sprats.', b * BUY.free)}
-    ${row('super', 'mackerel', `${FREE[3]} big free games`, `Starts with ${FISH[SUPER_LEVEL][0]}: every fish pays ${FISH[SUPER_LEVEL][1]}× or more.`, b * BUY.super)}
+    ${card('free', `${FREE[3]} free games`, 'The usual start, with sprats.', b * BUY.free)}
+    ${card('super', `${FREE[3]} big free games`, `Starts with ${FISH[SUPER_LEVEL][0]}: every fish pays ${FISH[SUPER_LEVEL][1]}× or more.`, b * BUY.super)}
     <p>Prices are for your bet of ${num(b)}.</p>`);
   each('[data-b]', x => {
     const id = x.dataset.b;
@@ -172,7 +172,7 @@ $('boosts').onclick = () => {
       $('sheet').querySelectorAll('[aria-pressed]').forEach(o => o.setAttribute('aria-pressed', save[o.dataset.b]));
     } else {
       const big = id === 'super', price = b * BUY[id];
-      openPanel(big ? 'Big free games' : 'Free games', `<div class="deal">${img(big ? 'mackerel' : 'light')}<p>${FREE[3]} free games${big ? `, starting with ${FISH[SUPER_LEVEL][0]} or bigger` : ''}, at your bet of ${num(b)}.</p><b>${num(price)}</b><small>You have ${num(save.bal)}</small></div><button class="cta" id="yes">Buy</button>`);
+      openPanel(big ? 'Big free games' : 'Free games', `<div class="deal" style="--pic:url(img/boost_${id}.webp)"><p>${FREE[3]} free games${big ? `, starting with ${FISH[SUPER_LEVEL][0]} or bigger` : ''}, at your bet of ${num(b)}.</p><b>${num(price)}</b><small>You have ${num(save.bal)}</small></div><button class="cta" id="yes">Buy</button>`);
       $('yes').onclick = () => { panel.close(); buy(id); };
     }
   });

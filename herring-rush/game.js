@@ -385,7 +385,7 @@ async function showFind({ id, name, again, set, coins }) {
   box.hidden = true;
   if (!set) return;
   sfx.trigger();
-  await award({ pic: `img/find/${id}.webp`, title: set, big: coins, say: 'All four treasures of this set are yours.', go: 'Collect', after: 9 });
+  await award({ pic: `img/find/${id}.webp`, title: set, big: coins, say: 'All four treasures of this set are yours.', go: 'Collect', after: 9, view: 'wreck' });
 }
 // Between an ordinary win and a big one: the sum stands on the grid for a moment in a shower of coins.
 async function niceWin(coins) {
@@ -449,7 +449,7 @@ const PERKS = {
 };
 // The bottle that is opened was drawn when the round began, so closing the page can't be used to pick again.
 async function openBottles(b) {
-  openChoose('Message in a bottle', 'Open one. What it says holds for all your free games.', [0, 1, 2].map(i => `<button class="barrel bottle" data-i="${i}" aria-label="Bottle ${i + 1}"><img src="img/bottle.webp" alt=""></button>`).join(''));
+  openChoose('Message in a bottle', 'Open one. What it says holds for all your free games.', [0, 1, 2].map(i => `<button class="barrel bottle" data-i="${i}" aria-label="Bottle ${i + 1}"><img src="img/bottle.webp" alt=""></button>`).join(''), false, 'sea');
   const buttons = [...$('chooseRow').children];
   buttons[0].focus({ preventScroll: true });
   const mine = await new Promise(done => {
@@ -523,7 +523,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   speak('free', .5);
   const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
   await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: String(b.left - extra),
-    say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.${b.ended ? '' : ' A herring rush ends the trip.'}`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
+    say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.${b.ended ? '' : ' A herring rush ends the trip.'}`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9, view: 'sea' });
   loadSkies(); audio.decode('storm').catch(() => {});
   if (b.shut) { await openBottles(b); b.shut = false; keep(); }
   warm.now = true;
@@ -589,7 +589,7 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   audio.duck(true);
   if (b.won >= 15) await celebrate(b.won, total);
   if (b.won >= 15) speak('trip', .3);
-  await award({ pic: 'img/net.webp', title: 'The catch is in', big: b.won >= 15 ? num(total) : total, say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9,
+  await award({ pic: 'img/net.webp', title: 'The catch is in', big: b.won >= 15 ? num(total) : total, say: `${b.played} free games. ${b.level ? `You got the smallest fish up to ${FISH[b.level][0]}.` : ''}`, go: 'Back to harbour', after: 9, view: sceneName,
     fish: (b.fish || []).map((n, kind) => [kind, n]).filter(x => x[1]).slice(-5).reverse() });
   await roll(() => { setScene('day', true); $('lamp').hidden = false; $('trip').hidden = true; $('logo').style.visibility = ''; setTide(0); audio.play(tuneOf(harbour)); audio.air(harbour); });
   audio.duck(false);
@@ -621,7 +621,8 @@ async function banner(title, sub, pic) {
 // ---- full-screen moments made of page parts
 // Shows a prize and waits for the button, or for `after` seconds.
 // `big` as a number counts up; as text it just stands there.
-function award({ pic, title, big, say: text, go, after, fish }) {
+function award({ pic, title, big, say: text, go, after, fish, view }) {
+  setView('award', view);
   $('awardPic').src = pic;
   $('awardTitle').textContent = title;
   const total = typeof big === 'number' && big, from = performance.now();
@@ -644,8 +645,14 @@ function award({ pic, title, big, say: text, go, after, fish }) {
     $('awardGo').onclick = () => { if (shown) close(); else shown = true; }; // a tap during the count only finishes it
   });
 }
+// A pop-up can stand before a painted view of the sea instead of the dimmed game.
+function setView(id, name) {
+  $(id).classList.toggle('view', !!name);
+  if (name) SIDES.forEach(k => $(id).style.setProperty('--view' + k, `url(img/${name + k}.jpg)`));
+}
 const barrel = i => `<button class="barrel" data-i="${i}" aria-label="Barrel ${i + 1}"><img src="img/barrel.webp" alt=""></button>`;
-function openChoose(title, text, html, many) {
+function openChoose(title, text, html, many, view) {
+  setView('choose', view);
   $('chooseTitle').textContent = title;
   $('chooseSay').textContent = text;
   $('chooseRow').className = many ? 'many' : '';
@@ -678,7 +685,7 @@ async function potsRound(bell) {
   sfx.ding(); await later(350); sfx.ding(); await later(350); sfx.ding(); speak('bell', .5);
   const head = () => `<div class="tally">${POTS.map(([name], i) => `<div>${name[0].toUpperCase() + name.slice(1)}<b>${short(i === bell.win ? bell.prize : potOf(i))}</b>${[0, 1, 2].map(k => `<i class="${k < found[i] ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div>`;
   const found = [0, 0, 0];
-  openChoose('The harbour bell', 'Turn the barrels. Three boats the same win that pot.', head() + Array.from({ length: BARRELS }, (_, i) => barrel(i)).join(''), true);
+  openChoose('The harbour bell', 'Turn the barrels. Three boats the same win that pot.', head() + Array.from({ length: BARRELS }, (_, i) => barrel(i)).join(''), true, harbour);
   const buttons = [...$('chooseRow').querySelectorAll('.barrel')];
   buttons[0].focus({ preventScroll: true });
   const turn = (b, i, dull) => { b.disabled = true; b.classList.add('open'); if (dull) b.classList.add('dull'); b.dataset.pot = i; b.setAttribute('aria-label', POTS[i][0]); b.innerHTML = `<img src="img/${POTS[i][0]}.webp" alt="">`; };
@@ -707,7 +714,7 @@ async function potsRound(bell) {
   save.log.unshift({ bet: 0, win: bell.prize, note: `The ${name} pot` });
   save.log.length = Math.min(30, save.log.length);
   await celebrate(bell.prize / bet(), bell.prize);
-  await award({ pic: `img/${name}.webp`, title: `The ${name} pot`, big: num(bell.prize), say: 'All yours. The pot starts growing again from here.', go: 'Collect', after: 0 });
+  await award({ pic: `img/${name}.webp`, title: `The ${name} pot`, big: num(bell.prize), say: 'All yours. The pot starts growing again from here.', go: 'Collect', after: 0, view: 'sea' });
   audio.duck(false);
 }
 
@@ -728,7 +735,7 @@ async function gambleRound() {
       <div class="past">${past.map(s => `<span class="${red(s) ? 'red' : ''}">${mark[s]}</span>`).join('')}</div>
       <div class="bets"><button class="two red" data-g="red">Red ×2</button><button class="two" data-g="black">Black ×2</button>
       ${SUITS.map(s => `<button class="suit ${red(s) ? 'red' : ''}" data-g="${s}" aria-label="${s}, times 4">${mark[s]}<span>×4</span></button>`).join('')}</div>
-      <button class="cta" data-g="">${stake ? 'Collect' : 'Back'}</button>`);
+      <button class="cta" data-g="">${stake ? 'Collect' : 'Back'}</button>`, false, harbour);
   };
   draw();
   ui();

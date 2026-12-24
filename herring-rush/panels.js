@@ -117,7 +117,7 @@ function openJobs() {
     panel.close();
     sfx.trigger();
     const [, name, , opens] = got.up;
-    award({ pic: `img/rank${rankOf(save.jobs.stars)}.webp`, title: name, big: num(got.coins), say: opens ? `A new rank, and the ${PLACES[opens]} is open to fish.` : 'A new rank for your work around the harbour.', go: opens ? 'Go there' : 'Collect', after: 0 })
+    award({ pic: `img/rank${rankOf(save.jobs.stars)}.webp`, title: name, big: num(got.coins), say: opens ? `A new rank, and the ${PLACES[opens]} is open to fish.` : 'A new rank for your work around the harbour.', go: opens ? 'Go there' : 'Collect', after: 0, view: opens || harbour })
       .then(() => opens && moveTo(opens));
   });
   each('[data-place]', b => { panel.close(); moveTo(b.dataset.place); });
@@ -130,7 +130,7 @@ async function turnWheel() {
   ui();
   await Promise.race([Promise.all(['wheel', 'hub'].map(n => Object.assign(new Image(), { src: `img/${n}.webp` }).decode().catch(() => {}))), later(4000)]);
   const streak = dailyStreak(save.daily, today), base = DAILY * streak, part = 360 / WHEEL.length;
-  openChoose('Today\'s catch', `${streak > 1 ? `Day ${streak} in a row. ` : ''}The wheel multiplies ${num(base)} coins`, `<div id="wheel"><div class="disc">${WHEEL.map((x, i) => `<b style="rotate:${i * part}deg">×${x}</b>`).join('')}</div><i></i></div><button class="cta" id="turn">Spin</button>`);
+  openChoose('Today\'s catch', `${streak > 1 ? `Day ${streak} in a row. ` : ''}The wheel multiplies ${num(base)} coins`, `<div id="wheel"><div class="disc">${WHEEL.map((x, i) => `<b style="rotate:${i * part}deg">×${x}</b>`).join('')}</div><i></i></div><button class="cta" id="turn">Spin</button>`, false, harbour);
   $('turn').focus({ preventScroll: true });
   await new Promise(go => { $('turn').onclick = go; });
   const at = some(WHEEL.length), pay = base * WHEEL[at];
@@ -158,7 +158,7 @@ async function turnWheel() {
   await later(900);
   $('choose').hidden = true;
   sfx.trigger();
-  await award({ pic: 'img/net.webp', title: 'Today\'s catch', big: pay, say: `${num(base)} coins, ×${WHEEL[at]}. Come back tomorrow for ${num(DAILY * Math.min(DAILY_TOP, streak + 1))} or more.`, go: 'Collect', after: 9 });
+  await award({ pic: 'img/net.webp', title: 'Today\'s catch', big: pay, say: `${num(base)} coins, ×${WHEEL[at]}. Come back tomorrow for ${num(DAILY * Math.min(DAILY_TOP, streak + 1))} or more.`, go: 'Collect', after: 9, view: harbour });
   waiting = 0;
   busy = false;
   ui();

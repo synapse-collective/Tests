@@ -19,7 +19,7 @@ const JOBS = {
   large: { n: [2, 5, 10], pic: 'puffin', say: n => `Win ${plural(n, 'block')} of 8 or more`, count: r => winsOf(r).filter(w => w.cells.length >= 8).length },
   chain: { n: [1, 3, 6], pic: 'ace', say: n => `Get three wins in one spin${n > 1 ? `, ${n} times` : ''}`, count: r => r.steps.filter(s => s.type === 'win').length >= 3 ? 1 : 0 },
   shoal: { n: [2, 5, 9], pic: 'herring', say: n => `Bring in ${n} shoals with the tide`, count: r => r.steps.filter(s => s.what === 'shoal').length },
-  fish: { n: [3, 6, 12], pic: 'mackerel', say: n => `Catch ${n} fish`, count: r => r.steps.reduce((a, s) => a + (s.type === 'catch' ? s.fish.length : 0), 0) },
+  fish: { n: [3, 6, 12], pic: 'mackerel', say: n => `Catch ${n} fish`, count: r => r.steps.reduce((a, s) => a + (s.type === 'catch' ? s.fish.length : s.type === 'cast' ? 1 : 0), 0) },
   catch: { n: [1, 2, 4], pic: 'skipper', say: n => n === 1 ? 'Have Mags reel in a catch' : `Have Mags reel in ${n} catches`, count: r => r.steps.some(s => s.type === 'catch') ? 1 : 0 },
   big: { n: [1, 2, 3], pic: 'gold', say: n => `Win 5× your bet in one spin${n > 1 ? `, ${n} times` : ''}`, count: r => r.won >= 5 ? 1 : 0 }
 };

@@ -1,7 +1,7 @@
 // Herring Rush rules and maths. No DOM in here, so Node can test and simulate it.
 //
 // A spin is settled in one go by playSpin(), which returns the steps the page then acts out:
-//   land, win, fall, tide, beam, keg, climb, net, giant, shoal, bait, catch.
+//   land, win, fall, tide, beam, keg, climb, net, giant, shoal, bait, catch, cast.
 // Every amount is a multiple of the bet.
 const COLS = 6, ROWS = 5, CAP = 10000;
 const BETS = [20, 40, 100, 200, 400, 1000, 2000];
@@ -38,9 +38,10 @@ const GOLD = { base: .05, free: .1, only: .08 };                         // how 
 const MULTS = [[2, 50], [3, 28], [5, 15], [10, 7]];                      // what a golden skipper multiplies by
 const TURN = { base: .06, free: .05 };                                    // swept copies that turn into fish
 const TIDE = [[15, 'shoal'], [24, 'bait'], [36, 'skipper']];             // symbols won in one spin that raise the tide
-const BEAM = .008, CLIMB = { base: .0185, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
+const BEAM = .0066, CLIMB = { base: .008, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
 // A giant tuna, two squares by two, may surface once a skipper is aboard. [value, how often]
-const GIANT = { base: .04, free: .024, only: .02 }, GIANTS = [[10, 48], [15, 28], [25, 16], [50, 7], [100, 1]];
+const GIANT = { base: .028, free: .024, only: .02 }, GIANTS = [[10, 48], [15, 28], [25, 16], [50, 7], [100, 1]];
+const CAST = { base: .042, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
 const PATIENCE = 4; // free games without a skipper before one is sure to climb aboard
 const LAMP = 80; // lighthouses that fill the lamp, which then starts free games
 const FREE = { 3: 10, 4: 15, 5: 20, 6: 30 }, CREW = 4, MORE = 5;
@@ -56,7 +57,7 @@ const KEG = 5, KEG_FISH = 2;
 const EXTRA = { cost: 1.5, light: 1.75 }, ONLY_COST = 4.4;
 const BUY = { free: 60, super: 150 }, SUPER_LEVEL = 2;
 // What each way of playing pays back in the long run, in percent. Measured with sim.js.
-const RETURNS = { play: 98, extra: 98, only: 96, free: 96, super: 98 };
+const RETURNS = { play: 98, extra: 97, only: 96, free: 96, super: 98 };
 
 function pick(list, rand, w = x => x[1]) {
   let t = rand() * list.reduce((a, x) => a + w(x), 0);
@@ -233,6 +234,11 @@ function playSpin(mode, rand, ctx = {}) {
     won += caught;
     step('catch', { hauls, sum, total: caught, fish: all(grid, 'fish').map(({ c, r }) => [c, r]) });
   }
+  if (!crew.length && catchable.length && rand() < CAST[mode]) {
+    const best = catchable.reduce((a, o) => o.x.v > a.x.v ? o : a);
+    won += best.x.v;
+    step('cast', { at: [best.c, best.r], total: best.x.v });
+  }
   return { mode, steps, grid, won: Math.min(CAP, round(won)), caught, lights, spins: FREE[Math.min(6, lights)] || 0, skippers: crew.length, swept, keg };
 }
 const round = x => Math.round(x * 100) / 100;
@@ -293,6 +299,6 @@ function gamble(guess, rand) {
 }
 
 if (typeof module === 'object') {
-  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
+  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
     pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, newBottles, crewOf, BOTTLES, KEG, KEG_FISH, hasSquare, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
 }

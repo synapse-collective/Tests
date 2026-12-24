@@ -839,6 +839,40 @@ function boom(p, size) {
   return run(430, t => { s.texture = tex.boom[Math.min(tex.boom.length - 1, Math.floor(t * tex.boom.length))]; s.scale.set(size * (.55 + .6 * ease.out(t))); s.alpha = t < .6 ? 1 : (1 - t) / .4; }).then(() => s.destroy());
 }
 // Worms fly from the buckets and every fish grows.
+// Mags casts from where she stands above the grid and swings one fish up to her.
+async function castLine(g, [c, r], count, onHook) {
+  const k = grid.size / UNIT, on = (x, y) => ({ x: (magsRest.x + (x - 240) * magsRest.s - grid.x) / k, y: (magsRest.y + (y - 526) * magsRest.s - grid.y) / k });
+  const tip = on(424, 22), hand = on(300, 250), p = spot(g, c, r), s = symAt(g, c, r), line = L.top.addChild(new PIXI.Graphics()), float = L.top.addChild(new PIXI.Graphics());
+  float.circle(0, 0, 9).fill('#ffffff').arc(0, 0, 9, Math.PI, 0).fill('#e02a1c').circle(0, 0, 9).stroke({ color: '#5a1a04', width: 2 });
+  const draw = (x, y, sag) => { float.position.set(x, y); line.clear().moveTo(tip.x, tip.y).quadraticCurveTo((tip.x + x) / 2, (tip.y + y) / 2 + sag, x, y).stroke({ color: '#fffbe6', width: 3, alpha: .9 }); };
+  cheer();
+  await run(460, t => draw(tip.x + (p.x - tip.x) * t, tip.y + (p.y - tip.y) * ease.in(t) - Math.sin(t * Math.PI) * 60, 40 * (1 - t) - 60 * t * (1 - t)));
+  splash(p, 12);
+  await run(300, t => draw(p.x, p.y + Math.sin(t * Math.PI * 3) * 8, 26 * (1 - t)));
+  onHook?.();
+  splash(p, 16, 1.3);
+  const fish = L.top.addChild(new PIXI.Sprite(s.pic.texture));
+  fish.anchor.set(.5);
+  s.pic.alpha = 0; s.tag.alpha = .5; s.plate.tint = 0x5f7f95;
+  await run(700, t => {
+    const e = ease.in(t), x = p.x + (hand.x - p.x) * e, y = p.y + (hand.y - p.y) * e - Math.sin(t * Math.PI) * 50;
+    draw(x, y - 26, 0);
+    fish.position.set(x, y); fish.rotation = -1.1 + Math.sin(t * 34) * .35; fish.scale.set(s.base * (1.2 + .5 * Math.sin(t * Math.PI)));
+  });
+  count();
+  sparkle(hand, 14, 0xffd75a);
+  line.destroy(); float.destroy(); fish.destroy();
+  const sum = L.top.addChild(label(fishLabel(g[c][r].v), 54, '#ffe24a', '#8a1408'));
+  sum.anchor.set(.5); sum.position.set(p.x, p.y);
+  sum.x = Math.max(sum.width / 2, Math.min(COLS * UNIT - sum.width / 2, sum.x));
+  sum.scale.set(.4);
+  await tween(sum, { 'scale.x': 1.2, 'scale.y': 1.2 }, 240, ease.back);
+  s.plate.tint = 0xffffff; s.tag.alpha = 1;
+  tween(s.pic, { alpha: 1 }, 300);
+  await wait(420);
+  await tween(sum, { alpha: 0, y: sum.y - 40 }, 200);
+  sum.destroy();
+}
 // The giant passes under the grid as a shadow, then leaps out and comes down on four squares.
 async function surface(before, after, [c, r], onLand) {
   const mid = spot(after, c, r), pic = tex.giant?.[1] || tex.sym.tuna, k = 200 / pic.width;

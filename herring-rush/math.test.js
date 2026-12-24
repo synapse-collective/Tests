@@ -47,7 +47,7 @@ for (const [mode, ctx] of [['base', {}], ['base', { extra: true }], ['only', {}]
         x.grid.forEach(col => { assert.strictEqual(col.length, m.ROWS); assert.ok(col.every(Boolean)); });
         const ids = x.grid.flat().map(y => y.id);
         assert.strictEqual(new Set(ids).size, ids.length, 'no cell twice');
-        if (x.type === 'win' || x.type === 'shoal' || x.type === 'catch') paid += x.total;
+        if (x.type === 'win' || x.type === 'shoal' || x.type === 'catch' || x.type === 'cast') paid += x.total;
         if (x.type === 'catch') close(x.total, x.hauls.length ? x.hauls.reduce((a, h) => a + x.sum * h.by, 0) : 0, 'each skipper takes the lot');
       }
       close(s.won, Math.min(m.CAP, paid));
@@ -184,4 +184,18 @@ test('a giant counts as four squares of a shoal', () => {
   assert.strictEqual(m.blocks(grid, 'fish').length, 0);
   grid[2][0] = m.fishOf(0);
   assert.strictEqual(m.blocks(grid, 'fish')[0].cells.length, 5);
+});
+test('Mags only casts on ordinary spins with fish in view and no skipper, and lands the best fish', () => {
+  const rand = seeded(9);
+  let casts = 0;
+  for (const mode of ['base', 'free', 'only']) for (let i = 0; i < 20000; i++) {
+    const s = m.playSpin(mode, rand), x = s.steps.at(-1);
+    if (x.type !== 'cast') continue;
+    casts++;
+    assert.strictEqual(mode, 'base');
+    assert.strictEqual(m.all(s.grid, 'skipper').length, 0);
+    assert.strictEqual(x.total, Math.max(...m.all(s.grid, 'fish').map(o => o.x.v)));
+    assert.strictEqual(s.grid[x.at[0]][x.at[1]].v, x.total);
+  }
+  assert.ok(casts > 400, `${casts} casts`);
 });

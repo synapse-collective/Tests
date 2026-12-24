@@ -44,6 +44,7 @@ const PAGES = {
     <h3>What the fish are worth</h3><ul class="fishes">${FISH.map((f, i) => `<li>${img(fishPic(i))}<b>${num(f[1] * b)}</b>${f[0] === 'king' ? 'King herring' : title(f[0])}</li>`).join('')}<li>${img('giant')}<b>${num(GIANTS[0][0] * b)}+</b>Giant tuna</li></ul>
     <h3>Special symbols</h3><ul>
     ${li('skipper', 'Mags the skipper', 'She is wild: she stands in for everything but fish, bait and lighthouses. Once the blocks are done she pays the value of every fish in view. Two skippers each pay for all of them.')}
+    ${li('mackerel', 'Mags on the quay', 'On ordinary spins with fish in view but no skipper, she sometimes casts her own line. She pulls in the best fish and you win its value.')}
     ${li('gold', 'Golden skipper', `The same, but you pick one of three barrels to multiply her catch by ${MULTS.map(m => m[0]).join(', ').replace(/, (\d+)$/, ' or $1')}. Your barrel is settled before you pick.`)}
     ${li('light', 'Lighthouse', `The bonus symbol. 3, 4, 5 or 6 anywhere start ${FREE[3]}, ${FREE[4]}, ${FREE[5]} or ${FREE[6]} free games. With one or two in view, the beam sometimes finds the rest. If not, they go to the lamp beside the win meter, and ${LAMP} of them fill it and start ${FREE[3]} free games. Each bet has its own lamp, and Fish only doesn't fill it.`)}
     ${li('bait', 'Bait bucket', 'If a skipper is there to catch, it adds 1 to 5 times your bet to every fish first.')}

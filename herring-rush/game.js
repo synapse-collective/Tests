@@ -190,6 +190,11 @@ async function actOut(result, start) {
         await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.giant ? FISH.length : x.kind), sfx.fish, onGrid('bar'), () => { add(h.amount); sfx.coin(); $('win').animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], 300); });
       }
       say(`The catch pays ${coins(step.total)}`);
+    } else if (step.type === 'cast') {
+      const [c, r] = step.at;
+      say('Mags casts from the quay'); sfx.reel();
+      await castLine(g, step.at, () => { tally(g[c][r].kind); add(step.total); sfx.coin(); }, () => sfx.fish(4));
+      say(`She lands ${g[c][r].kind === 7 ? 'the king herring' : 'a ' + FISH[g[c][r].kind][0]}, worth ${coins(step.total)}`);
     }
     before = g;
   }
@@ -230,6 +235,7 @@ function record(result, win, note) {
 const noteOf = r => {
   if (r.spins) return `${r.spins} free games`;
   if (r.caught) return 'A catch';
+  if (r.steps.at(-1).type === 'cast') return 'A cast from the quay';
   const best = r.steps.flatMap(s => s.wins || []).reduce((a, w) => w.amount > (a?.amount || 0) ? w : a, null);
   return best ? `${best.cells.length} ${names[best.s]}` : 'No win';
 };

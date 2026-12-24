@@ -19,7 +19,7 @@ function free(spins, level) {
   levels[b.level]++;
   return b.won;
 }
-const t = { block: 0, shoal: 0, catch: 0, free: 0, pots: 0 };
+const t = { block: 0, shoal: 0, catch: 0, cast: 0, free: 0, pots: 0 };
 let kegs = 0, hits = 0, catches = 0, bonuses = 0, top = 0, square = 0;
 const events = {};
 if (way === 'free' || way === 'super') {
@@ -33,7 +33,7 @@ if (way === 'free' || way === 'super') {
     const s = m.playSpin(way === 'only' ? 'only' : 'base', rand, { extra: way === 'extra' });
     let w = s.won;
     s.steps.forEach(x => {
-      if (x.type === 'win') t.block += x.total; else if (x.type === 'shoal') t.shoal += x.total; else if (x.type === 'catch') { t.catch += x.total; catches++; }
+      if (x.type === 'win') t.block += x.total; else if (x.type === 'shoal') t.shoal += x.total; else if (x.type === 'catch') { t.catch += x.total; catches++; } else if (x.type === 'cast') t.cast += x.total;
       const k = x.type + (x.what ? ' ' + x.what : '');
       events[k] = (events[k] || 0) + 1;
     });

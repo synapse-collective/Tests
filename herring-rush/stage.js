@@ -839,6 +839,45 @@ function boom(p, size) {
   return run(430, t => { s.texture = tex.boom[Math.min(tex.boom.length - 1, Math.floor(t * tex.boom.length))]; s.scale.set(size * (.55 + .6 * ease.out(t))); s.alpha = t < .6 ? 1 : (1 - t) / .4; }).then(() => s.destroy());
 }
 // Worms fly from the buckets and every fish grows.
+// The herring rush: a shoal pours over the whole screen from the right, and fish stay behind in the squares it passes.
+async function herringRush(before, after, cells) {
+  const { W, H } = air, box = L.over.addChild(new PIXI.Container()), far = grid.x + grid.w, z = grid.size / 96;
+  const dim = box.addChild(new PIXI.Graphics().rect(0, 0, W, H).fill({ color: '#031226', alpha: .55 }));
+  dim.alpha = 0;
+  shake(6, 1900);
+  // small ones far off first, large ones in front of them
+  const shoal = Array.from({ length: calm ? 24 : 84 }, (_, i, n = calm ? 24 : 84) => {
+    const f = box.addChild(new PIXI.Sprite(tex.sym[i % 9 === 8 ? 'mackerel' : i % 4 === 3 ? 'sprat' : 'herring'])), near = i / n;
+    f.anchor.set(.5); f.k = (.3 + near * .75) * z; f.scale.set(f.k);
+    f.tint = [0x6fa3c4, 0xa9cfe4, 0xffffff][Math.min(2, Math.floor(near * 3))];
+    f.lane = grid.y - grid.h * .12 + Math.random() * grid.h * 1.24; f.from = Math.random() * .42; f.long = .46 + Math.random() * .12; f.seed = Math.random() * 7; f.x = -999;
+    return f;
+  });
+  const big = new PIXI.Text({ text: 'Herring\nrush!', style: { fontFamily: 'Passion One', fontWeight: '900', fontSize: 120, align: 'center', lineHeight: 98, fill: gilt(), stroke: { color: '#0a3f8a', width: 22, join: 'round' }, padding: 24 } });
+  big.anchor.set(.5); big.position.set(grid.x + grid.w / 2, grid.y + grid.h * .46); big.visible = false;
+  box.addChild(big);
+  const size = Math.min(1, grid.w * .8 / big.width), left = [...cells].sort((a, b) => b[0] - a[0]);
+  let drops = 0;
+  await run(2350, t => {
+    dim.alpha = Math.min(1, t * 8, (1 - t) * 8);
+    for (const f of shoal) {
+      const u = (t - f.from) / f.long;
+      if (u < 0 || u > 1) { f.visible = false; continue; }
+      f.visible = true;
+      f.position.set(W + 90 * z - (W + 180 * z) * u, f.lane + Math.sin(u * 7 + f.seed) * 26 * z);
+      f.rotation = Math.cos(u * 7 + f.seed) * -.16 + Math.sin(t * 60 + f.seed) * .07;
+    }
+    while (left.length && t > .3 + (COLS - 1 - left[0][0]) * .07) { const [c, r] = left.shift(); become(before, after, c, r); }
+    if (t * 14 > drops) { drops++; splash({ x: Math.random() * COLS * UNIT, y: Math.random() * ROWS * UNIT }, 5, 1.2); }
+    if (t > .66) {
+      const u = (t - .66) / .34;
+      big.visible = true;
+      big.scale.set(size * (u < .3 ? 2.2 - 1.2 * ease.in(u / .3) : 1 + .04 * Math.sin(u * 9)));
+      big.alpha = Math.min(1, u * 6, (1 - u) * 6);
+    }
+  });
+  box.destroy({ children: true });
+}
 // Mags casts from where she stands above the grid and swings one fish up to her.
 async function castLine(g, [c, r], count, onHook) {
   const k = grid.size / UNIT, on = (x, y) => {

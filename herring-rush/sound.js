@@ -6,7 +6,7 @@ const KIT = {
   win7: [26.1, 1.75], burst: [27.91, 1], fish0: [28.97, 1.05], fish1: [30.08, 1.05], fish2: [31.19, 1.05], fish3: [32.3, 1.05], fish4: [33.41, 1.05], fish5: [34.52, 1.05],
   fish6: [35.63, 1.05], fish7: [36.74, 1.05], fish8: [37.849, 1.05], fish9: [38.959, 1.05], coin0: [40.069, 0.5], coin1: [40.63, 0.5], coin2: [41.19, 0.5], coin3: [41.749, 0.5],
   coins: [42.309, 1.4], tense: [43.77, 1.3], hit: [45.13, 1.6], ding: [46.789, 2.9], lose: [49.749, 1.3], open: [51.109, 0.75], splash: [51.919, 1.2], barrel: [53.179, 1.3],
-  fuse: [54.539, 1.25], boom: [55.849, 2.6], lurk: [58.509, 2], giant: [60.569, 2.3]
+  fuse: [54.539, 1.25], boom: [55.849, 2.6], lurk: [58.509, 2], giant: [60.569, 2.3], rush: [62.929, 3.2]
 };
 const KIT_LEAD = .06; // the silence before the first sound; decoders add a little of their own, which is measured and skipped
 const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211] }; // where each tune loops, in seconds
@@ -108,7 +108,7 @@ const sfx = {
   fish: i => audio.hit('fish' + Math.min(9, i)),
   tense: () => audio.hit('tense'), hit: () => audio.hit('hit'),
   coin: () => audio.hit('coins', .9, near()), tick: () => audio.hit('coin' + some(4), 1.3, near()),
-  ding: () => audio.hit('ding'), lose: () => audio.hit('lose'), barrel: () => audio.hit('barrel'), fuse: () => audio.hit('fuse'), boom: () => audio.hit('boom'), lurk: () => audio.hit('lurk', 1.2), giant: () => audio.hit('giant'),
+  ding: () => audio.hit('ding'), lose: () => audio.hit('lose'), barrel: () => audio.hit('barrel'), fuse: () => audio.hit('fuse'), boom: () => audio.hit('boom'), lurk: () => audio.hit('lurk', 1.2), giant: () => audio.hit('giant'), rush: () => audio.hit('rush'),
   reel: () => audio.sample('reel', 1.25), wave: () => audio.sample('wave', .95), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1),
   big(level) { audio.sample('bigwin', 1, 1 + level * .06); }
 };

@@ -185,6 +185,18 @@ test('a giant counts as four squares of a shoal', () => {
   grid[2][0] = m.fishOf(0);
   assert.strictEqual(m.blocks(grid, 'fish')[0].cells.length, 5);
 });
+test('a herring rush always brings a catch', () => {
+  const rand = seeded(13);
+  let seen = 0;
+  for (let i = 0; i < 40000; i++) {
+    const s = m.playSpin('base', rand), x = s.steps.find(y => y.type === 'rush');
+    if (!x) continue;
+    seen++;
+    assert.ok(x.cells.length <= m.RUSH_FISH[1] && x.who.length === 1);
+    assert.ok(s.caught >= x.cells.length, `${s.caught} caught`);
+  }
+  assert.ok(seen > 80, `${seen} rushes`);
+});
 test('Mags only casts on ordinary spins with fish in view and no skipper, and lands the best fish', () => {
   const rand = seeded(9);
   let casts = 0;

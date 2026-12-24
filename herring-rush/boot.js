@@ -49,7 +49,7 @@ async function loadRest(wide) {
 }
 // The title screen shows the features three at a time.
 const MORE_FEATURES = [[['img/bottle.webp', 'Bottles', 'One of five upgrades for your free games'], ['img/keg.webp', 'Powder keg', 'Every stick blows symbols into fish'], ['img/winter_s.webp', 'Jobs', 'Rise in rank and open new places to fish']],
-  [['img/pic/giant.webp', 'Giant tuna', 'Two squares wide, worth up to 100× your bet'], ['img/pic/bait.webp', 'Bait bucket', 'Makes every fish in view worth more'], ['img/trawler.webp', 'Harbour pots', 'Match three boats to win one']]];
+  [['img/pic/giant.webp', 'Giant tuna', 'Two squares wide, worth up to 100× your bet'], ['img/pic/kingfish.webp', 'King herring', 'The rarest fish pays 1,000× your bet'], ['img/trawler.webp', 'Harbour pots', 'Match three boats to win one']]];
 function turnFeatures() {
   const ul = $('splash').querySelector('ul'), sets = [ul.innerHTML, ...MORE_FEATURES.map(set => set.map(([pic, name, text]) => `<li><img src="${pic}" alt=""><b>${name}</b><span>${text}</span></li>`).join(''))];
   let i = 0;

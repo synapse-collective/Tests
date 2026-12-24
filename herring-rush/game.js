@@ -154,6 +154,13 @@ async function actOut(result, start) {
       if (step.what === 'shoal') { say('The tide brings in a shoal'); sfx.wave(); await rollWave(step.cells, before, g); }
       if (step.what === 'bait') { say('High tide: a bait bucket'); sfx.wave(); await rollWave(step.cells, before, g); }
       if (step.what === 'skipper') { say('Spring tide: a skipper comes aboard'); sfx.reel(); await climbAboard(before, g, step.cells[0]); }
+    } else if (step.type === 'rush') {
+      const [who] = step.who, mid = g.map(col => [...col]);
+      mid[who[0]][who[1]] = before[who[0]][who[1]]; // she comes once the shoal is through
+      say('Herring rush!'); sfx.rush(); cheer(true);
+      await herringRush(before, mid, step.cells);
+      sfx.reel();
+      await climbAboard(mid, g, who);
     } else if (step.type === 'beam') {
       say('The beam is searching…'); sfx.tense(); await sweepBeam(before, g, step.cells);
     } else if (step.type === 'keg') {
@@ -234,6 +241,7 @@ function record(result, win, note) {
 }
 const noteOf = r => {
   if (r.spins) return `${r.spins} free games`;
+  if (r.steps.some(s => s.type === 'rush')) return 'A herring rush';
   if (r.caught) return 'A catch';
   if (r.steps.at(-1).type === 'cast') return 'A cast from the quay';
   const best = r.steps.flatMap(s => s.wins || []).reduce((a, w) => w.amount > (a?.amount || 0) ? w : a, null);
@@ -642,12 +650,12 @@ async function buy(kind) {
 // ---- controls
 // Left alone for a while, the spin button asks for attention.
 let idle = 0, tip = 0;
-const TIPS = ['Mags catches every fish in view', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'Fill the lamp for free games', '5 or more touching make a win'];
+const TIPS = ['Mags catches every fish in view', '3 lighthouses start free games', `A giant tuna pays up to ${GIANTS.at(-1)[0]}×`, 'The king herring pays 1,000×', 'A rush can come on any spin', 'Fill the lamp for free games', '5 or more touching make a win'];
 setInterval(() => {
   idle = busy || auto || panel.open ? 0 : idle + 1;
-  // With no win on show, the bar explains the game a line at a time. The last two lines aren't true of Fish only.
+  // With no win on show, the bar explains the game a line at a time. The last three lines aren't true of Fish only.
   if (idle > 5 && idle % 5 === 1 && $('bar').classList.contains('zero')) {
-    say(TIPS[tip++ % (TIPS.length - (save.only ? 2 : 0))]);
+    say(TIPS[tip++ % (TIPS.length - (save.only ? 3 : 0))]);
     $('info').ariaLive = 'off';
     $('info').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], 350);
   }

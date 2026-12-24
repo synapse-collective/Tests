@@ -1,7 +1,7 @@
 // Herring Rush rules and maths. No DOM in here, so Node can test and simulate it.
 //
 // A spin is settled in one go by playSpin(), which returns the steps the page then acts out:
-//   land, win, fall, tide, beam, keg, climb, net, giant, shoal, bait, catch, cast.
+//   land, win, fall, tide, rush, beam, keg, climb, net, giant, shoal, bait, catch, cast.
 // Every amount is a multiple of the bet.
 const COLS = 6, ROWS = 5, CAP = 10000;
 const BETS = [20, 40, 100, 200, 400, 1000, 2000];
@@ -38,10 +38,11 @@ const GOLD = { base: .05, free: .1, only: .08 };                         // how 
 const MULTS = [[2, 50], [3, 28], [5, 15], [10, 7]];                      // what a golden skipper multiplies by
 const TURN = { base: .06, free: .05 };                                    // swept copies that turn into fish
 const TIDE = [[15, 'shoal'], [24, 'bait'], [36, 'skipper']];             // symbols won in one spin that raise the tide
-const BEAM = .0066, CLIMB = { base: .008, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
+const BEAM = .0056, CLIMB = { base: 0, free: .05, only: .03 }, NET = { base: .3, free: .45, only: .5 };
 // A giant tuna, two squares by two, may surface once a skipper is aboard. [value, how often]
 const GIANT = { base: .028, free: .024, only: .02 }, GIANTS = [[10, 48], [15, 28], [25, 16], [50, 7], [100, 1]];
-const CAST = { base: .042, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
+const CAST = { base: .038, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
+const RUSH = { base: .003, free: 0, only: 0 }, RUSH_FISH = [6, 9]; // a herring rush fills this many squares with fish and brings a skipper
 const PATIENCE = 4; // free games without a skipper before one is sure to climb aboard
 const LAMP = 80; // lighthouses that fill the lamp, which then starts free games
 const FREE = { 3: 10, 4: 15, 5: 20, 6: 30 }, CREW = 4, MORE = 5;
@@ -187,6 +188,11 @@ function playSpin(mode, rand, ctx = {}) {
     }
     if (rescued) break;
     rescued = true;
+    // The herring rush: a shoal storms in with a skipper behind it.
+    if (rand() < RUSH[mode]) {
+      const cells = swap(grid, between(...RUSH_FISH, rand), fish, rand), who = swap(grid, 1, () => newSkipper(mode, rand), rand);
+      step('rush', { cells, who });
+    }
     // The beam: one or two lighthouses may light up enough others to start the free games.
     const lit = all(grid, 'light').length;
     if (lit && lit < 3 && rand() < BEAM) step('beam', { cells: swap(grid, 3 - lit + (rand() < .15 ? 1 : 0), () => cell('light'), rand) });
@@ -299,6 +305,6 @@ function gamble(guess, rand) {
 }
 
 if (typeof module === 'object') {
-  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
+  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, RUSH, RUSH_FISH, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
     pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, newBottles, crewOf, BOTTLES, KEG, KEG_FISH, hasSquare, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
 }

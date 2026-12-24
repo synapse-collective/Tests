@@ -12,7 +12,7 @@ const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211] }; // where each tune l
 const SAMPLES = ['bigwin', 'trigger', 'reel', 'wave', 'level', 'kit'];
 const audio = (() => {
   let c, music, effects, tune = null, playing = null, soft = null;
-  const buffers = {}, bytes = {}, on = { music: true, effects: true };
+  const buffers = {}, bytes = {}, on = { music: true, effects: true, musicVol: 1, effectsVol: 1 };
   const load = name => bytes[name] ??= fetch(`sound/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   const decode = async name => {
     if (buffers[name] || !c) return buffers[name];
@@ -38,8 +38,8 @@ const audio = (() => {
   }
   function volumes() {
     if (!c) return;
-    music.gain.setTargetAtTime(on.music ? (soft ? .1 : .34) : 0, c.currentTime, .12);
-    effects.gain.setTargetAtTime(on.effects ? .85 : 0, c.currentTime, .03);
+    music.gain.setTargetAtTime(on.music ? (soft ? .1 : .34) * on.musicVol : 0, c.currentTime, .12);
+    effects.gain.setTargetAtTime(on.effects ? .85 * on.effectsVol : 0, c.currentTime, .03);
   }
   async function play(name) {
     tune = name;

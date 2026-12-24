@@ -13,7 +13,7 @@ for (const id of ['boosts', 'fast', 'auto']) $(id).firstElementChild.innerHTML =
 $('spin').querySelector('i').innerHTML = svg(ICONS.spin);
 function paintSound() {
   const on = save.music || save.effects;
-  Object.assign(audio.on, { music: save.music, effects: save.effects });
+  Object.assign(audio.on, { music: save.music && save.musicVol > 0, effects: save.effects && save.effectsVol > 0, musicVol: save.musicVol / 70, effectsVol: save.effectsVol / 70 });
   audio.volumes();
   $('mute').innerHTML = svg(on ? ICONS.loud : ICONS.mute);
   $('mute').setAttribute('aria-pressed', !on);
@@ -56,18 +56,24 @@ const PAGES = {
   'Catch book': () => `<p>Catch 10, 100 and 1,000 of a kind for ${MEDALS.map(m => num(m[1])).join(', ').replace(/, ([\d,]+)$/, ' and $1')} coins.</p><ul class="fishes">${FISH.map((f, i) => `<li class="${save.caught[i] ? '' : 'none'}">${img(fishPic(i))}<b>${num(save.caught[i])}</b>${f[0] === 'king' ? 'King herring' : title(f[0])}<span class="medals">${MEDALS.map(m => `<i class="${save.caught[i] >= m[0] ? 'on' : ''}"></i>`).join('')}</span></li>`).join('')}</ul>
     <h3>Records</h3><dl>${[['Spins played', num(save.stats.spins)], ['Biggest win', num(save.stats.best)], ['Best win against the bet', save.stats.bestTimes + '×'], ['Best free games', num(save.stats.bestFree)], ['Free games rounds', num(save.stats.free)], ['Pots won', num(save.stats.pots)]].map(([a, v]) => `<dt>${a}</dt><dd>${v}</dd>`).join('')}</dl>`,
   'Last spins': () => save.log.length ? `<table><tr><th>What happened</th><th>Bet</th><th>Win</th></tr>${save.log.map(l => `<tr><td>${l.note}</td><td>${l.bet ? num(l.bet) : ''}</td><td>${num(l.win)}</td></tr>`).join('')}</table>` : '<p>Your last 30 spins will be listed here.</p>',
-  Settings: () => `${[['music', 'Music'], ['effects', 'Sound effects'], ['turbo', 'Turbo spins']].map(([k, t]) => `<button class="switch" data-k="${k}" aria-pressed="${save[k]}">${t}</button>`).join('')}
-    <button class="cta" id="again">Start over</button><p>Starting over sets your coins back to ${num(START)} and clears the catch book.</p>`
+  Settings: () => `${[['music', 'Music'], ['effects', 'Sound effects']].map(([k, t]) => `<label class="slide"><span>${t}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${save[k] ? save[k + 'Vol'] : 0}" style="--at:${save[k] ? save[k + 'Vol'] : 0}%"></label>`).join('')}
+    <button class="switch" data-k="turbo" aria-pressed="${save.turbo}">Turbo spins</button>
+    <button class="plain" id="again">Start over</button><p>Starting over sets your coins back to ${num(START)} and clears the catch book.</p>`
 };
 function openMenu(page) {
   $('tabs').innerHTML = Object.keys(PAGES).map(p => `<button role="tab" aria-selected="${p === page}">${p}</button>`).join('');
   [...$('tabs').children].forEach(b => { b.onclick = () => { sfx.tap(); openMenu(b.textContent); }; });
   openPanel(page, PAGES[page](), true);
   each('.switch', b => { save[b.dataset.k] = !save[b.dataset.k]; b.setAttribute('aria-pressed', save[b.dataset.k]); keep(); paintSound(); ui(); });
+  $('sheet').querySelectorAll('[data-vol]').forEach(x => {
+    const k = x.dataset.vol;
+    x.oninput = () => { x.style.setProperty('--at', x.value + '%'); save[k + 'Vol'] = +x.value; save[k] = +x.value > 0; paintSound(); };
+    x.onchange = () => { if (!save[k]) save[k + 'Vol'] = 70; keep(); if (k === 'effects') sfx.coin(); };
+  });
   const again = $('again');
   if (again) again.onclick = () => {
     if (busy) { again.textContent = 'Finish this spin first'; return; }
-    if (again.dataset.sure) { const { music, effects, turbo } = save; save = { ...fresh(), music, effects, turbo, seen: true }; lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
+    if (again.dataset.sure) { const { music, effects, musicVol, effectsVol, turbo } = save; save = { ...fresh(), music, effects, musicVol, effectsVol, turbo, seen: true }; lastWin = 0; setWin(0); keep(); ui(); panel.close(); } else { again.dataset.sure = 1; again.textContent = 'Tap again to clear'; }
   };
 }
 $('menu').onclick = () => { sfx.tap(); openMenu('Settings'); };
@@ -87,18 +93,24 @@ function relabel() { syms.forEach(s => { if (s.tag) { s.tag.text = fishLabel(s.c
 $('auto').onclick = () => {
   sfx.tap();
   if (auto) { auto = 0; return ui(); }
-  openPanel('Autoplay', `<p>How many spins? It stops for free games, the pots, or when you tap the big button.</p><div class="chips">${[10, 25, 50, 100, 250].map(n => `<button data-n="${n}">${n}</button>`).join('')}</div>`);
-  each('[data-n]', b => { panel.close(); autoplay(+b.dataset.n); });
+  const pickOne = (id, list, on) => `<div class="chips" id="${id}">${list.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === on}">${t}</button>`).join('')}</div>`, c = cost();
+  openPanel('Autoplay', `<h3>Spins</h3>${pickOne('spins', [10, 25, 50, 100, 250, 500].map(n => [n, n]), 25)}
+    <h3>Stop if I lose</h3>${pickOne('loss', [[0, 'Off'], ...[10, 25, 100].map(k => [k * c, short(k * c)])], 0)}
+    <h3>Stop on a win of</h3>${pickOne('gain', [[0, 'Off'], ...[10, 50, 200].map(k => [k * bet(), short(k * bet())])], 0)}
+    <p>It always stops for free games and the harbour bell. Tap the big button to stop it yourself.</p><button class="cta" id="autoGo">Start</button>`);
+  each('.chips button', b => { [...b.parentNode.children].forEach(o => o.setAttribute('aria-pressed', o === b)); });
+  const chosen = id => +$(id).querySelector('[aria-pressed=true]').dataset.v;
+  $('autoGo').onclick = () => { const n = chosen('spins'), limits = { loss: chosen('loss'), win: chosen('gain') }; panel.close(); autoplay(n, limits); };
 };
 $('boosts').onclick = () => {
   sfx.tap();
   const b = BETS[save.bi], row = (id, pic, name, text, price, on) => `<button class="row" data-b="${id}" ${on === undefined ? '' : `aria-pressed="${on}"`} ${on === undefined && save.bal < price ? 'disabled' : ''}>${img(pic)}<b>${name}</b><span>${text}</span><em>${short(price)}</em></button>`;
   openPanel('Boosts', `<h3>On every spin</h3>
     ${row('extra', 'light', 'Extra bet', `Free games come ${EXTRA_SAY} as often.`, b * EXTRA.cost, save.extra)}
-    ${row('only', 'mackerel', 'Fish only', 'Only fish, skippers and lighthouses land. No blocks.', b * ONLY_COST, save.only)}
+    ${row('only', 'salmon', 'Fish only', 'Only fish, skippers and lighthouses land. No blocks.', b * ONLY_COST, save.only)}
     <h3>Go straight to sea</h3>
     ${row('free', 'skipper', `${FREE[3]} free games`, 'The usual start, with sprats.', b * BUY.free)}
-    ${row('super', 'tuna', `${FREE[3]} big free games`, `Starts with ${FISH[SUPER_LEVEL][0]}: every fish pays ${FISH[SUPER_LEVEL][1]}× or more.`, b * BUY.super)}
+    ${row('super', 'mackerel', `${FREE[3]} big free games`, `Starts with ${FISH[SUPER_LEVEL][0]}: every fish pays ${FISH[SUPER_LEVEL][1]}× or more.`, b * BUY.super)}
     <p>Prices are for your bet of ${num(b)}.</p>`);
   each('[data-b]', x => {
     const id = x.dataset.b;
@@ -107,7 +119,11 @@ $('boosts').onclick = () => {
       if (save[id]) save[id === 'extra' ? 'only' : 'extra'] = false;
       keep(); ui();
       $('sheet').querySelectorAll('[aria-pressed]').forEach(o => o.setAttribute('aria-pressed', save[o.dataset.b]));
-    } else { panel.close(); buy(id); }
+    } else {
+      const big = id === 'super', price = b * BUY[id];
+      openPanel(big ? 'Big free games' : 'Free games', `<div class="deal">${img(big ? 'mackerel' : 'light')}<p>${FREE[3]} free games${big ? `, starting with ${FISH[SUPER_LEVEL][0]} or bigger` : ''}, at your bet of ${num(b)}.</p><b>${num(price)}</b><small>You have ${num(save.bal)}</small></div><button class="cta" id="yes">Buy</button>`);
+      $('yes').onclick = () => { panel.close(); buy(id); };
+    }
   });
 };
 const EXTRA_SAY = 'about two and a half times';

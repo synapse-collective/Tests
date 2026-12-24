@@ -148,10 +148,35 @@ function keepUp(ms) {
   app.resize();
   layout();
 }
+// The painted backgrounds move: water heaves and clouds drift. Each row gives the part of the picture, as shares of its
+// width and height, and how far it moves in picture pixels sideways and up.
+const MOVES = {
+  day: [{ x: [.1, .92], y: [.53, .9], dx: 3.2, dy: 2.4, v: 1.5, n: 11 }, { x: [.2, 1], y: [0, .4], dx: 9, dy: 2, v: .16, n: 2 }],
+  day_l: [{ x: [.12, .9], y: [.55, .92], dx: 3, dy: 2, v: 1.5, n: 12 }, { x: [.25, 1], y: [0, .42], dx: 9, dy: 2, v: .16, n: 2 }],
+  sea: [{ x: [0, 1], y: [.36, .9], dx: 9, dy: 13, v: 1.05, n: 4 }, { x: [0, 1], y: [0, .3], dx: 14, dy: 4, v: .22, n: 2 }],
+  sea_l: [{ x: [0, 1], y: [.49, .92], dx: 9, dy: 10, v: 1.05, n: 4 }, { x: [0, .85], y: [0, .4], dx: 14, dy: 4, v: .22, n: 2 }]
+};
+function moving(texture, moves) {
+  const nx = 14, ny = 26, m = new PIXI.MeshPlane({ texture, verticesX: nx, verticesY: ny }), buf = m.geometry.getAttribute('aPosition').buffer, home = Float32Array.from(buf.data);
+  const swell = [], bump = (u, [a, b]) => u <= a || u >= b ? 0 : Math.sin(Math.PI * (u - a) / (b - a)) ** .7;
+  for (let i = 0; i < home.length; i += 2) {
+    const u = home[i] / texture.width, v = home[i + 1] / texture.height;
+    for (const o of moves) { const k = bump(u, o.x[0] <= 0 && o.x[1] >= 1 ? [-.12, 1.12] : o.x) * bump(v, o.y); if (k) swell.push({ i, o, k: u <= 0 || u >= 1 ? 0 : k, ky: k, u, v }); }
+  }
+  m.move = t => {
+    const d = buf.data;
+    for (const { i, o, k, ky, u, v } of swell) {
+      d[i] = home[i] + k * o.dx * Math.sin(t * o.v + v * o.n * 5 + u * o.n);
+      d[i + 1] = home[i + 1] + ky * o.dy * Math.sin(t * o.v * 1.27 + u * o.n * 1.6 - v * o.n * 3);
+    }
+    buf.update();
+  };
+  return m;
+}
 function buildStage() {
   for (const n of ['day', 'sea']) {
     const s = scenes[n] = new PIXI.Container();
-    s.pic = s.addChild(new PIXI.Sprite(tex[n]));
+    s.pics = [n, n + '_l'].map(k => s.addChild(moving(tex[k], MOVES[k])));
     s.alpha = n === 'day' ? 1 : 0;
     s.visible = n === 'day';
     L.scene.addChild(s);
@@ -190,8 +215,9 @@ function layout() {
   const W = app.screen.width, H = app.screen.height, well = $('well').getBoundingClientRect(), hero = $('hero').getBoundingClientRect();
   const tall = H > W;
   for (const [n, s] of Object.entries(scenes)) {
-    const t = tex[tall ? n : n + '_l'] || tex[n], k = Math.max(W / t.width, H / t.height);
-    s.pic.texture = t;
+    s.pics.forEach((p, i) => { p.visible = i === (tall ? 0 : 1); });
+    s.pic = s.pics[tall ? 0 : 1];
+    const t = s.pic.texture, k = Math.max(W / t.width, H / t.height);
     s.pic.scale.set(k);
     s.pic.position.set((W - t.width * k) / 2, tall ? 0 : (H - t.height * k) / 2);
   }
@@ -222,6 +248,8 @@ addEventListener('resize', () => { app.renderer && (app.resize(), layout()); });
 const air = { glints: [], gulls: [], rain: [] };
 function buildAir() {
   air.box = L.air.addChild(new PIXI.Container());
+  air.flash = air.box.addChild(new PIXI.Sprite(tex.glow));
+  air.flash.alpha = 0; air.flash.anchor.set(.5); air.flash.blendMode = 'add'; air.flash.tint = 0xc9b8ff;
   for (let i = 0; i < 26; i++) {
     const s = new PIXI.Sprite(tex.glint);
     s.anchor.set(.5); s.blendMode = 'add'; s.seed = Math.random() * 9; s.u = Math.random(); s.v = Math.random();
@@ -238,12 +266,18 @@ function buildAir() {
     air.rain.push(air.box.addChild(r));
   }
 }
-function layoutAir(W, H, tall) { Object.assign(air, { W, H, top: tall ? .46 : .55 }); }
+function layoutAir(W, H, tall) { air.flash.position.set(W * .4, H * (tall ? .12 : .25)); air.flash.width = Math.max(W, H) * 1.8; air.flash.height = H * .9; Object.assign(air, { W, H, top: tall ? .46 : .55 }); }
 let time = 0;
 function live(ms) {
   if (!frame) return;
   time += ms / 1000;
   const sea = sceneName === 'sea', { W, H } = air;
+  if (!calm) for (const s of Object.values(scenes)) if (s.visible) s.pic.move(time);
+  // lightning far out at sea
+  if (sea && !calm) {
+    air.next = (air.next ?? 4) - ms / 1000;
+    if (air.next < 0) { air.next = 6 + Math.random() * 9; run(620, t => { air.flash.alpha = .34 * Math.max(0, Math.sin(t * Math.PI * 3)) * (1 - t); }).then(() => { air.flash.alpha = 0; }); }
+  }
   for (const s of air.glints) {
     const p = Math.sin(time * 1.4 + s.seed * 7);
     s.alpha = Math.max(0, p) * (sea ? .35 : .7);

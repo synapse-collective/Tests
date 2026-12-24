@@ -3,7 +3,7 @@ const cutSheet = (texture, cols, n, w, h) => Array.from({ length: n }, (_, i) =>
 
 async function load() {
   const wide = innerWidth > innerHeight, names = { frame: 'frame.webp', gull: 'gull.webp', net: 'net.webp', wave: 'wave.webp', symbols: 'symbols.webp',
-    puffin: 'puffin_play.webp', lobster: 'lobster_play.webp', skipper: 'skipper_play.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', day: 'day_p.jpg', day_l: 'day_l.jpg', sea: 'sea_p.jpg', sea_l: 'sea_l.jpg' };
+    puffin: 'puffin_play.webp', lobster: 'lobster_play.webp', skipper: 'skipper_play.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', panel: 'panel.webp', day: 'day_p.jpg', day_l: 'day_l.jpg', sea: 'sea_p.jpg', sea_l: 'sea_l.jpg' };
   let ready = 0;
   const step = () => { ready++; $('loaded').style.transform = `scaleX(${ready / jobs.length})`; };
   const jobs = [...Object.entries(names).map(([k, f]) => async () => { tex[k] = await picture('img/' + f); }),

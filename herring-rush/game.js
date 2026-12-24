@@ -6,7 +6,7 @@ const num = n => Math.round(n).toLocaleString('en-GB');
 const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1e4 ? +(n / 1e3).toFixed(n < 1e5 ? 1 : 0) + 'K' : num(n);
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
-const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, seen: false,
+const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, musicVol: 70, effectsVol: 70, seen: false,
   grown: POTS.map(() => 0), caught: FISH.map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, round: null });
 let save = fresh();
 try {
@@ -221,10 +221,14 @@ let turns = 0;
 function turnRing() { $('spin').firstElementChild.style.rotate = `${++turns * 360}deg`; }
 
 // ---- autoplay
-async function autoplay(n) {
+// `limits`: stop once this many coins are lost overall, or after one win this big. 0 means no limit.
+async function autoplay(n, limits = {}) {
   auto = n;
+  const from = save.bal;
   while (auto > 0) {
     await spin();
+    if (auto && limits.loss && from - save.bal >= limits.loss) { auto = 0; say('Autoplay stopped at your loss limit'); }
+    if (auto && limits.win && lastWin >= limits.win) { auto = 0; say(`Autoplay stopped on a win of ${num(lastWin)}`); }
     if (auto > 0) { auto--; ui(); await wait(save.turbo ? 120 : 380); }
   }
   ui();
@@ -312,12 +316,13 @@ async function freeGames(resumed) {
 // A line of news over the grid.
 async function banner(title, sub, pic) {
   const box = L.top.addChild(new PIXI.Container()), W = COLS * UNIT, H = ROWS * UNIT;
-  box.addChild(new PIXI.Graphics().rect(0, H * .2, W, H * .6).fill({ color: '#04142a', alpha: .88 }).rect(0, H * .2, W, 5).rect(0, H * .8 - 5, W, 5).fill('#ffcc1f'));
+  const board = box.addChild(new PIXI.NineSliceSprite({ texture: tex.panel, leftWidth: 104, rightWidth: 104, topHeight: 104, bottomHeight: 104 }));
+  board.scale.set(.52); board.width = (W - 16) / .52; board.height = H * .72 / .52; board.position.set(8, H * .14);
   const s = box.addChild(new PIXI.Sprite(tex.sym[pic]));
-  s.anchor.set(.5); s.scale.set(.75); s.position.set(W / 2, H * .37);
+  s.anchor.set(.5); s.scale.set(.75); s.position.set(W / 2, H * .36);
   const t = box.addChild(label(title, 66, '#ffe24a', '#8a1408')), u = box.addChild(label(sub, 29, '#ffffff', '#0a2f52'));
   t.anchor.set(.5); u.anchor.set(.5); t.position.set(W / 2, H * .59); u.position.set(W / 2, H * .71);
-  for (const x of [t, u]) if (x.width > W - 30) x.scale.set((W - 30) / x.width);
+  for (const x of [t, u]) if (x.width > W - 110) x.scale.set((W - 110) / x.width);
   box.alpha = 0;
   sparkle({ x: W / 2, y: H * .37 }, 24);
   await tween(box, { alpha: 1 }, 160);

@@ -63,4 +63,21 @@ function collectJob(jobs, i, rand) {
   jobs.list[i] = newJob(jobs.list.map(x => x.id), jobs.stars, rand);
   return { coins: JOB_PAY[j.size] + (up ? up[2] : 0), up };
 }
-if (typeof module !== 'undefined') module.exports = { JOBS, JOB_PAY, JOB_SLOTS, RANKS, PLACES, rankOf, openPlaces, isChristmas, DAILY, DAILY_TOP, dayOf, dailyStreak, dailyReady, newJob, freshJobs, goalOf, countJobs, collectJob };
+// Treasures: ordinary spins now and then bring one up. A finished set pays once, and a second of a kind is sold.
+// [the set, its coins, the treasures in it]
+const SETS = [
+  ['The old wreck', 5000, { compass: 'ship\'s compass', spyglass: 'spyglass', bell: 'ship\'s bell', finder: 'star finder' }],
+  ['Smugglers\' cargo', 15000, { watch: 'gold watch', teapot: 'silver teapot', ring: 'ruby ring', dragon: 'jade dragon' }],
+  ['The sea queen', 50000, { pearl: 'giant pearl', shell: 'jewelled shell', chest: 'jewel casket', crown: 'coral crown' }]];
+const FIND = { odds: 1 / 25, sure: 40, again: 100, first: 28 }; // sure: spins without one before the next must come; first: a new player starts this far along
+const freshFinds = () => ({ got: [], dry: FIND.first });
+// One settled spin: null, or the treasure it brought up, with what it pays and the set it finished.
+function dredge(finds, rand) {
+  if (++finds.dry < FIND.sure && rand() >= FIND.odds) return null;
+  finds.dry = 0;
+  const id = pick(SETS.flatMap(s => Object.keys(s[2])).map(k => [k, finds.got.includes(k) ? 1 : 2]), rand)[0], set = SETS.find(s => s[2][id]), again = finds.got.includes(id);
+  if (!again) finds.got.push(id);
+  const whole = !again && Object.keys(set[2]).every(k => finds.got.includes(k));
+  return { id, name: set[2][id], again, set: whole ? set[0] : null, coins: again ? FIND.again : whole ? set[1] : 0 };
+}
+if (typeof module !== 'undefined') module.exports = { SETS, FIND, freshFinds, dredge, JOBS, JOB_PAY, JOB_SLOTS, RANKS, PLACES, rankOf, openPlaces, isChristmas, DAILY, DAILY_TOP, dayOf, dailyStreak, dailyReady, newJob, freshJobs, goalOf, countJobs, collectJob };

@@ -8,7 +8,7 @@ const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
 const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, voice: true, musicVol: 70, effectsVol: 70, voiceVol: 70, seen: false,
-  grown: POTS.map(() => 0), lamp: BETS.map((_, i) => LAMP - (i === 2 ? 12 : 25)), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
+  grown: POTS.map(() => 0), lamp: BETS.map((_, i) => LAMP - (i === 2 ? 12 : 25)), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), finds: freshFinds(), daily: { day: 0, streak: 0 }, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
@@ -22,6 +22,7 @@ if (!soundJobs(save.jobs)) save.jobs = freshJobs(rand);
 if (!openPlaces(save.jobs.stars).includes(save.jobs.place)) save.jobs.place = 'day';
 if (!Array.isArray(save.lamp) || save.lamp.length !== BETS.length || !save.lamp.every(n => n >= 0 && n < LAMP)) save.lamp = fresh().lamp;
 if (!Array.isArray(save.quiet) || save.quiet.length !== BETS.length || !save.quiet.every(n => n >= 0)) save.quiet = fresh().quiet;
+if (!Array.isArray(save.finds?.got) || !(save.finds.dry >= 0)) save.finds = freshFinds();
 if (!Number.isFinite(save.daily?.day)) save.daily = fresh().daily;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* nothing to be done */ } };
 
@@ -317,9 +318,10 @@ async function spin() {
       save.stats.pots++;
     }
   }
-  save.bal += win + (bell?.prize || 0);
-  waiting = win + (bell?.prize || 0);
   if (result.spins || lamp.full) save.round = { b: setOut(result.spins || FREE[3]), bet: b };
+  const found = bell || save.round ? null : dredge(save.finds, rand), extra = (bell?.prize || 0) + (found?.coins || 0);
+  save.bal += win + extra;
+  waiting = win + extra;
   record(result, win, bell ? 'The harbour bell' : noteOf(result));
   keepBest(result, b, 0);
   keep();
@@ -343,14 +345,33 @@ async function spin() {
     const left = !save.only && result.lights && LAMP - lamp.oil <= 20 && LAMP - lamp.oil;
     say(result.lights === 2 ? 'So close: two lighthouses' : left ? `The lamp needs ${left} more` : fish > 2 ? `${fish} fish got away` : ['No win this time', 'No bites', 'Quiet water'][some(3)]);
   }
-  waiting = bell?.prize || 0;
+  waiting = extra;
   tellJobs(jobsDone);
   ui();
   if (bell) { auto = 0; await potsRound(bell); waiting = 0; }
+  if (found) { await showFind(found); waiting = 0; }
   if (save.round) { auto = 0; await freeGames(); } else lastWin = win;
   keep();
   busy = false;
   ui();
+}
+// A treasure comes up over the grid, and the last of a set is paid in full view.
+async function showFind({ id, name, again, set, coins }) {
+  const box = $('find'), pic = box.firstElementChild;
+  pic.src = `img/find/${id}.webp`;
+  await Promise.race([pic.decode().catch(() => {}), later(1500)]);
+  box.children[1].textContent = `A ${name}!`;
+  box.children[2].textContent = again ? `You have one, so it sells for ${num(coins)}` : 'New in your treasures';
+  box.hidden = false;
+  sfx.wave(); sfx.level(); cheer();
+  const mid = { x: COLS * UNIT / 2, y: ROWS * UNIT * .42 };
+  splash(mid, 16, 1.4); sparkle(mid, 20, 0xffe08a);
+  await later(save.turbo ? 1300 : 2100);
+  if (again) sfx.coin();
+  box.hidden = true;
+  if (!set) return;
+  sfx.trigger();
+  await award({ pic: `img/find/${id}.webp`, title: set, big: coins, say: 'All four treasures of this set are yours.', go: 'Collect', after: 9 });
 }
 // Between an ordinary win and a big one: the sum stands on the grid for a moment in a shower of coins.
 async function niceWin(coins) {

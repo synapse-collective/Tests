@@ -47,3 +47,19 @@ test('the daily catch comes once a day and grows with days in a row', () => {
   assert.strictEqual(k.dailyStreak({ day: eve, streak: 7 }, eve + 1), 7);
   assert.strictEqual(k.dailyStreak({ day: eve, streak: 5 }, eve + 2), 1);
 });
+test('treasures come within the promised spins, each set pays once and a second of a kind is sold', () => {
+  const rand = seeded(9), finds = k.freshFinds(), paid = [], all = k.SETS.flatMap(s => Object.keys(s[2]));
+  let gap = 0, first = 0, n = 0;
+  for (let i = 1; i <= 20000; i++) {
+    const had = [...finds.got], f = k.dredge(finds, rand);
+    if (!f) { assert.ok(++gap < k.FIND.sure); continue; }
+    gap = 0; n++; first ||= i;
+    assert.strictEqual(f.again, had.includes(f.id));
+    if (f.again) assert.strictEqual(f.coins, k.FIND.again);
+    if (f.set) paid.push(f.coins);
+  }
+  assert.ok(first <= k.FIND.sure - k.FIND.first);
+  assert.deepStrictEqual([...finds.got].sort(), [...all].sort());
+  assert.deepStrictEqual(paid.sort((a, b) => a - b), k.SETS.map(s => s[1]));
+  assert.ok(n > 20000 / 30 && n < 20000 / 15);
+});

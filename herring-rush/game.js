@@ -8,7 +8,7 @@ const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
 const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, voice: true, musicVol: 70, effectsVol: 70, voiceVol: 70, seen: false,
-  grown: POTS.map(() => 0), lamp: BETS.map(() => LAMP - 25), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
+  grown: POTS.map(() => 0), lamp: BETS.map((_, i) => LAMP - (i === 2 ? 12 : 25)), quiet: BETS.map(() => QUIET - 6), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));

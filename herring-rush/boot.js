@@ -43,6 +43,7 @@ async function loadRest(wide) {
   if (tex.giants) tex.giant = cutSheet(tex.giants, 2, 2, TILE * 2, TILE * 2);
   if (tex.booms) tex.boom = cutSheet(tex.booms, 4, 6, 256, 256);
   audio.load('sea');
+  dressFrame('sea');
   // the same views for when the phone is turned, and the large Mags for big wins
   get(home + SIDES[1 - wide] + '.jpg', t => home === harbour && putPicture('day', 1 - wide, home, t));
   get('sea' + SIDES[1 - wide] + '.jpg', t => putPicture('sea', 1 - wide, 'sea', t));

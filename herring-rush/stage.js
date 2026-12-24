@@ -217,15 +217,19 @@ function usePlace(name, pics) {
   pics.forEach((t, i) => putPicture('day', i, name, t));
   dressFrame();
 }
-// In the winter harbour snow lies on the frame.
-let snow = null;
-async function dressFrame() {
-  if (harbour === 'winter' && !snow) {
-    const t = await picture('img/snow.webp').catch(() => null);
-    if (t && !snow) snow = L.board.addChild(new PIXI.Sprite(t));
+// What the frame wears: snow in the winter harbour, lanterns at the festival, nets and storm lamps out at sea.
+// h: height against the width, up: how much of that is above the grid, top: hangs from the frame's upper edge.
+const DRESS = { winter: { pic: 'snow', h: .135, up: .62 }, festival: { pic: 'lanterns', h: .1, top: true }, sea: { pic: 'nets', h: .102, top: true } };
+const dressed = {};
+const dressFor = () => sceneName === 'sea' ? 'sea' : harbour;
+async function dressFrame(name = dressFor()) {
+  if (DRESS[name] && !dressed[name]) {
+    const t = await picture(`img/${DRESS[name].pic}.webp`).catch(() => null);
+    if (t && !dressed[name]) { dressed[name] = L.board.addChild(DRESS[name].top ? new PIXI.TilingSprite({ texture: t }) : new PIXI.Sprite(t)); layout(); }
   }
-  if (snow) layout();
+  showDress();
 }
+function showDress() { for (const k in dressed) dressed[k].visible = k === dressFor(); }
 function buildStage() {
   for (const n of ['day', 'sea']) {
     const s = scenes[n] = new PIXI.Container();
@@ -290,11 +294,18 @@ function layout() {
   frame.position.set(grid.x - b, grid.y - b);
   frame.width = (grid.w + 2 * b) / fk;
   frame.height = (grid.h + 2 * b) / fk;
-  if (snow) {
-    snow.visible = harbour === 'winter' && sceneName === 'day';
-    snow.width = grid.w * .985; snow.height = Math.min(grid.w * .135, b * 2.7);
-    snow.position.set(grid.x + grid.w * .0075, grid.y + 2 - snow.height * .62);
+  for (const [k, o] of Object.entries(dressed)) {
+    const d = DRESS[k];
+    if (d.top) { // on a wide grid it hangs more than once, so it never covers the symbols
+      const size = grid.w / Math.max(1, Math.round(grid.w * d.h / (b * 2.6))), t = o.texture;
+      o.tileScale.set(size / t.width); o.width = grid.w; o.height = t.height * size / t.width;
+      o.position.set(grid.x, grid.y - b * .92);
+    } else {
+      o.width = grid.w * .985; o.height = Math.min(grid.w * d.h, b * 2.7);
+      o.position.set(grid.x + grid.w * .0075, grid.y + 2 - o.height * d.up);
+    }
   }
+  showDress();
   document.documentElement.style.setProperty('--border', b + 'px');
   // on a computer screen (see style.css) she stands in the middle, under the logo
   const big = W >= 1100 && H >= 640 && W / H >= 1.25;
@@ -431,7 +442,7 @@ async function setScene(name, quick) {
   if (sceneName === name) return;
   const a = scenes[sceneName], b = scenes[name];
   sceneName = name;
-  if (snow) snow.visible = harbour === 'winter' && name === 'day';
+  dressFrame();
   b.visible = true;
   L.scene.addChild(b);
   b.alpha = 0;

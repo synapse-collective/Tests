@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #tide b.on { filter: none; border-color: #8af4ff; box-shadow: 0 0 12px #58e9ff; scale: 1.25; }
 #well { width: var(--well); aspect-ratio: 6/5; }
 #bar { position: relative; margin-top: calc(var(--border) + 2px); height: 56px; display: grid; align-content: start; justify-items: center; text-align: center; text-shadow: 0 2px 3px #000, 0 0 10px #000c; }
-#winBox { display: flex; align-items: baseline; gap: 8px; margin-top: -4px; font: 700 24px/.9 var(--display); color: #8fe9ff; }
+#winBox { display: flex; align-items: baseline; gap: 8px; margin-top: -2px; font: 700 24px/.9 var(--display); color: #8fe9ff; }
 #winBox b { font-size: 34px; line-height: .85; color: #ffdf52; font-variant-numeric: tabular-nums; }
 #info { font-size: 16px; line-height: 1; }
 #bar.zero #winBox { display: none; }

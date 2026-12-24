@@ -100,7 +100,8 @@ function openJobs() {
     const goal = goalOf(j), done = j.done === goal;
     return `<li class="${done ? 'done' : ''}">${img(JOBS[j.id].pic)}<p>${JOBS[j.id].say(goal)}</p>${done ? `<button class="pay" data-job="${i}">Collect ${short(JOB_PAY[j.size])}</button>` : `<div class="meter"><i style="width:${j.done / goal * 100}%"></i><span>${j.done} of ${goal}</span></div><em>${short(JOB_PAY[j.size])}</em>`}</li>`;
   }).join('')}</ul>
-    <h3>${RANKS[rank][1]}</h3>${next ? `<div class="meter big"><i style="width:${(stars - RANKS[rank][0]) / (next[0] - RANKS[rank][0]) * 100}%"></i><span>${next[0] - stars} more job${next[0] - stars > 1 ? 's' : ''} to ${next[1]}</span></div><p>${next[1]} brings ${num(next[2])} coins${next[3] ? ` and opens the ${PLACES[next[3]]}` : ''}.</p>` : '<p>You have reached the highest rank.</p>'}
+    <div class="rank"><img src="img/rank${rank}.webp" alt=""><h3>${RANKS[rank][1]}</h3>${next ? `<div class="meter big"><i style="width:${(stars - RANKS[rank][0]) / (next[0] - RANKS[rank][0]) * 100}%"></i><span>${next[0] - stars} more job${next[0] - stars > 1 ? 's' : ''} to go</span></div><p>Next rank: ${next[1]}. It brings ${num(next[2])} coins${next[3] ? ` and opens the ${PLACES[next[3]]}` : ''}.</p>` : '<p>You have reached the highest rank.</p>'}</div>
+    <ul class="ranks">${RANKS.map(([, name], i) => `<li class="${i > rank ? 'none' : i === rank ? 'on' : ''}"><img src="img/rank${i}.webp" alt="${name}"></li>`).join('')}</ul>
     <h3>Where to fish</h3><div class="places">${Object.entries(PLACES).map(([id, name]) => `<button data-place="${id}" aria-pressed="${id === place}" ${open.includes(id) ? '' : 'disabled'} style="background-image:url(img/${id}_s.webp)"><b>${name}</b><span>${id === place ? 'Fishing here' : id === 'winter' && open.includes(id) && rank < RANKS.findIndex(r => r[3] === id) ? 'Open for Christmas' : open.includes(id) ? 'Fish here' : `Opens at ${RANKS.find(r => r[3] === id)[1]}`}</span></button>`).join('')}</div>`);
   if (fresh) $('daily').onclick = () => { save.daily = { day: today, streak: days }; save.bal += DAILY * days; keep(); ui(); sfx.reel(); sfx.coin(); openJobs(); };
   each('[data-job]', b => {
@@ -112,7 +113,7 @@ function openJobs() {
     panel.close();
     sfx.trigger();
     const [, name, , opens] = got.up;
-    award({ pic: opens ? `img/${opens}_s.webp` : 'img/pic/gold.webp', title: name, big: num(got.coins), say: opens ? `A new rank, and the ${PLACES[opens]} is open to fish.` : 'A new rank for your work around the harbour.', go: opens ? 'Go there' : 'Collect', after: 0 })
+    award({ pic: `img/rank${rankOf(save.jobs.stars)}.webp`, title: name, big: num(got.coins), say: opens ? `A new rank, and the ${PLACES[opens]} is open to fish.` : 'A new rank for your work around the harbour.', go: opens ? 'Go there' : 'Collect', after: 0 })
       .then(() => opens && moveTo(opens));
   });
   each('[data-place]', b => { panel.close(); moveTo(b.dataset.place); });

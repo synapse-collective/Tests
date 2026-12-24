@@ -321,7 +321,7 @@ function layout() {
     if (d.top) { // on a wide grid it hangs more than once, so it never covers the symbols
       const size = grid.w / Math.max(d.least || 1, Math.round(grid.w * d.h / (b * 2.6))), t = o.texture, past = (d.past || 0) * b;
       o.tileScale.set(size / t.width); o.width = grid.w + 2 * past; o.height = t.height * size / t.width;
-      o.position.set(grid.x - past, grid.y - b * (d.lift || .92));
+      o.position.set(grid.x - past, grid.y - (d.lift ? Math.max(b * d.lift, o.height - b * .3) : b * .92));
     } else if (d.ends) {
       const k = b * 5.2 / o.texture.height;
       o.scale.set(k); o.width = (grid.w + 3 * b) / k; o.height = o.texture.height;

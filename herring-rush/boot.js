@@ -3,7 +3,7 @@ const cutSheet = (texture, cols, n, w, h) => Array.from({ length: n }, (_, i) =>
 
 // The first screen waits only for what it shows. The rest arrives behind the title.
 const HAVE = { frame: 'frame.webp', gull: 'gull.webp', net: 'net.webp', wave: 'wave.webp', symbols: 'symbols.webp', mags: 'mags_play.webp', under: 'under.jpg', tiles: 'tiles.webp', ribbon: 'ribbon.webp', panel: 'panel.webp' };
-const LATER = { keg: 'keg.webp', stick: 'stick.webp', booms: 'boom.jpg' };
+const LATER = { keg: 'keg.webp', stick: 'stick.webp', giants: 'giant.webp', booms: 'boom.jpg' };
 let restReady;
 async function load() {
   harbour = save.jobs.place;
@@ -39,6 +39,7 @@ async function loadRest(wide) {
   SAMPLES.forEach(audio.load);
   await Promise.all([get('sea' + SIDES[wide] + '.jpg', t => putPicture('sea', wide, 'sea', t)), ...Object.entries(LATER).map(([k, f]) => get(f, t => { tex[k] = t; })),
     ...Object.keys(PLAYS).map(k => get(k + '_play.webp', t => { plays[k] = cutSheet(t, PLAYS[k].cols, PLAYS[k].n, 200, 200); }))]);
+  if (tex.giants) tex.giant = cutSheet(tex.giants, 2, 2, TILE * 2, TILE * 2);
   if (tex.booms) tex.boom = cutSheet(tex.booms, 4, 6, 256, 256);
   audio.load('sea');
   // the same views for when the phone is turned, and the large Mags for big wins
@@ -47,14 +48,15 @@ async function loadRest(wide) {
   get('skipper_big.webp', t => { plays.big = cutSheet(t, 6, 30, 480, 480); });
 }
 // The title screen shows the features three at a time.
-const MORE_FEATURES = [['img/bottle.webp', 'Bottles', 'One of five upgrades for your free games'], ['img/keg.webp', 'Powder keg', 'Every stick blows symbols into fish'], ['img/winter_s.webp', 'Jobs', 'Rise in rank and open new places to fish']];
+const MORE_FEATURES = [[['img/bottle.webp', 'Bottles', 'One of five upgrades for your free games'], ['img/keg.webp', 'Powder keg', 'Every stick blows symbols into fish'], ['img/winter_s.webp', 'Jobs', 'Rise in rank and open new places to fish']],
+  [['img/pic/giant.webp', 'Giant tuna', 'Two squares wide, worth up to 100× your bet'], ['img/pic/bait.webp', 'Bait bucket', 'Makes every fish in view worth more'], ['img/trawler.webp', 'Harbour pots', 'Match three boats to win one']]];
 function turnFeatures() {
-  const ul = $('splash').querySelector('ul'), sets = [ul.innerHTML, MORE_FEATURES.map(([pic, name, text]) => `<li><img src="${pic}" alt=""><b>${name}</b><span>${text}</span></li>`).join('')];
+  const ul = $('splash').querySelector('ul'), sets = [ul.innerHTML, ...MORE_FEATURES.map(set => set.map(([pic, name, text]) => `<li><img src="${pic}" alt=""><b>${name}</b><span>${text}</span></li>`).join(''))];
   let i = 0;
   const t = setInterval(() => {
     if ($('splash').hidden) return clearInterval(t);
     ul.classList.add('away');
-    setTimeout(() => { ul.innerHTML = sets[++i % 2]; ul.classList.remove('away'); }, 380);
+    setTimeout(() => { ul.innerHTML = sets[++i % sets.length]; ul.classList.remove('away'); }, 380);
   }, 4500);
 }
 function showTitle() {

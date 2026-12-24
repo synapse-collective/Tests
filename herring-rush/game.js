@@ -8,7 +8,7 @@ const short = n => n >= 1e6 ? +(n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M' : n >= 1
 
 // What is kept between visits. Wins are banked here before they are shown, so closing the page never loses one.
 const fresh = () => ({ bal: START, bi: 2, extra: false, only: false, turbo: false, music: true, effects: true, musicVol: 70, effectsVol: 70, seen: false,
-  grown: POTS.map(() => 0), lamp: BETS.map(() => 55), caught: FISH.map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
+  grown: POTS.map(() => 0), lamp: BETS.map(() => 55), caught: [...FISH, 'giant'].map(() => 0), log: [], stats: { spins: 0, best: 0, bestTimes: 0, free: 0, bestFree: 0, pots: 0, hauls: 0 }, jobs: freshJobs(rand), daily: { day: 0, streak: 0 }, round: null });
 let save = fresh();
 try {
   const old = JSON.parse(localStorage.getItem(KEY));
@@ -159,6 +159,10 @@ async function actOut(result, start) {
       say('Mags swings aboard'); sfx.reel(); cheer(); await climbAboard(before, g, step.cells[0]);
     } else if (step.type === 'net') {
       say('A net full of fish'); sfx.reel(); wait(900).then(sfx.hit); await castNet(before, g, step.cells);
+    } else if (step.type === 'giant') {
+      const [c, r] = step.cells[0];
+      say('Something big is down there…'); sfx.tense(); wait(900).then(sfx.wave);
+      await surface(before, g, [c, r], () => { sfx.boom(); say(`A giant tuna worth ${coins(g[c][r].v)}`); cheer(); });
     } else if (step.type === 'shoal') {
       sfx.win(chain + 1, 1);
       say(`A shoal of ${step.wins[0].cells.length} pays ${coins(step.wins[0].amount)}`);
@@ -175,7 +179,7 @@ async function actOut(result, start) {
         if (h.gold) { sfx.trigger(); await perform(symAt(g, h.c, h.r)); await pickBarrel(h.by); }
         say(h.gold ? `The golden catch: ×${h.by}` : step.hauls.length > 1 ? `Skipper ${i + 1} of ${step.hauls.length} reels them in` : 'Reel them in!');
         sfx.reel();
-        await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.kind), sfx.fish, onGrid('bar'), () => { add(h.amount); sfx.coin(); $('win').animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], 300); });
+        await haulIn(g, h, step.fish, i === step.hauls.length - 1, x => tally(x.giant ? FISH.length : x.kind), sfx.fish, onGrid('bar'), () => { add(h.amount); sfx.coin(); $('win').animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], 300); });
       }
       say(`The catch pays ${coins(step.total)}`);
     }
@@ -187,10 +191,10 @@ async function actOut(result, start) {
 // The catch book. A first medal at 10 of a kind, then 100, then 1,000.
 const MEDALS = [[10, 500], [100, 2500], [1000, 20000]];
 function tally(kind) {
-  const n = ++save.caught[kind], medal = MEDALS.find(m => m[0] === n);
+  const n = save.caught[kind] = (save.caught[kind] || 0) + 1, medal = MEDALS.find(m => m[0] === n);
   if (!medal) return;
   save.bal += medal[1];
-  toast(`${num(n)} ${FISH[kind][0]} caught: ${num(medal[1])} coins`);
+  toast(`${num(n)} ${FISH[kind]?.[0] || 'giant tuna'} caught: ${num(medal[1])} coins`);
 }
 // Notices are pinned up one at a time, so two at once never cover each other.
 let notices = Promise.resolve();

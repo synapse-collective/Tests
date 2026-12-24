@@ -160,3 +160,28 @@ test('after four free games without a skipper, one is sure to come once a fish i
   m.freeStep(b, { won: 0, skippers: 1 });
   assert.strictEqual(b.dry, 0);
 });
+test('the giant only comes with a skipper aboard, covers four plain squares, and is one fish to catch', () => {
+  const rand = seeded(5);
+  let seen = 0;
+  for (const mode of ['base', 'free', 'only']) for (let i = 0; i < 60000; i++) {
+    const s = m.playSpin(mode, rand, { level: mode === 'free' ? 2 : 0 }), at = s.steps.findIndex(x => x.type === 'giant');
+    if (at < 0) { assert.strictEqual(m.all(s.grid, 'body').length, 0); continue; }
+    seen++;
+    const before = s.steps[at - 1].grid, [c, r] = s.steps[at].cells[0], now = s.steps[at].grid;
+    for (const [x, y] of [[c, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]]) assert.ok(before[x][y].s in m.PAY && before[x][y].s !== 'fish' || before[x][y].s === 'water');
+    assert.ok(now[c][r].giant && now[c][r].v >= 10 && now[c][r].v <= 100);
+    assert.strictEqual(m.all(now, 'body').length, 3);
+    assert.ok(m.all(s.grid, 'skipper').length > 0);
+    const haul = s.steps.find(x => x.type === 'catch');
+    assert.strictEqual(haul.fish.filter(f => String(f) === String([c, r])).length, 1);
+  }
+  assert.ok(seen > 100, `${seen} giants`);
+});
+test('a giant counts as four squares of a shoal', () => {
+  const grid = m.playSpin('base', seeded(1)).steps[0].grid.map(col => col.map(() => m.cell('water')));
+  grid[0][0] = m.cell('fish', { kind: 6, v: 10, giant: true });
+  for (const [c, r] of [[1, 0], [0, 1], [1, 1]]) grid[c][r] = m.cell('body');
+  assert.strictEqual(m.blocks(grid, 'fish').length, 0);
+  grid[2][0] = m.fishOf(0);
+  assert.strictEqual(m.blocks(grid, 'fish')[0].cells.length, 5);
+});

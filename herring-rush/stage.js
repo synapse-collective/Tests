@@ -426,7 +426,7 @@ const label = (text, size, fill = '#fff', edge = '#7a1206', align = 'left') => n
 let fishLabel = v => v + '×'; // the game replaces this with coins
 
 function makeSym(x) {
-  const s = new PIXI.Container(), pic = new PIXI.Sprite(tex.sym[picOf(x)]);
+  const s = new PIXI.Container(), pic = new PIXI.Sprite(tex.sym[picOf(x)] || PIXI.Texture.EMPTY); // nothing is drawn for a giant's body
   s.cell = x;
   s.pic = pic;
   pic.anchor.set(.5);
@@ -449,22 +449,26 @@ function makeSym(x) {
     s.addChild(r, name);
   }
   if (x.s === 'fish') {
-    s.base = .92 * 96 / TILE;
+    // the giant has its own painting, and makes do with the tuna's until that is in
+    const big = x.giant ? 2 : 1, own = x.giant && tex.giant, size = own ? TILE * 2 : TILE;
+    if (own) pic.texture = tex.giant[1];
+    s.base = (x.giant ? 2.1 : .92) * 96 / size;
     pic.scale.set(s.base);
-    const plate = s.plate = new PIXI.Sprite(tex.plate[PLATE[x.kind]]);
-    plate.anchor.set(.5); plate.scale.set(98 / TILE);
+    const plate = s.plate = new PIXI.Sprite(own ? tex.giant[0] : tex.plate[PLATE[x.kind]]);
+    plate.anchor.set(.5); plate.scale.set(98 * big / size);
     s.addChildAt(plate, 0);
-    if (x.kind >= 5) {
+    if (x.kind >= 5 && !x.giant) {
       const g = s.halo = new PIXI.Sprite(tex.rays);
       g.anchor.set(.5); g.y = -10; g.scale.set(.2); g.blendMode = 'add'; g.tint = 0xffe9a0; g.alpha = .6; s.addChildAt(g, 1);
     }
-    s.tag = label(fishLabel(x.v), 27, '#fff', '#5a1a04');
+    s.tag = label(fishLabel(x.v), 27 * big, '#fff', '#5a1a04');
     s.tag.anchor.set(.5);
-    s.tag.y = 32;
-    if (s.tag.width > 84) s.tag.scale.set(84 / s.tag.width);
+    s.tag.y = 32 * big + (own ? 5 : 0);
+    s.tagRoom = 84 * big;
+    if (s.tag.width > s.tagRoom) s.tag.scale.set(s.tagRoom / s.tag.width);
     s.addChild(s.tag);
     const seed = x.id % 7;
-    s.idle = t => { pic.rotation = Math.sin(t * 2 + seed) * .06; pic.y = -10 + Math.sin(t * 1.7 + seed) * 2; if (s.halo) s.halo.rotation = t * .4; };
+    s.idle = t => { pic.rotation = Math.sin(t * 2 + seed) * .06; pic.y = (-10 + Math.sin(t * 1.7 + seed) * 2) * big; if (s.halo) s.halo.rotation = t * .4; };
     s.idle(0);
   }
   if (x.s === 'bait') s.idle = t => { pic.rotation = Math.sin(t * 9) * .03; };
@@ -472,10 +476,12 @@ function makeSym(x) {
 }
 const syms = new Map(); // cell id -> symbol
 const at = (c, r) => ({ x: (c + .5) * UNIT, y: (r + .5) * UNIT });
+// The middle of what lies at a square: the giant's is the corner its four squares share.
+const spot = (g, c, r) => at(...(g[c][r].giant ? [c + .5, r + .5] : [c, r]));
 const symAt = (g, c, r) => syms.get(g[c][r].id);
 function clearGrid() { syms.forEach(s => s.destroy({ children: true })); syms.clear(); }
 function place(x, c, r) {
-  const s = makeSym(x), p = at(c, r);
+  const s = makeSym(x), p = spot({ [c]: { [r]: x } }, c, r);
   s.position.set(p.x, p.y);
   syms.set(x.id, s);
   L.cells.addChild(s);
@@ -833,18 +839,54 @@ function boom(p, size) {
   return run(430, t => { s.texture = tex.boom[Math.min(tex.boom.length - 1, Math.floor(t * tex.boom.length))]; s.scale.set(size * (.55 + .6 * ease.out(t))); s.alpha = t < .6 ? 1 : (1 - t) / .4; }).then(() => s.destroy());
 }
 // Worms fly from the buckets and every fish grows.
+// The giant passes under the grid as a shadow, then leaps out and comes down on four squares.
+async function surface(before, after, [c, r], onLand) {
+  const mid = spot(after, c, r), pic = tex.giant?.[1] || tex.sym.tuna, k = 200 / pic.width;
+  const dark = L.cells.addChild(new PIXI.Sprite(pic));
+  dark.anchor.set(.5); dark.tint = 0x021424; dark.alpha = 0;
+  shake(5, 900);
+  await run(950, t => {
+    dark.position.set(COLS * UNIT + 160 - (COLS * UNIT + 320) * t, mid.y + Math.sin(t * 9) * 16);
+    dark.scale.set(k * 1.7); dark.rotation = Math.sin(t * 14) * .07; dark.alpha = .62 * Math.min(1, 5 * t, 5 * (1 - t));
+    if (Math.random() < .3) splash({ x: dark.x, y: dark.y }, 2, .6);
+  });
+  dark.destroy();
+  const fish = L.top.addChild(new PIXI.Sprite(pic)), x0 = mid.x + 150, y0 = ROWS * UNIT + 180;
+  fish.anchor.set(.5);
+  splash({ x: x0, y: ROWS * UNIT }, 26, 1.7);
+  await run(760, t => {
+    fish.position.set(x0 + (mid.x - x0) * t, y0 + (mid.y - 16 - y0) * t - Math.sin(t * Math.PI) * 330);
+    fish.scale.set(k * (.8 + .75 * Math.sin(Math.min(1, t * 1.15) * Math.PI * .5) - .5 * ease.in(t)));
+    fish.rotation = (.75 - 1.05 * t) * (1 - ease.in(t));
+  });
+  fish.destroy();
+  onLand?.();
+  shake(20, 520);
+  for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const old = symAt(before, c + x, r + y);
+    syms.delete(before[c + x][r + y].id);
+    old.destroy({ children: true });
+    if (x || y) place(after[c + x][r + y], c + x, r + y);
+  }
+  const s = place(after[c][r], c, r);
+  splash(mid, 40, 1.9);
+  sparkle(mid, 22, 0xffd75a);
+  s.scale.set(1.3);
+  await tween(s, { 'scale.x': 1, 'scale.y': 1 }, 420, ease.back);
+  await wait(260);
+}
 async function feedFish(step, before) {
   step.buckets.forEach(([c, r]) => perform(symAt(before, c, r), 700));
   await wait(260);
   await Promise.all(step.raised.map(async (f, i) => {
-    const [bc, br] = step.buckets[i % step.buckets.length], a = at(bc, br), p = at(f.c, f.r), w = new PIXI.Sprite(tex.glow);
+    const [bc, br] = step.buckets[i % step.buckets.length], a = at(bc, br), p = spot(before, f.c, f.r), w = new PIXI.Sprite(tex.glow);
     w.anchor.set(.5); w.scale.set(.3); w.tint = 0xff8fa0;
     L.top.addChild(w);
     await run(360, t => { w.x = a.x + (p.x - a.x) * t; w.y = a.y + (p.y - a.y) * t - Math.sin(t * Math.PI) * 90; }).then(() => w.destroy());
     const s = symAt(before, f.c, f.r), next = step.grid[f.c][f.r];
     s.tag.text = fishLabel(next.v);
     s.tag.scale.set(1);
-    const k = s.tag.width > 84 ? 84 / s.tag.width : 1;
+    const k = Math.min(1, s.tagRoom / s.tag.width);
     s.tag.scale.set(1.7 * k);
     s.tag.tint = 0xffe24a;
     sparkle(p, 5, 0xffb0c0);
@@ -916,7 +958,7 @@ async function haulIn(g, haul, fish, last, count, tickSound, meter, bank) {
   let got = 0;
   await Promise.all(order.map(async ([c, r], i) => {
     await wait(120 + i * gap);
-    const s = symAt(g, c, r), p = at(c, r), line = new PIXI.Graphics(), fly = new PIXI.Sprite(s.pic.texture);
+    const s = symAt(g, c, r), p = spot(g, c, r), line = new PIXI.Graphics(), fly = new PIXI.Sprite(s.pic.texture);
     fly.anchor.set(.5); fly.scale.set(s.base);
     L.top.addChildAt(line, 0); L.top.addChild(fly);
     s.pic.alpha = 0; // the empty tile stays, so the grid never looks torn

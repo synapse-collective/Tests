@@ -281,8 +281,10 @@ function layout() {
   frame.width = (grid.w + 2 * b) / fk;
   frame.height = (grid.h + 2 * b) / fk;
   document.documentElement.style.setProperty('--border', b + 'px');
-  const mh = Math.min(hero.height + b + 6, hero.width * .62 * 526 / 480);
-  magsRest = { s: mh / 526, x: hero.left + mh * .455, y: hero.bottom + 4 };
+  // on a computer screen (see style.css) she stands in the middle, under the logo
+  const big = W >= 1100 && H >= 640 && W / H >= 1.25;
+  const mh = big ? Math.min(hero.height * .66, hero.width) : Math.min(hero.height + b + 6, hero.width * .62 * 526 / 480);
+  magsRest = { s: mh / 526, x: big ? hero.left + hero.width / 2 : hero.left + mh * .455, y: hero.bottom + 4 };
   mags.scale.set(magsRest.s);
   mags.position.set(magsRest.x, magsRest.y);
   layoutAir(W, H, tall);

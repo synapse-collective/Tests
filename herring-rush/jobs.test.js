@@ -63,3 +63,7 @@ test('treasures come within the promised spins, each set pays once and a second 
   assert.deepStrictEqual(paid.sort((a, b) => a - b), k.SETS.map(s => s[1]));
   assert.ok(n > 20000 / 30 && n < 20000 / 15);
 });
+test('the wheel is what the rules say: eight parts, from 1 to 10 times', () => {
+  assert.strictEqual(k.WHEEL.length, 8);
+  assert.deepStrictEqual([...new Set(k.WHEEL)].sort((a, b) => a - b), [1, 2, 3, 5, 10]);
+});

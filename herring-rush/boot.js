@@ -48,10 +48,12 @@ async function loadRest(wide) {
   get(home + SIDES[1 - wide] + '.jpg', t => home === harbour && putPicture('day', 1 - wide, home, t));
   get('sea' + SIDES[1 - wide] + '.jpg', t => putPicture('sea', 1 - wide, 'sea', t));
   get('skipper_big.webp', t => { plays.big = cutSheet(t, 6, 30, 480, 480); });
+  ['boost_extra', 'boost_only', 'boost_free', 'boost_super', 'bottle', 'barrel'].forEach(n => { new Image().src = `img/${n}.webp`; }); // for the pop-ups
 }
 // The title screen shows the features three at a time.
 const MORE_FEATURES = [[['img/bottle.webp', 'Bottles', 'One of five upgrades for your free games'], ['img/keg.webp', 'Powder keg', 'Every stick blows symbols into fish'], ['img/winter_s.webp', 'Jobs', 'Rise in rank and open new places to fish']],
-  [['img/pic/giant.webp', 'Giant tuna', 'Two squares wide, worth up to 100× your bet'], ['img/pic/kingfish.webp', 'King herring', 'The rarest fish pays 1,000× your bet'], ['img/trawler.webp', 'Harbour pots', 'Match three boats to win one']]];
+  [['img/pic/giant.webp', 'Giant tuna', 'Two squares wide, worth up to 100× your bet'], ['img/pic/kingfish.webp', 'King herring', 'The rarest fish pays 1,000× your bet'], ['img/trawler.webp', 'Harbour pots', 'Match three boats to win one']],
+  [['img/find/pearl.webp', 'Treasures', 'Find all twelve to fill three paying sets'], ['img/wheel.webp', 'Daily wheel', 'Free coins every day, up to ten times over'], ['img/pic/gold.webp', 'Replays', 'Watch your five best spins again']]];
 function turnFeatures() {
   const ul = $('splash').querySelector('ul'), sets = [ul.innerHTML, ...MORE_FEATURES.map(set => set.map(([pic, name, text]) => `<li><img src="${pic}" alt=""><b>${name}</b><span>${text}</span></li>`).join(''))];
   let i = 0;
@@ -75,9 +77,13 @@ async function begin() {
   audio.play(tuneOf(harbour));
   audio.air(harbour);
   if (!save.round) speak('welcome', .5);
-  if (isChristmas() && !save.wintered && harbour !== 'winter') setTimeout(() => toast('The winter harbour is open. Find it in Jobs'), 1800);
   $('spin').focus({ preventScroll: true });
-  if (!save.round) return;
+  if (!save.round) {
+    await later(800);
+    await turnWheel();
+    if (isChristmas() && !save.wintered && harbour !== 'winter') setTimeout(() => toast('The winter harbour is open. Find it in Jobs'), 900);
+    return;
+  }
   busy = true;
   ui();
   await freeGames(true);

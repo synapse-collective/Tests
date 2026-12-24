@@ -34,6 +34,8 @@ const isChristmas = (d = new Date()) => d.getMonth() === 11 || d.getMonth() === 
 const openPlaces = (stars, date) => Object.keys(PLACES).filter(p => RANKS.some((r, i) => r[3] === p && i <= rankOf(stars)) || p === 'winter' && isChristmas(date));
 // The daily catch: 1,000 coins, and 1,000 more for each day in a row, up to a week.
 const DAILY = 1000, DAILY_TOP = 7;
+// The wheel that multiplies it: eight equal parts, each as likely as the next.
+const WHEEL = [1, 3, 2, 5, 1, 3, 2, 10];
 const dayOf = (d = new Date()) => Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5);
 const dailyStreak = (daily, today) => today === daily.day + 1 ? Math.min(DAILY_TOP, daily.streak + 1) : 1;
 const dailyReady = (daily, today) => today > daily.day;
@@ -80,4 +82,4 @@ function dredge(finds, rand) {
   const whole = !again && Object.keys(set[2]).every(k => finds.got.includes(k));
   return { id, name: set[2][id], again, set: whole ? set[0] : null, coins: again ? FIND.again : whole ? set[1] : 0 };
 }
-if (typeof module !== 'undefined') module.exports = { SETS, FIND, freshFinds, dredge, JOBS, JOB_PAY, JOB_SLOTS, RANKS, PLACES, rankOf, openPlaces, isChristmas, DAILY, DAILY_TOP, dayOf, dailyStreak, dailyReady, newJob, freshJobs, goalOf, countJobs, collectJob };
+if (typeof module !== 'undefined') module.exports = { WHEEL, SETS, FIND, freshFinds, dredge, JOBS, JOB_PAY, JOB_SLOTS, RANKS, PLACES, rankOf, openPlaces, isChristmas, DAILY, DAILY_TOP, dayOf, dailyStreak, dailyReady, newJob, freshJobs, goalOf, countJobs, collectJob };

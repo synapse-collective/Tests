@@ -55,7 +55,7 @@ const PAGES = {
     <ul><li class="sym"><img src="img/bottle.webp" alt=""><p><b>Message in a bottle.</b> Before the first free game you open one of three bottles. One of five things is inside, and it lasts for the whole round: ${BOTTLE_GAMES} more games, fish that start one size bigger, bait buckets ${BOTTLE_MORE.bait} times as often, ${BOTTLE_CREW} skippers instead of ${CREW} for bigger fish, or a quarter more skippers. What you get is drawn before you pick.</p></li>
     <li class="sym"><img src="img/keg.webp" alt=""><p><b>Powder keg.</b> In free games, every winning block with a two by two square in it adds a stick of dynamite, up to ${KEG}. The next skipper aboard sets it off, and each stick turns up to ${KEG_FISH} symbols into fish.</p></li></ul>
     <h3>The harbour pots</h3><p>On any spin the bell can ring, about once in ${Math.round(1 / BELL)}. Turn barrels until three boats match and win that pot. The pots grow with every spin you play. The winner is drawn before your first barrel. The bell never rings in Fish only.</p>
-    <h3>Harbour jobs</h3><p>Three jobs are always up, and spins in free games count too. A finished job pays ${JOB_PAY.map(num).join(', ').replace(/, ([\d,]+)$/, ' or $1')} coins, whatever your bet. Jobs raise your rank, and ranks open new places to fish. A place changes the view, never the odds. The winter harbour is open to everyone from 1 December to 6 January.</p><p>The daily catch pays ${num(DAILY)} coins, and ${num(DAILY)} more for each day in a row, up to ${num(DAILY * DAILY_TOP)}.</p>
+    <h3>Harbour jobs</h3><p>Three jobs are always up, and spins in free games count too. A finished job pays ${JOB_PAY.map(num).join(', ').replace(/, ([\d,]+)$/, ' or $1')} coins, whatever your bet. Jobs raise your rank, and ranks open new places to fish. A place changes the view, never the odds. The winter harbour is open to everyone from 1 December to 6 January.</p><p>The daily catch is worth ${num(DAILY)} coins, and ${num(DAILY)} more for each day in a row, up to ${num(DAILY * DAILY_TOP)}. One turn of the ship's wheel multiplies it by 1, 2, 3, 5 or 10. Its eight parts are equally likely.</p>
     <h3>Treasures</h3><p>About one spin in ${Math.round(1 / FIND.odds)} brings up a treasure, and after ${FIND.sure} spins without one the next is sure. There are three sets of four in the catch book. A full set pays ${SETS.map(s => num(s[1])).join(', ').replace(/, ([\d,]+)$/, ' or $1')} coins, and a second of a kind sells for ${FIND.again}.</p>
     <h3>Gamble</h3><p>After a win you can put it all on a card: red or black doubles it, the right suit pays four times. The odds are exactly even, up to ${GAMBLE_ROUNDS} cards in a row.</p>
     <h3>Good to know</h3><p>In the long run this game pays back about ${RETURNS.play}% of what is bet, ${RETURNS.extra}% with the extra bet, ${RETURNS.only}% in Fish only, and ${RETURNS.free}% and ${RETURNS.super}% of the price of bought free games. Coins from jobs and the catch book come on top. One spin or one round of free games pays at most ${num(CAP)}× your bet. Coins are for play only. They can't be bought, cashed in or swapped for anything.</p>`;
@@ -98,14 +98,14 @@ $('pots').onclick = () => { sfx.tap(); openPanel('Harbour pots', `<ul>${POTS.map
 function openJobs() {
   const { list, stars, place } = save.jobs, rank = rankOf(stars), next = RANKS[rank + 1], open = openPlaces(stars);
   const today = dayOf(), fresh = dailyReady(save.daily, today), days = fresh ? dailyStreak(save.daily, today) : Math.min(DAILY_TOP, save.daily.streak + 1);
-  openPanel('Harbour jobs', `<ul class="jobs"><li class="${fresh ? 'done' : ''}"><img src="img/net.webp" alt=""><p>${fresh ? `Today's catch${days > 1 ? `, day ${days} in a row` : ''}` : `Tomorrow's catch is worth ${num(DAILY * days)}`}</p>${fresh ? `<button class="pay" id="daily">Collect ${num(DAILY * days)}</button>` : `<div class="week">${Array.from({ length: DAILY_TOP }, (_, i) => `<i class="${i < save.daily.streak ? 'on' : ''}"></i>`).join('')}</div>`}</li>${list.map((j, i) => {
+  openPanel('Harbour jobs', `<ul class="jobs"><li class="${fresh ? 'done' : ''}"><img src="img/net.webp" alt=""><p>${fresh ? `Today's catch${days > 1 ? `, day ${days} in a row` : ''}` : `Tomorrow's catch is worth ${num(DAILY * days)}`}</p>${fresh ? `<button class="pay" id="daily">Spin the wheel</button>` : `<div class="week">${Array.from({ length: DAILY_TOP }, (_, i) => `<i class="${i < save.daily.streak ? 'on' : ''}"></i>`).join('')}</div>`}</li>${list.map((j, i) => {
     const goal = goalOf(j), done = j.done === goal;
     return `<li class="${done ? 'done' : ''}">${img(JOBS[j.id].pic)}<p>${JOBS[j.id].say(goal)}</p>${done ? `<button class="pay" data-job="${i}">Collect ${short(JOB_PAY[j.size])}</button>` : `<div class="meter"><i style="width:${j.done / goal * 100}%"></i><span>${j.done} of ${goal}</span></div><em>${short(JOB_PAY[j.size])}</em>`}</li>`;
   }).join('')}</ul>
     <div class="rank"><img src="img/rank${rank}.webp" alt=""><h3>${RANKS[rank][1]}</h3>${next ? `<div class="meter big"><i style="width:${(stars - RANKS[rank][0]) / (next[0] - RANKS[rank][0]) * 100}%"></i><span>${next[0] - stars} more job${next[0] - stars > 1 ? 's' : ''} to go</span></div><p>Next rank: ${next[1]}. It brings ${num(next[2])} coins${next[3] ? ` and opens the ${PLACES[next[3]]}` : ''}.</p>` : '<p>You have reached the highest rank.</p>'}</div>
     <ul class="ranks">${RANKS.map(([, name], i) => `<li class="${i > rank ? 'none' : i === rank ? 'on' : ''}"><img src="img/rank${i}.webp" alt="${name}"></li>`).join('')}</ul>
     <h3>Where to fish</h3><div class="places">${Object.entries(PLACES).map(([id, name]) => `<button data-place="${id}" aria-pressed="${id === place}" ${open.includes(id) ? '' : 'disabled'} style="background-image:url(img/${id}_s.webp)"><b>${name}</b><span>${id === place ? 'Fishing here' : id === 'winter' && open.includes(id) && rank < RANKS.findIndex(r => r[3] === id) ? 'Open for Christmas' : open.includes(id) ? 'Fish here' : `Opens at ${RANKS.find(r => r[3] === id)[1]}`}</span></button>`).join('')}</div>`);
-  if (fresh) $('daily').onclick = () => { save.daily = { day: today, streak: days }; save.bal += DAILY * days; keep(); ui(); sfx.reel(); sfx.coin(); openJobs(); };
+  if (fresh) $('daily').onclick = () => { sfx.tap(); panel.close(); turnWheel(); };
   each('[data-job]', b => {
     const got = collectJob(save.jobs, +b.dataset.job, rand);
     if (!got) return;
@@ -119,6 +119,47 @@ function openJobs() {
       .then(() => opens && moveTo(opens));
   });
   each('[data-place]', b => { panel.close(); moveTo(b.dataset.place); });
+}
+// The daily catch: one turn of the ship's wheel. What it stops at is drawn and banked before it moves.
+async function turnWheel() {
+  const today = dayOf();
+  if (busy || auto || !dailyReady(save.daily, today)) return;
+  busy = true;
+  ui();
+  await Promise.race([Promise.all(['wheel', 'hub'].map(n => Object.assign(new Image(), { src: `img/${n}.webp` }).decode().catch(() => {}))), later(4000)]);
+  const streak = dailyStreak(save.daily, today), base = DAILY * streak, part = 360 / WHEEL.length;
+  openChoose('Today\'s catch', `${streak > 1 ? `Day ${streak} in a row. ` : ''}The wheel multiplies ${num(base)} coins`, `<div id="wheel"><div class="disc">${WHEEL.map((x, i) => `<b style="rotate:${i * part}deg">×${x}</b>`).join('')}</div><i></i></div><button class="cta" id="turn">Spin</button>`);
+  $('turn').focus({ preventScroll: true });
+  await new Promise(go => { $('turn').onclick = go; });
+  const at = some(WHEEL.length), pay = base * WHEEL[at];
+  save.daily = { day: today, streak };
+  save.bal += pay;
+  waiting = pay;
+  keep();
+  $('turn').disabled = true;
+  sfx.reel();
+  // Slows down over four seconds, with a click for each part that passes the pointer.
+  const wheel = $('wheel').firstElementChild, end = 360 * 5 - at * part + (rand() - .5) * part * .7;
+  let gone = 0;
+  await new Promise(done => {
+    const from = performance.now();
+    const step = now => {
+      const k = Math.min(1, Math.max(0, now - from) / 4200), a = end * (1 - (1 - k) ** 3), n = Math.floor(a / part + .5);
+      wheel.style.rotate = a + 'deg';
+      if (n !== gone) { gone = n; sfx.tick(); }
+      if (k < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+  wheel.children[at].classList.add('on');
+  sfx.hit(); sfx.level();
+  await later(900);
+  $('choose').hidden = true;
+  sfx.trigger();
+  await award({ pic: 'img/net.webp', title: 'Today\'s catch', big: pay, say: `${num(base)} coins, ×${WHEEL[at]}. Come back tomorrow for ${num(DAILY * Math.min(DAILY_TOP, streak + 1))} or more.`, go: 'Collect', after: 9 });
+  waiting = 0;
+  busy = false;
+  ui();
 }
 async function moveTo(place) {
   if (busy || place === save.jobs.place) return;

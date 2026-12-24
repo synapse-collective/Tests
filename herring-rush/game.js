@@ -64,6 +64,7 @@ function paintLamp(n = save.lamp[save.bi]) {
   const l = $('lamp');
   l.style.setProperty('--full', n / LAMP);
   l.classList.toggle('near', n >= LAMP * .85);
+  l.classList.toggle('off', save.only);
   l.setAttribute('aria-label', `The lamp: ${n} of ${LAMP} lighthouses`);
   $('oil').textContent = `${n}/${LAMP}`;
 }

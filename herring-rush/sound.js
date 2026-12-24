@@ -41,7 +41,7 @@ const audio = (() => {
   }
   function volumes() {
     if (!c) return;
-    music.gain.setTargetAtTime(on.music ? (soft ? .1 : .34) * on.musicVol : 0, c.currentTime, .12);
+    music.gain.setTargetAtTime(on.music ? (soft ? .09 : .27) * on.musicVol : 0, c.currentTime, .12);
     effects.gain.setTargetAtTime(on.effects ? .85 * on.effectsVol : 0, c.currentTime, .03);
   }
   async function play(name) {
@@ -51,7 +51,7 @@ const audio = (() => {
     if (!b || tune !== name || playing?.name === name) return;
     const old = playing, s = c.createBufferSource(), g = c.createGain();
     s.buffer = b; s.loop = true; [s.loopStart, s.loopEnd] = TUNES[name];
-    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(name === 'sea' ? .88 : 1, c.currentTime + .6);
+    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(name === 'sea' ? 1.35 : 1, c.currentTime + .6);
     s.connect(g).connect(music); s.start(0, TUNES[name][0]);
     playing = { name, s, g };
     if (old) { old.g.gain.setTargetAtTime(0, c.currentTime, .25); old.s.stop(c.currentTime + 1.5); }
@@ -98,7 +98,7 @@ const audio = (() => {
 
 const some = n => Math.floor(Math.random() * n), near = () => .96 + Math.random() * .08;
 const sfx = {
-  tap: () => audio.hit('tap', 1, near()), open: () => audio.hit('open'),
+  tap: () => audio.hit('tap', 1.4, near()), open: () => audio.hit('open'),
   spin: () => audio.hit('spin', .9, near()),
   land: c => audio.hit('land' + some(3), .85, near() - c * .012),
   light: n => audio.hit('light' + Math.min(2, n)),
@@ -107,8 +107,8 @@ const sfx = {
   burst: () => audio.hit('burst', .9, near()),
   fish: i => audio.hit('fish' + Math.min(9, i)),
   tense: () => audio.hit('tense'), hit: () => audio.hit('hit'),
-  coin: () => audio.hit('coins', .9, near()), tick: () => audio.hit('coin' + some(4), .55, near()),
+  coin: () => audio.hit('coins', .9, near()), tick: () => audio.hit('coin' + some(4), 1.3, near()),
   ding: () => audio.hit('ding'), lose: () => audio.hit('lose'), barrel: () => audio.hit('barrel'), fuse: () => audio.hit('fuse'), boom: () => audio.hit('boom'),
-  reel: () => audio.sample('reel', .85), wave: () => audio.sample('wave', .95), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1),
+  reel: () => audio.sample('reel', 1.25), wave: () => audio.sample('wave', .95), level: () => audio.sample('level', .9), trigger: () => audio.sample('trigger', 1),
   big(level) { audio.sample('bigwin', 1, 1 + level * .06); }
 };

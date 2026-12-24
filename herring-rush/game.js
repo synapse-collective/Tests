@@ -474,6 +474,7 @@ function setOut(spins, level) {
 // How far the sky has turned: one step for each time the fish grew, and the big trips start in the storm.
 const skyOf = (b, level = b.level) => Math.min(2, Math.max(0, level - (b.from || 0) + (b.from ? 1 : 0)));
 const FACES = i => `img/pic/${fishPic(i)}.webp`;
+function sail(sky, quick) { setSky(sky, quick); audio.air(sceneName); }
 // What the trip has caught so far, kept with the round: how many of each kind, the giant last.
 function countFish(b, result) {
   const catchStep = result.steps.find(x => x.type === 'catch');
@@ -523,11 +524,11 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
   const extra = b.shut && b.perk === 'games' ? BOTTLE_GAMES : 0, first = b.level - (b.shut && b.perk === 'head' ? 1 : 0);
   await award({ pic: 'img/pic/light.webp', title: b.played ? 'Back at sea' : 'Free games', big: String(b.left - extra),
     say: `${first ? `You start with ${FISH[first][0]} or bigger. ` : ''}Every ${b.shut ? CREW : crewOf(b)} skippers make the smallest fish bigger and add ${MORE} games.${b.ended ? '' : ' A herring rush ends the trip.'}`, go: b.shut ? 'Open a bottle' : 'Set sail', after: 9 });
-  loadSkies();
+  loadSkies(); audio.decode('storm').catch(() => {});
   if (b.shut) { await openBottles(b); b.shut = false; keep(); }
   warm.now = true;
   await restReady;
-  await roll(() => { setSky(skyOf(b), true); $('lamp').hidden = true; $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); audio.air('sea'); setWin(0); say('Out to sea'); });
+  await roll(() => { sail(skyOf(b), true); $('lamp').hidden = true; $('logo').style.visibility = 'hidden'; $('trip').hidden = false; paintTrip(b); paintKeg(keg = b.keg || 0); setTide(0); audio.play('sea'); setWin(0); say('Out to sea'); });
   audio.duck(false);
   winShown = Math.round(b.won * stake);
   $('win').textContent = num(winShown);
@@ -560,11 +561,11 @@ async function freeGames(quiet) { // quiet: nothing on the grid won them
         sfx.level();
         cheer(true);
         speak('more', .3);
-        setSky(skyOf(b, l));
+        sail(skyOf(b, l));
         await banner(`${FISH[l][0][0].toUpperCase() + FISH[l][0].slice(1)} or bigger`, `Smallest fish now pays ${short(FISH[l][1] * stake)}\n${MORE} more games`, fishPic(l));
       }
     }
-    setSky(skyOf(b));
+    sail(skyOf(b));
     paintTrip(b);
     paintKeg(keg = b.keg);
     tellJobs(jobsDone);
@@ -835,6 +836,8 @@ addEventListener('keydown', e => {
 });
 onSuspense = () => sfx.tense();
 onHit = () => sfx.hit();
+// thunder follows the lightning; at sunset the storm is still too far off to hear
+onStrike = power => { if (power > .4) audio.thunder(power > .55 ? .8 : .3 + Math.random() * .2, power > .55 ? .1 : .4 + Math.random()); };
 fishLabel = v => short(v * bet());
 // Focus moves to each new button for keyboards and screen readers. The ring only shows once a key is used.
 addEventListener('keydown', () => document.body.classList.add('keys'), true);

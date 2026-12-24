@@ -12,7 +12,9 @@ const KIT_LEAD = .06; // the silence before the first sound; decoders add a litt
 const TUNES = { day: [.2, 59.11778], sea: [.2, 61.73211], winter: [.2, 46.87714], night: [.2, 61.9805] }; // where each tune loops, in seconds
 const TUNE_OF = { winter: 'winter', night: 'night', wreck: 'night' }; // the other places share the day tune
 const tuneOf = place => TUNE_OF[place] || 'day';
-const AIR = { day: .15, night: 12.75, winter: 25.35, island: 37.95, sea: 50.55, wreck: 63.15, festival: 75.75 }, AIR_LONG = 12; // sound/air.mp3: where the waves, wind and birds of each place start
+const AIR = { day: .15, night: 12.75, winter: 25.35, island: 37.95, sea: 50.55, wreck: 63.15, festival: 75.75, storm: .15, aurora: 12.75 }, AIR_LONG = 12; // sound/air.mp3: where the waves, wind and birds of each place start
+// sound/storm.mp3 holds the two later skies of the free games, and two claps of thunder: [start, length].
+const airFile = name => ['storm', 'aurora'].includes(name) ? 'storm' : 'air', THUNDER = [[25.2, 3.4], [28.7, 3.4]];
 // What Mags says, in sound/voice.mp3: [start, length] in seconds.
 const VOICE = {
   welcome: [.1, 2.05], reel: [2.27, .81], got: [3.2, .5], look: [3.82, .94], rush: [4.88, 1.08], free: [6.08, 2.02], deep: [8.22, 1.4], giant: [9.74, .88],
@@ -69,7 +71,7 @@ const audio = (() => {
   async function air(name) {
     around = name;
     if (!c || blowing?.name === name) return;
-    const b = await decode('air');
+    const b = await decode(airFile(name));
     if (!b || around !== name || blowing?.name === name) return;
     const old = blowing, s = c.createBufferSource(), g = c.createGain();
     s.buffer = b; s.loop = true; s.loopStart = AIR[name]; s.loopEnd = AIR[name] + AIR_LONG;
@@ -99,6 +101,13 @@ const audio = (() => {
     s.buffer = b; s.playbackRate.value = bend; g.gain.value = vol;
     s.connect(g).connect(effects); s.start(c.currentTime + at, KIT[name][0] + lead, KIT[name][1]);
   }
+  function thunder(vol, at) {
+    const b = buffers.storm;
+    if (!c || !on.effects || !b) return;
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = b; s.playbackRate.value = near(); g.gain.value = vol;
+    s.connect(g).connect(effects); s.start(c.currentTime + at, ...THUNDER[some(2)]);
+  }
   // One line at a time: a new one cuts the old one off, unless it is only small talk. The music steps back while she speaks.
   let talking = null;
   async function say(line, at = 0, small = false) {
@@ -113,7 +122,7 @@ const audio = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend().catch(() => {}) : c.resume().catch(() => {}); });
   for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(e, open, { passive: true });
-  return { load, play, air, sample, hit, say, on, volumes, duck(x) { soft = x; volumes(); }, get state() { return c?.state; }, get tune() { return playing?.name; }, get place() { return blowing?.name; } };
+  return { load, decode, play, air, sample, hit, thunder, say, on, volumes, duck(x) { soft = x; volumes(); }, get state() { return c?.state; }, get tune() { return playing?.name; }, get place() { return blowing?.name; } };
 })();
 
 const some = n => Math.floor(Math.random() * n), near = () => .96 + Math.random() * .08;

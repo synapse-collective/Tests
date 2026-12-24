@@ -381,7 +381,7 @@ function buildAir() {
   air.star.anchor.set(1, .5); air.star.blendMode = 'add'; air.star.alpha = 0; air.star.rotation = .5;
 }
 function layoutAir(W, H, tall) { air.flash.position.set(W * .4, H * (tall ? .12 : .25)); air.flash.width = Math.max(W, H) * 1.8; air.flash.height = H * .9; Object.assign(air, { W, H, top: tall ? .46 : .55 }); }
-const strike = (power = .6) => run(620, t => { air.flash.alpha = power * Math.max(0, Math.sin(t * Math.PI * 3)) * (1 - t); }).then(() => { air.flash.alpha = 0; });
+const strike = (power = .6) => { onStrike?.(power); return run(620, t => { air.flash.alpha = power * Math.max(0, Math.sin(t * Math.PI * 3)) * (1 - t); }).then(() => { air.flash.alpha = 0; }); };
 let time = 0;
 function live(ms) {
   if (!frame) return;
@@ -813,7 +813,7 @@ async function sweepBeam(before, after, cells) {
   await tween(b, { alpha: 0 }, 220);
   b.destroy(); dim.destroy();
 }
-let onHit = null;
+let onHit = null, onStrike = null;
 // A skipper swings aboard on a rope.
 async function climbAboard(before, after, [c, r]) {
   const old = symAt(before, c, r), p = at(c, r);

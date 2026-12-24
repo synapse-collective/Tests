@@ -136,6 +136,10 @@ async function actOut(result, start) {
       if (result.mode !== 'free') g.forEach((_, c) => { if (lit.slice(0, c).filter(Boolean).length >= 2) hold.push(c); });
       await dropGrid(g, { hold, onLand(c, col) { sfx.land(c); landing(c, col, step); col.forEach((x, r) => { if (x.s === 'light' || x.s === 'skipper') perform(symAt(g, c, r), 800); }); } });
       await wait(60);
+    } else if (step.type === 'open') {
+      say('Mystery shells!'); sfx.tense();
+      await openShells(before, g, step.cells, () => { sfx.trigger(); say(`${step.cells.length} shells, all ${names[step.what]}!`); });
+      step.cells.forEach(([c, r]) => landing(c, [g[c][r]], step));
     } else if (step.type === 'win') {
       sfx.win(chain, 0);
       wait(780).then(sfx.burst);

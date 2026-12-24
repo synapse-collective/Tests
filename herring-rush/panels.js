@@ -46,6 +46,7 @@ const PAGES = {
     ${chapter('fish', 'What the fish are worth')}<ul class="fishes">${FISH.map((f, i) => `<li>${img(fishPic(i))}<b>${num(f[1] * b)}</b>${f[0] === 'king' ? 'King herring' : title(f[0])}</li>`).join('')}<li>${img('giant')}<b>${num(GIANTS[0][0] * b)}+</b>Giant tuna</li></ul>
     <h3>Special symbols</h3><ul>
     ${li('skipper', 'Mags the skipper', 'She is wild: she stands in for everything but fish, bait and lighthouses. Once the blocks are done she pays the value of every fish in view. Two skippers each pay for all of them.')}
+    ${li('shell', 'Mystery shells', `About one ordinary spin in ${Math.round(1 / SHELL.base)} lands ${SHELLS[0]} to ${SHELLS[1]} shells. They all open to the same symbol, now and then to fish.`)}
     ${li('herring', 'Herring rush', `Now and then on an ordinary spin a shoal storms the grid. It turns up to ${RUSH_FISH[1]} symbols into fish and brings a skipper to catch them.`)}
     ${li('mackerel', 'Mags on the quay', `On ordinary spins with fish in view but no skipper, she sometimes casts her own line. She pulls in the best fish and you win its value. After ${QUIET} spins at one bet without a catch, she casts at the next fish you see.`)}
     ${li('gold', 'Golden skipper', `The same, but you pick one of three barrels to multiply her catch by ${MULTS.map(m => m[0]).join(', ').replace(/, (\d+)$/, ' or $1')}. Your barrel is settled before you pick.`)}

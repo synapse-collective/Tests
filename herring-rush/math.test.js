@@ -254,3 +254,22 @@ test('lightning strikes only from the storm on, and turns plain symbols into fis
   }
   assert.ok(Math.abs(struck / 4000 - m.BOLT) < .02);
 });
+
+test('mystery shells all open to the same symbol, on ordinary spins only', () => {
+  const rand = seeded(77);
+  let seen = 0;
+  for (let i = 0; i < 6000; i++) {
+    const mode = ['base', 'free', 'only'][i % 3], s = m.playSpin(mode, rand), at = s.steps.findIndex(x => x.type === 'open');
+    const left = s.steps.slice(at < 0 ? 0 : 1).some(x => m.all(x.grid, 'shell').length);
+    assert.ok(!left, 'no shell is left shut');
+    if (at < 0) continue;
+    seen++;
+    assert.equal(mode, 'base');
+    assert.equal(at, 1);
+    const { cells, what, grid } = s.steps[1];
+    assert.ok(cells.length >= m.SHELLS[0] && cells.length <= m.SHELLS[1]);
+    assert.equal(m.all(s.steps[0].grid, 'shell').length, cells.length);
+    assert.ok(cells.every(([c, r]) => grid[c][r].s === what));
+  }
+  assert.ok(seen > 40 && seen < 110, seen);
+});

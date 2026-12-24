@@ -1,7 +1,7 @@
 // Herring Rush rules and maths. No DOM in here, so Node can test and simulate it.
 //
 // A spin is settled in one go by playSpin(), which returns the steps the page then acts out:
-//   land, win, fall, tide, rush, beam, keg, climb, net, giant, shoal, bait, catch, cast.
+//   land, open, win, fall, tide, rush, beam, keg, climb, net, giant, shoal, bait, catch, cast.
 // Every amount is a multiple of the bet.
 const COLS = 6, ROWS = 5, CAP = 10000;
 const BETS = [20, 40, 100, 200, 400, 1000, 2000];
@@ -33,7 +33,7 @@ const WEIGHTS = {
   free: { puffin: 7, lobster: 9, reel: 11, ring: 13, ace: 16, king: 18, queen: 20, fish: 5, skipper: .235, bait: .3 },
   only: { water: 77, fish: 14, skipper: 1.35, light: 1.46 }
 };
-const CLUMP = .1; // how often a symbol lands as a copy of the one below it or beside it
+const CLUMP = { base: .09, free: .1, only: 0 }; // how often a symbol lands as a copy of the one below it or beside it
 const GOLD = { base: .05, free: .1, only: .08 };                         // how many skippers are golden
 const MULTS = [[2, 50], [3, 28], [5, 15], [10, 7]];                      // what a golden skipper multiplies by
 const TURN = { base: .06, free: .05 };                                    // swept copies that turn into fish
@@ -44,6 +44,7 @@ const GIANT = { base: .028, free: .024, only: .02 }, GIANTS = [[10, 48], [15, 28
 const CAST = { base: .005, free: 0, only: 0 }; // with fish in view and no skipper aboard, Mags may catch the best one from the quay
 const QUIET = 18; // ordinary spins without a catch before she is sure to cast at the first fish in view
 const RUSH = { base: .003, free: 0, only: 0 }, RUSH_FISH = [6, 9], LAST_FISH = [4, 6]; // a herring rush fills this many squares with fish and brings a skipper. The last game of a free round always has one
+const SHELL = { base: .035, free: 0, only: 0 }, SHELLS = [6, 9], PEARLS = .15; // so often this many mystery shells land, which all open to the same symbol, now and then to fish
 const PATIENCE = 4; // free games without a skipper before one is sure to climb aboard
 const LAMP = 100; // lighthouses that fill the lamp, which then starts free games
 const FREE = { 3: 10, 4: 15, 5: 20, 6: 30 }, CREW = 4, MORE = 5;
@@ -97,7 +98,7 @@ function newCell(mode, rand, { extra, level, noLight, perk } = {}, beside = []) 
   const s = pick(pool(mode, noLight ? 0 : extra ? EXTRA.light : 1, perk === 'bait' ? BOTTLE_MORE.bait : 1, perk === 'skippers' ? BOTTLE_MORE.skipper : 1), rand)[0];
   if (s === 'fish') return newFish(mode, rand, level);
   if (s === 'skipper') return newSkipper(mode, rand);
-  if (KINDS.includes(s) && rand() < CLUMP) {
+  if (KINDS.includes(s) && rand() < CLUMP[mode]) {
     const x = beside[Math.floor(rand() * beside.length)];
     if (x && KINDS.includes(x.s)) return cell(x.s);
   }
@@ -163,7 +164,14 @@ function playSpin(mode, rand, ctx = {}) {
   const sure = mode === 'free' && ctx.dry >= PATIENCE;
   const step = (type, more) => steps.push({ type, grid: copy(grid), won, swept, ...more });
   const fish = () => newFish(mode, rand, level);
+  // Mystery shells land with the rest, then open together.
+  const inside = rand() < SHELL[mode] ? rand() < PEARLS ? 'fish' : KINDS[Math.floor(rand() * KINDS.length)] : null;
+  const shells = inside ? swap(grid, between(...SHELLS, rand), () => cell('shell'), rand) : [];
   step('land');
+  if (inside) {
+    shells.forEach(([c, r]) => { grid[c][r] = inside === 'fish' ? fish() : cell(inside); });
+    step('open', { cells: shells, what: inside });
+  }
   while (true) {
     const wins = mode === 'only' ? [] : evaluate(grid);
     if (wins.length) {
@@ -317,6 +325,6 @@ function gamble(guess, rand) {
 }
 
 if (typeof module === 'object') {
-  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, QUIET, caughtOne, RUSH, RUSH_FISH, LAST_FISH, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
+  module.exports = { COLS, ROWS, CAP, BETS, SIZES, PAY, FISH, TOP_LEVEL, WEIGHTS, MULTS, TIDE, FREE, PATIENCE, CAST, QUIET, caughtOne, RUSH, RUSH_FISH, LAST_FISH, SHELL, SHELLS, GIANT, GIANTS, LAMP, fillLamp, CREW, MORE, EXTRA, ONLY_COST, BUY, SUPER_LEVEL, RETURNS,
     pick, shuffle, cell, fishOf, blocks, evaluate, playSpin, newFree, freeStep, newBottles, crewOf, BOTTLES, KEG, KEG_FISH, skyOf, BOLT, BOLT_FISH, hasSquare, POTS, BELL, BARRELS, newBarrels, SUITS, GAMBLE_ROUNDS, gamble, all };
 }

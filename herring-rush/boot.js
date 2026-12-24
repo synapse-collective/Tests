@@ -52,7 +52,7 @@ async function loadRest(wide) {
 }
 // The title screen shows the features three at a time.
 const MORE_FEATURES = [[['img/bottle.webp', 'Bottles', 'One of five upgrades for your free games'], ['img/keg.webp', 'Powder keg', 'Every stick blows symbols into fish'], ['img/bolt.webp', 'Lightning', 'In a storm it turns symbols into fish']],
-  [['img/pic/giant.webp', 'Giant tuna', 'Two squares wide, worth up to 100× your bet'], ['img/pic/kingfish.webp', 'King herring', 'The rarest fish pays 1,000× your bet'], ['img/trawler.webp', 'Harbour pots', 'Match three boats to win one']],
+  [['img/pic/giant.webp', 'Giant tuna', 'Two squares wide, worth up to 100× your bet'], ['img/pic/shell.webp', 'Mystery shells', 'They all open to the same symbol'], ['img/trawler.webp', 'Harbour pots', 'Match three boats to win one']],
   [['img/find/pearl.webp', 'Treasures', 'Find all twelve to fill three paying sets'], ['img/wheel.webp', 'Daily wheel', 'Free coins every day, up to ten times over'], ['img/rank3.webp', 'Jobs', 'Rise in rank and open new places to fish']]];
 if (isGiftDay()) MORE_FEATURES.unshift([['img/gift.webp', 'Presents', 'Mags brings one a day until 26 December'], ['img/winter_s.webp', 'Winter harbour', 'Open to everyone until 6 January'], ['img/find/pearl.webp', 'Treasures', 'Find all twelve to fill three paying sets']]);
 function turnFeatures() {

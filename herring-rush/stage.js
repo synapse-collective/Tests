@@ -39,7 +39,7 @@ const run = (ms, fn, how = ease.linear) => { const o = { get t() { return 0; }, 
 
 // ---- pictures
 const TILE = 224, SHEET = { puffin: [0, 0], lobster: [1, 0], reel: [2, 0], ring: [3, 0], ace: [4, 0], king: [5, 0], queen: [0, 1], light: [1, 1], skipper: [2, 1], gold: [3, 1],
-  bait: [4, 1], sprat: [5, 1], herring: [0, 2], mackerel: [1, 2], bass: [2, 2], cod: [3, 2], salmon: [4, 2], tuna: [5, 2], kingfish: [0, 3], coin: [1, 3], barrel: [2, 3], bell: [3, 3] };
+  bait: [4, 1], sprat: [5, 1], herring: [0, 2], mackerel: [1, 2], bass: [2, 2], cod: [3, 2], salmon: [4, 2], tuna: [5, 2], kingfish: [0, 3], coin: [1, 3], barrel: [2, 3], bell: [3, 3], shell: [4, 3] };
 // Acted-out symbols: columns, frames, size against the still picture, and how far off centre.
 const PLAYS = { puffin: { cols: 6, n: 30, k: 1.242, x: 1.8, y: -1.6 }, lobster: { cols: 6, n: 30, k: 1.165, x: -1, y: .5 }, skipper: { cols: 6, n: 30, k: 1.135, x: 2.5, y: -3.1 } };
 const tex = {}, plays = {};
@@ -517,6 +517,7 @@ async function setScene(name, quick) {
 const label = (text, size, fill = '#fff', edge = '#7a1206', align = 'left') => new PIXI.BitmapText({ text, style: { fontFamily: 'Passion One', fontWeight: '700', fontSize: size, align, fill, stroke: { color: edge, width: size * .17, join: 'round' } } });
 let fishLabel = v => v + '×'; // the game replaces this with coins
 
+const WITH_RIBBON = { light: 'Bonus', skipper: 'Wild', shell: 'Mystery' };
 function makeSym(x) {
   const s = new PIXI.Container(), pic = new PIXI.Sprite(tex.sym[picOf(x)] || PIXI.Texture.EMPTY); // nothing is drawn for a giant's body
   s.cell = x;
@@ -526,16 +527,16 @@ function makeSym(x) {
   pic.scale.set(s.base);
   if (x.s === 'water') {
     pic.texture = tex.ripple; pic.scale.set(.32); pic.alpha = .13; s.base = .32;
-  } else if (x.s === 'light' || x.s === 'skipper') {
+  } else if (WITH_RIBBON[x.s]) {
     const g = s.halo = new PIXI.Sprite(tex.rays);
-    g.anchor.set(.5); g.scale.set(.27); g.blendMode = 'add'; g.tint = x.s === 'light' ? 0xffd25e : x.gold ? 0xffc21a : 0x59d8ff; g.alpha = .75;
+    g.anchor.set(.5); g.scale.set(.27); g.blendMode = 'add'; g.tint = x.s === 'light' ? 0xffd25e : x.s === 'shell' ? 0xb48cff : x.gold ? 0xffc21a : 0x59d8ff; g.alpha = .75;
     s.addChild(g);
     s.idle = t => { g.rotation = t * .5; g.alpha = .55 + .2 * Math.sin(t * 3); };
   }
   s.addChild(pic);
-  if (x.s === 'light' || x.s === 'skipper') {
+  if (WITH_RIBBON[x.s]) {
     // what it does, on a ribbon that also hides where the picture ends
-    const r = new PIXI.Sprite(tex.ribbon), name = label(x.s === 'light' ? 'Bonus' : 'Wild', 21, '#fff', '#5a1a04');
+    const r = new PIXI.Sprite(tex.ribbon), name = label(WITH_RIBBON[x.s], x.s === 'shell' ? 18 : 21, '#fff', '#5a1a04');
     r.anchor.set(.5); r.scale.set(98 / TILE); r.y = 36;
     name.anchor.set(.5); name.y = 35;
     s.addChild(r, name);
@@ -661,6 +662,7 @@ const ACTS = {
     pic.scale.set(k * (1 + squash + jump * .06), k * (1 - squash + jump * .1));
     pic.rotation = Math.sin(t * Math.PI * 4) * .06 * (1 - t);
   },
+  shell(pic, t, up, k) { pic.rotation = Math.sin(t * 60) * .12 * t; pic.scale.set(k * (1 + .22 * t)); },
   ring(pic, t, up, k) { pic.rotation = ease.inOut(t) * Math.PI * 2; pic.scale.set(k * (1 + .14 * up)); },
   reel(pic, t, up, k) { pic.rotation = Math.sin(t * 46) * .09 * up; pic.scale.set(k * (1 + .15 * up)); },
   fish(pic, t, up, k) { pic.skew.y = Math.sin(t * 24) * .17 * up; pic.rotation = Math.sin(t * 12) * .14 * up; pic.scale.set(k * (1 + .2 * up)); },
@@ -909,6 +911,22 @@ function lightning(p, ms = 420) {
   };
   let drawn = -1;
   return run(ms, t => { const k = calm ? 0 : Math.floor(t * 4); if (k !== drawn) { drawn = k; draw(); } g.alpha = t < .7 ? 1 : (1 - t) / .3; }).then(() => g.destroy({ children: true }));
+}
+// The mystery shells rattle, then all open to show the same symbol.
+async function openShells(before, after, cells, onOpen) {
+  cells.forEach(([c, r]) => { const s = symAt(before, c, r); L.cells.addChild(s); perform(s, 800); });
+  await wait(620);
+  onOpen?.();
+  await Promise.all(cells.map(async ([c, r], i) => {
+    await wait(i * 45);
+    const p = at(c, r), glow = L.top.addChild(new PIXI.Sprite(tex.rays));
+    glow.anchor.set(.5); glow.position.copyFrom(p); glow.blendMode = 'add'; glow.tint = 0xc6a4ff; glow.alpha = 0;
+    run(520, t => { glow.scale.set(.12 + .2 * ease.out(t)); glow.rotation = t; glow.alpha = 1 - t; }).then(() => glow.destroy());
+    sparkle(p, 9, 0xe3d0ff);
+    const s = await become(before, after, c, r);
+    perform(s, 600);
+  }));
+  await wait(240);
 }
 async function strikeGrid(before, after, cells, onStrike) {
   const dim = L.marks.addChild(new PIXI.Graphics().rect(0, 0, COLS * UNIT, ROWS * UNIT).fill({ color: '#020a1c', alpha: .6 }));
